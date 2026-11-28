@@ -4,6 +4,7 @@ import { Language } from '../../types';
 import { TRANSLATIONS } from '../../data/i18n';
 import { AccountApiError } from './accountApi';
 import { useAccount } from './useAccount';
+import { usePrivacyGate } from '../app/PrivacySheet';
 
 interface AccountSheetProps {
   open: boolean;
@@ -35,6 +36,8 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose, langu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkEmail, setCheckEmail] = useState(false);
+  // La primera vez que se crea una cuenta, antes, la hoja de privacidad (#97).
+  const privacy = usePrivacyGate(language);
 
   useEffect(() => {
     if (!open) return;
@@ -60,11 +63,16 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose, langu
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void run(async () => {
-      if (mode === 'signIn') return account.signInWithPassword(email.trim(), password);
-      const { needsConfirmation } = await account.signUp(email.trim(), password);
-      setCheckEmail(needsConfirmation);
-    });
+    if (mode === 'signIn') {
+      void run(() => account.signInWithPassword(email.trim(), password));
+      return;
+    }
+    privacy.gate('cuenta', () =>
+      void run(async () => {
+        const { needsConfirmation } = await account.signUp(email.trim(), password);
+        setCheckEmail(needsConfirmation);
+      }),
+    );
   };
 
   const user = account.user;
@@ -127,7 +135,7 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose, langu
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void run(account.signInWithGoogle)}
+                  onClick={() => privacy.gate('cuenta', () => void run(account.signInWithGoogle))}
                   className="flex items-center justify-center gap-2 w-full py-2.5 text-sm font-semibold text-carbon bg-superficie text-carbon border border-linea rounded-full hover:bg-caliza disabled:opacity-50 cursor-pointer"
                 >
                   <svg viewBox="0 0 48 48" className="w-4 h-4" aria-hidden="true">
@@ -200,6 +208,8 @@ export const AccountSheet: React.FC<AccountSheetProps> = ({ open, onClose, langu
             {account.mode === 'demo' && <p className="text-xs text-stone-500">{t.accountDemoNote}</p>}
           </div>
         )}
+        {/* Dentro de la sección: un toque en el fondo de la hoja de privacidad no cierra la de cuenta. */}
+        {privacy.sheet}
       </section>
     </div>
   );

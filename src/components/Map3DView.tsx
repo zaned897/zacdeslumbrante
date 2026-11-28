@@ -79,6 +79,7 @@ import { CableCarCard } from './map3d/CableCarCard';
 import { RadialMenu, type RadialNode } from './map3d/RadialMenu';
 import { NoticeChips, useIsPhone, type Notice } from './map3d/NoticeChips';
 import { CableRideCard, CollectionCard } from './map3d/MenuCards';
+import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
 import { applyPlan, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
 import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
@@ -236,6 +237,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan
   const tourRunRef = useRef(0);
 
   const t = TRANSLATIONS[language];
+  const privacy = usePrivacyGate(language);
   const stops = useMemo<PlanStop[]>(() => (plan ? planStops(plan, ZACATECAS_PLACES) : []), [plan]);
   const planCam = useMemo(() => planCamera(stops, ZACATECAS_3D_HOME), [stops]);
 
@@ -738,7 +740,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan
     stopTour();
     setSelected(null);
     setAskPlace(null);
-    setIsExploring((v) => !v);
+    // Activar la ubicación pasa la primera vez por la hoja de privacidad (#97); apagarla, no.
+    if (isExploring) setIsExploring(false);
+    else privacy.gate('ubicacion', () => setIsExploring(true));
   };
 
   const fallbackText: Record<FallbackReason, string> = {
@@ -1515,6 +1519,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan
           ) : null}
         </div>
       )}
+      {privacy.sheet}
     </div>
   );
 };
