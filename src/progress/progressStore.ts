@@ -6,14 +6,15 @@
  * guardarse en la cuenta sin cambiar a quien lo usa.
  *
  * Contrato HTTP acordado para la versión remota:
- *   GET /api/py/me/progress        → { pet, visits, collection, updatedAt } (null en claves sin guardar)
+ *   GET /api/py/me/progress        → { pet, visits, collection, plan, updatedAt } (null en claves sin guardar)
  *   PUT /api/py/me/progress/{key}  ← el valor como JSON; gana el updatedAt más reciente
  *
  * La lectura es síncrona a propósito: la versión remota hidrata una caché al iniciar sesión
  * y escribe en segundo plano.
  */
 
-export type ProgressKey = 'pet' | 'visits' | 'collection';
+/** `plan`: el último paseo en el mapa (#169), para ofrecerlo al volver. */
+export type ProgressKey = 'pet' | 'visits' | 'collection' | 'plan';
 
 export interface ProgressStore {
   read<T>(key: ProgressKey): T | null;
@@ -26,6 +27,7 @@ const LOCAL_KEYS: Record<ProgressKey, string> = {
   pet: 'zacatecas_pet_v1',
   visits: 'zacatecas_visits_v1',
   collection: 'zacatecas_collection_v1',
+  plan: 'zacatecas_plan_v1',
 };
 
 export function createLocalProgressStore(): ProgressStore {

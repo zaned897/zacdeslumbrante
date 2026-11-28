@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { Language, type Place } from '../types';
-import type { SceneEngine, SceneLayerContext, ScenePoi, SceneTimeOfDay, Tour } from '../types/scene3d';
+import type { Localized, SceneEngine, SceneLayerContext, ScenePoi, SceneTimeOfDay, Tour } from '../types/scene3d';
 import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
 import { activeSeason, type Season } from '../data/seasons';
@@ -154,6 +154,13 @@ interface Map3DViewProps {
   /** Plan en el mapa (#168): ruta por las calles, paradas numeradas y lo demás atenuado. */
   plan?: MapPlan | null;
   onExitPlan?: () => void;
+  /** «Compartir» el plan (#169); sin él no hay botón. */
+  onSharePlan?: () => void;
+  /** Aviso corto que manda App (liga copiada, liga rota); `at` permite repetir el mismo texto. */
+  flash?: { text: string; at: number } | null;
+  /** Último plan guardado (#169), ofrecido como aviso al volver. */
+  resumePlan?: { id: string; title: Localized } | null;
+  onResumePlan?: () => void;
 }
 
 /** Vista 3D de la ciudad (nivel mock). Es la pantalla de inicio (/ o /#3d). */
@@ -163,7 +170,16 @@ export const Map3DView: React.FC<Map3DViewProps> = (props) => (
   </Map3DErrorBoundary>
 );
 
-const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan = null, onExitPlan }) => {
+const Map3DScene: React.FC<Map3DViewProps> = ({
+  language,
+  onToggleLanguage,
+  plan = null,
+  onExitPlan,
+  onSharePlan,
+  flash = null,
+  resumePlan = null,
+  onResumePlan,
+}) => {
   const [status, setStatus] = useState<Status>('loading');
   // A bordo de la cabina (#272): en móvil se ocultan avisos y botones para dejar ver por el piso de cristal.
   const [cabinRiding, setCabinRiding] = useState(false);
@@ -681,6 +697,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan
     if (!isExploring) setNearby(null);
   }, [isExploring]);
 
+  // Avisos de App: se muestran con la ciudad lista, una vez cada uno (p. ej. «liga rota» al abrir).
+  const flashShownRef = useRef(0);
+  useEffect(() => {
+    if (!flash || status !== 'ready' || flashShownRef.current === flash.at) return;
+    flashShownRef.current = flash.at;
+    setToast(flash.text);
+  }, [flash, status]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 3500);
@@ -892,11 +915,26 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan
         ),
       });
     }
+    if (resumePlan && !isExploring) {
+      list.push({
+        id: `plan-${resumePlan.id}`, icon: '📍', label: t.noticeLastPlan, accent: '#9A3412',
+        body: (
+          <>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A3412]">{t.noticeLastPlan}</p>
+            <p className="mt-1 font-semibold">{resumePlan.title[language]}</p>
+            <button type="button" onClick={() => onResumePlan?.()}
+              className="mt-2 h-7 px-3 rounded-full bg-[#9A3412] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#7C2D12]">
+              {t.planResume}
+            </button>
+          </>
+        ),
+      });
+    }
     if (engineId === 'three' && !apiKey && !engineFallback && !isExploring) {
       list.push({ id: 'ciudad-estilizada', icon: 'ⓘ', label: t.noticeStylized, accent: '#78716C', body: <p>{t.view3dNoKeyBody}</p> });
     }
     return list;
-  }, [season, raceMissionDone, isExploring, engineId, apiKey, engineFallback, language, t]);
+  }, [season, raceMissionDone, isExploring, engineId, apiKey, engineFallback, language, t, resumePlan, onResumePlan]);
   const photo = photos[photoIndex];
   const stepPhoto = (delta: number) =>
     setPhotoIndex((i) => (i + delta + photos.length) % photos.length);
@@ -1472,6 +1510,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage, plan
             )
           }
           onExit={() => onExitPlan?.()}
+          onShare={onSharePlan}
         />
       )}
 
