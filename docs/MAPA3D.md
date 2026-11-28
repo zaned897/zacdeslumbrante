@@ -166,7 +166,22 @@ Queda para `maqueta-v1.1`: puestos y carritos como modelos 3D (#235, sin PR al c
 
 **Rendimiento medido**
 
-Pendiente: se está midiendo en una PC con GPU real (escritorio sin throttling y 375 px con CPU 4×). El contenedor de CI dibuja con SwiftShader y da 1–2 fps, que no sirven como medida.
+Medido el 28 nov 2026 sobre `main` (a491c77) en una PC con NVIDIA RTX 2060 SUPER, Ryzen 7 2700 y Chrome 158 con ventana visible. «Móvil» es 375×812 táctil, DPR 2 y CPU 4× más lenta en DevTools: emula la CPU de un celular medio, pero no su GPU, así que conviene confirmarlo en un teléfono real. El monitor va a 60 Hz, por eso 60 es el techo. Son medianas de 15 lecturas de `?stats=1`, una por segundo, después de 20 s de carga; fps va como mediana / mínimo.
+
+| Escenario | Config | fps | p95 cuadro | Draw calls | Triángulos | Pixel ratio |
+|---|---|---|---|---|---|---|
+| Día | escritorio | 60 / 60 | 16.8 ms | 282 | 783 k | 1 |
+| Noche | escritorio | 60 / 60 | 16.8 ms | 289 | 805 k | 1 |
+| Lluvia | escritorio | 60 / 36 | 16.8 ms | 294 | 815 k | 1 |
+| Tren | escritorio | 60 / 60 | 16.8 ms | 60 | 99 k | 1 |
+| Teleférico a bordo | escritorio | 60 / 60 | 16.8 ms | 341 | 781 k | 1 |
+| Día | móvil | 60 / 60 | 16.8 ms | 161 | 564 k | 2 |
+| Noche | móvil | 60 / 57 | 16.8 ms | 148 | 586 k | 1.5 (resolución adaptable) |
+| Lluvia | móvil | 60 / 57 | 16.8 ms | 164 | 570 k | 2 |
+| Tren | móvil | 60 / 58 | 16.8 ms | 57 | 86 k | 2 |
+| Teleférico a bordo | móvil | 52 / 46 | 33.4 ms | 135 | 492 k | 2 |
+
+Todos los escenarios pasan de 30 fps. El más pesado es ir a bordo del teleférico en móvil. En una corrida de noche en escritorio hubo un tirón aislado (7 fps, p95 de 617 ms) que no se repitió en otras dos corridas; conviene vigilarlo. Con el tren pasando hay pocos draw calls porque la cámara lo sigue de cerca.
 
 **Capturas** (`design/ciudad-3d/maqueta-v1/`, 1440 px y 375 px)
 
