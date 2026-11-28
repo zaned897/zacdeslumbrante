@@ -49,6 +49,10 @@ export interface ScenePoi {
   category?: PlaceCategory;
   /** Puesto, referencia o secreto (#312): manda sobre `tier` al dibujar el marcador. */
   pointKind?: PointKind;
+  /** Número de parada de un plan en el mapa (#168): el marcador lo lleva en lugar del icono. */
+  stopNumber?: number;
+  /** Fuera del plan en el mapa (#168): el motor lo dibuja atenuado. */
+  dimmed?: boolean;
 }
 
 /** Jugador en la escena (marcador o avatar). */

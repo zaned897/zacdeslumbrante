@@ -45,6 +45,10 @@ export interface MarkerOptions {
   color?: string;
   /** Glifo de lo que vende un puesto (clase 4). */
   icon?: string;
+  /** Número de parada de un plan (#168): va en el pin de clase 1 en lugar del icono. */
+  stopNumber?: number;
+  /** Fuera del plan (#168): se ve tenue. */
+  dimmed?: boolean;
   reducedMotion?: boolean;
 }
 
@@ -77,7 +81,12 @@ export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerO
     background: (cls <= 3 && options.color) || CLASS_COLOR[cls],
     ...DOT_STYLE[cls],
   });
-  if (cls === 1) {
+  if (cls === 1 && options.stopNumber !== undefined) {
+    const num = document.createElement('span');
+    num.textContent = String(options.stopNumber);
+    Object.assign(num.style, { transform: 'rotate(45deg)', color: '#fff', font: '800 13px/1 "Plus Jakarta Sans", sans-serif' });
+    dot.append(num);
+  } else if (cls === 1) {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -123,6 +132,7 @@ export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerO
   });
   dot.append(badge);
 
+  if (options.dimmed) column.style.opacity = '0.45';
   column.append(name, dot);
   root.append(column);
   return { root, name, dot, badge };
