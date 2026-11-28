@@ -137,3 +137,64 @@ La altura es piso menos DEM en las mismas coordenadas métricas; no es una medic
 `stop`, otros modos, cierre de horario y movimiento reducido cancelan el seguimiento.
 En desarrollo `?hora=12` / `?hora=20` fuerzan horario e iluminación; producción ignora la hora numérica.
 Las cabinas llevan `_mock: true`; la UI informa de la simulación y del horario pendiente de confirmar.
+
+## maqueta-v1 (#276)
+Primera versión etiquetada de la ciudad 3D estilizada (motor three.js). El tag `maqueta-v1` y la release los crea el dueño sobre `main`.
+
+**Qué trae**
+- Hora del día sin interruptor (#128, PR #149), alumbrado de calles principales y luz tenue en las demás (#136, #268; PR #141, #269) y cielo estrellado con constelaciones (#197, PR #198).
+- Clima: nublado, lluvia y muy soleado (#201, #252; PR #238, #254). Vegetación típica y jardines (#231, #253; PR #239, #255).
+- Tren de maqueta: vías reales, tren de carga al azar, trenecito de La Encantada y «Seguir al tren» (#243; PR #249, #250, #251, #256, #257).
+- Teleférico Grillo ↔ Bufa con cabinas, horario y vista por el piso de cristal (#259, #275; PR #265, #285, #288, #289, #290).
+- Fotos de lugares con autor y licencia (#232, PR #274) y alta de puestos con revisión (#173, PR #242, #281).
+- Controles del mapa (#292, PR #306), menos letreros en celular (#309, PR #324) y la ciudad 2.2–2.9× más rápida (#325, PR #326).
+
+Queda para `maqueta-v1.1`: puestos y carritos como modelos 3D (#235, sin PR al corte).
+
+**Parámetros de prueba**
+
+| Parámetro | Valores | Notas |
+|---|---|---|
+| `?hora=` | `dia`, `tarde`, `noche`; en desarrollo también `0`–`23` | Producción ignora la hora numérica. |
+| `?clima=` | `soleado`, `nublado`, `lluvia` | |
+| `?temporada=` | `muertos`, `feria`, `panamericana`, `ninguna` | |
+| `?stats=1` | | fps, tiempo por cuadro (mediana y p95), draw calls, triángulos, pixel ratio. |
+| `?tren=ya` | solo desarrollo | El tren sale a los 3 s. |
+| `?cabina=<s>` | solo desarrollo | Adelanta el recorrido del teleférico. |
+| `?dpr=`, `?vidrio=0` | | Fijan el pixel ratio o quitan el blur para aislar costos. |
+| `?sinbienvenida` | | Salta la bienvenida (capturas). |
+
+**Rendimiento medido**
+
+Medido el 28 nov 2026 sobre `main` (a491c77) en una PC con NVIDIA RTX 2060 SUPER, Ryzen 7 2700 y Chrome 158 con ventana visible. «Móvil» es 375×812 táctil, DPR 2 y CPU 4× más lenta en DevTools: emula la CPU de un celular medio, pero no su GPU, así que conviene confirmarlo en un teléfono real. El monitor va a 60 Hz, por eso 60 es el techo. Son medianas de 15 lecturas de `?stats=1`, una por segundo, después de 20 s de carga; fps va como mediana / mínimo.
+
+| Escenario | Config | fps | p95 cuadro | Draw calls | Triángulos | Pixel ratio |
+|---|---|---|---|---|---|---|
+| Día | escritorio | 60 / 60 | 16.8 ms | 282 | 783 k | 1 |
+| Noche | escritorio | 60 / 60 | 16.8 ms | 289 | 805 k | 1 |
+| Lluvia | escritorio | 60 / 36 | 16.8 ms | 294 | 815 k | 1 |
+| Tren | escritorio | 60 / 60 | 16.8 ms | 60 | 99 k | 1 |
+| Teleférico a bordo | escritorio | 60 / 60 | 16.8 ms | 341 | 781 k | 1 |
+| Día | móvil | 60 / 60 | 16.8 ms | 161 | 564 k | 2 |
+| Noche | móvil | 60 / 57 | 16.8 ms | 148 | 586 k | 1.5 (resolución adaptable) |
+| Lluvia | móvil | 60 / 57 | 16.8 ms | 164 | 570 k | 2 |
+| Tren | móvil | 60 / 58 | 16.8 ms | 57 | 86 k | 2 |
+| Teleférico a bordo | móvil | 52 / 46 | 33.4 ms | 135 | 492 k | 2 |
+
+Todos los escenarios pasan de 30 fps. El más pesado es ir a bordo del teleférico en móvil. En una corrida de noche en escritorio hubo un tirón aislado (7 fps, p95 de 617 ms) que no se repitió en otras dos corridas; conviene vigilarlo. Con el tren pasando hay pocos draw calls porque la cámara lo sigue de cerca.
+
+**Capturas** (`design/ciudad-3d/maqueta-v1/`, 1440 px y 375 px)
+
+| Escenario | URL | 1440 px | 375 px |
+|---|---|---|---|
+| Día | `?hora=12` | ![](design/ciudad-3d/maqueta-v1/dia-1440.jpg) | ![](design/ciudad-3d/maqueta-v1/dia-375.jpg) |
+| Noche | `?hora=21` | ![](design/ciudad-3d/maqueta-v1/noche-1440.jpg) | ![](design/ciudad-3d/maqueta-v1/noche-375.jpg) |
+| Lluvia | `?hora=12&clima=lluvia` | ![](design/ciudad-3d/maqueta-v1/lluvia-1440.jpg) | ![](design/ciudad-3d/maqueta-v1/lluvia-375.jpg) |
+| Tren pasando | `?hora=12&tren=ya` y «Seguir al tren» | ![](design/ciudad-3d/maqueta-v1/tren-1440.jpg) | ![](design/ciudad-3d/maqueta-v1/tren-375.jpg) |
+| A bordo del teleférico | `?hora=12&cabina=90`, Menú → Atracciones → Teleférico → Subir | ![](design/ciudad-3d/maqueta-v1/teleferico-1440.jpg) | ![](design/ciudad-3d/maqueta-v1/teleferico-375.jpg) |
+
+**Límites conocidos**
+- Sin la API Python no hay errores de JavaScript, pero la consola del navegador anota los 503 de `/api/py/*` (`health`, `photos` y `street-life` se reintentan hasta 5 veces; `auth/config`, `events` y `tours` una). Con la API levantada solo queda el 404 de `/favicon.ico`.
+- En celular, siguiendo al tren, la tarjeta de la Línea A tapa casi todo el tren hasta que se cierra.
+- En escritorio, la etiqueta «Teleférico · 645 m» se encima con la del Museo Rafael Coronel en la vista inicial.
+- Los datos del teleférico, del tren y de los puestos son de maqueta (`_mock: true`); el horario del teleférico está por confirmar con la operadora.

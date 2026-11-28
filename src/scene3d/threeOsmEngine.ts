@@ -1987,7 +1987,7 @@ export class ThreeOsmEngine implements SceneEngine {
       const cls = markerClass(poi.tier, poi.pointKind);
       if (cls) {
         // #295: marcador HTML por nivel, con el pie en el suelo; sin pin 3D.
-        const marker = makeTierMarker(poi.title[language], cls, { category: poi.category, color: poi.color, icon: poi.icon, reducedMotion: this.reducedMotion });
+        const marker = makeTierMarker(poi.title[language], cls, { category: poi.category, color: poi.color, icon: poi.icon, stopNumber: poi.stopNumber, dimmed: poi.dimmed, reducedMotion: this.reducedMotion });
         marker.root.addEventListener('click', (e) => {
           e.stopPropagation();
           this.clickHandler?.(poi);
