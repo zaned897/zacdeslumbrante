@@ -187,8 +187,8 @@ Errores: `{ "detail": "mensaje en español" }` con `400` (datos), `401` (sin ses
 | `POST /api/py/auth/logout` | Bearer | `204` |
 | `GET /api/py/auth/google?redirectTo=<url>` | | `{ "url": "https://<proyecto>.supabase.co/auth/v1/authorize?..." }`; al volver, los tokens llegan en el hash (`#access_token=…&refresh_token=…&expires_at=…`) |
 | `GET /api/py/me` | Bearer | `AccountUser` |
-| `GET /api/py/me/progress` | Bearer | `{ "pet", "visits", "collection", "updatedAt", "_mock" }` (claves sin guardar en `null`) |
-| `PUT /api/py/me/progress/{pet\|visits\|collection}` | Bearer; el valor (objeto JSON) | el valor guardado |
+| `GET /api/py/me/progress` | Bearer | `{ "pet", "visits", "collection", "plan", "updatedAt", "_mock" }` (claves sin guardar en `null`) |
+| `PUT /api/py/me/progress/{pet\|visits\|collection\|plan}` | Bearer; el valor (objeto JSON) | el valor guardado |
 
 ```json
 // Session

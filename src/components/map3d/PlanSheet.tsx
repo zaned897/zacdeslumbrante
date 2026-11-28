@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, X } from 'lucide-react';
+import { MapPin, Share2, X } from 'lucide-react';
 import type { Language } from '../../types';
 import type { Localized } from '../../types/scene3d';
 import { TRANSLATIONS } from '../../data/i18n';
@@ -12,11 +12,13 @@ interface PlanSheetProps {
   /** Tocar una parada dentro de la ciudad: la cámara va hacia ella. */
   onFocusStop: (stop: PlanStop) => void;
   onExit: () => void;
+  /** «Compartir» (#169): sin él no se muestra el botón. */
+  onShare?: () => void;
   className?: string;
 }
 
 /** Hoja del plan en el mapa (#168): las paradas numeradas en orden y la salida del plan. */
-export const PlanSheet: React.FC<PlanSheetProps> = ({ language, title, stops, onFocusStop, onExit, className = '' }) => {
+export const PlanSheet: React.FC<PlanSheetProps> = ({ language, title, stops, onFocusStop, onExit, onShare, className = '' }) => {
   const t = TRANSLATIONS[language];
   const noneInCity = stops.length > 0 && stops.every((s) => !s.inCity);
   return (
@@ -33,14 +35,29 @@ export const PlanSheet: React.FC<PlanSheetProps> = ({ language, title, stops, on
           </p>
           <p className="mt-0.5 text-sm font-bold leading-tight text-stone-900 truncate">{title[language]}</p>
         </div>
-        <button
-          type="button"
-          onClick={onExit}
-          className="shrink-0 flex items-center gap-1 h-8 px-3 text-xs font-semibold text-white bg-stone-800 rounded-full hover:bg-stone-700 cursor-pointer"
-        >
-          <X className="w-3.5 h-3.5" />
-          {t.view3dPlanExit}
-        </button>
+        <div className="shrink-0 flex items-center gap-1.5">
+          {onShare && (
+            <button
+              type="button"
+              onClick={onShare}
+              aria-label={t.planShare}
+              title={t.planShare}
+              className="flex items-center gap-1 h-8 px-2.5 sm:px-3 text-xs font-semibold text-[#9A3412] bg-white border border-[#9A3412]/40 rounded-full hover:border-[#9A3412] cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              {/* En celular solo el ícono, para que el título del plan quepa. */}
+              <span className="hidden sm:inline">{t.planShare}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onExit}
+            className="flex items-center gap-1 h-8 px-3 text-xs font-semibold text-white bg-stone-800 rounded-full hover:bg-stone-700 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+            {t.view3dPlanExit}
+          </button>
+        </div>
       </div>
       {noneInCity && <p className="mt-2 text-xs text-stone-600">{t.view3dPlanNoneInCity}</p>}
       <ol className="mt-2 flex flex-wrap gap-1.5">

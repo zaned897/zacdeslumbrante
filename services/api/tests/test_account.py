@@ -71,6 +71,7 @@ def test_progress_round_trip_and_newest_wins(demo: DemoAccounts) -> None:
         "pet": None,
         "visits": None,
         "collection": None,
+        "plan": None,
         "updatedAt": None,
         "_mock": True,
     }

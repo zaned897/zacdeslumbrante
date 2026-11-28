@@ -1,12 +1,17 @@
 -- Progreso por usuario (#53). Pégalo una vez en Supabase → SQL Editor → Run.
--- Cada fila es una clave del ProgressStore del frontend: pet, visits o collection.
+-- Cada fila es una clave del ProgressStore del frontend: pet, visits, collection o plan (#169).
 create table if not exists public.user_progress (
   user_id uuid not null references auth.users (id) on delete cascade,
-  key text not null check (key in ('pet', 'visits', 'collection')),
+  key text not null check (key in ('pet', 'visits', 'collection', 'plan')),
   value jsonb not null check (pg_column_size(value) <= 65536),
   updated_at timestamptz not null default now(),
   primary key (user_id, key)
 );
+
+-- #169: si la tabla ya existía, abre la clave plan (se puede volver a correr).
+alter table public.user_progress drop constraint if exists user_progress_key_check;
+alter table public.user_progress
+  add constraint user_progress_key_check check (key in ('pet', 'visits', 'collection', 'plan'));
 
 -- RLS: cada usuario solo ve y cambia sus filas. La API usa el token del usuario, nunca la service key.
 alter table public.user_progress enable row level security;

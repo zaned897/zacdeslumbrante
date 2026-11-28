@@ -4,8 +4,8 @@ from pydantic import Field, JsonValue
 
 from app.models.common import CamelModel
 
-ProgressKey = Literal["pet", "visits", "collection"]
-PROGRESS_KEYS: tuple[ProgressKey, ...] = ("pet", "visits", "collection")
+ProgressKey = Literal["pet", "visits", "collection", "plan"]
+PROGRESS_KEYS: tuple[ProgressKey, ...] = ("pet", "visits", "collection", "plan")
 
 
 class AuthConfig(CamelModel):
@@ -56,5 +56,6 @@ class Progress(CamelModel):
     pet: dict[str, JsonValue] | None = None
     visits: dict[str, JsonValue] | None = None
     collection: dict[str, JsonValue] | None = None
+    plan: dict[str, JsonValue] | None = None
     updated_at: str | None = None
     mock: bool = Field(alias="_mock")
