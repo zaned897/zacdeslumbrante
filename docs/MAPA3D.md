@@ -166,7 +166,7 @@ Queda para `maqueta-v1.1`: puestos y carritos como modelos 3D (#235, sin PR al c
 
 **Rendimiento medido**
 
-FPS_TABLE
+Pendiente: se está midiendo en una PC con GPU real (escritorio sin throttling y 375 px con CPU 4×). El contenedor de CI dibuja con SwiftShader y da 1–2 fps, que no sirven como medida.
 
 **Capturas** (`design/ciudad-3d/maqueta-v1/`, 1440 px y 375 px)
 
