@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowUp, Square } from 'lucide-react';
+import { ArrowUp, Sparkles, Square } from 'lucide-react';
 import { ChatMessage, Language, Place, KnowledgeBaseURL } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
 import { ChatMessageItem } from './ChatMessageItem';
@@ -114,6 +114,14 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   return (
     <div className="flex-1 min-w-0 flex flex-col h-full bg-papel overflow-hidden relative">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-64 tinte-temporada" aria-hidden="true" />
+      {/* Aviso fijo de IA (#97): queda arriba, fuera del scroll, y no tapa el campo de texto. */}
+      <p
+        role="note"
+        className="relative shrink-0 flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] leading-tight font-semibold text-orange-800 bg-orange-50 border-b border-orange-200 dark:text-orange-200 dark:bg-orange-950/40 dark:border-orange-900"
+      >
+        <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+        <span>{t.chatAiNotice}</span>
+      </p>
       <div className="relative flex-1 overflow-y-auto px-3 sm:px-6 py-4">
         {messages.length === 0 ? (
           <div className="max-w-lg mx-auto pt-6 pb-4 space-y-5">

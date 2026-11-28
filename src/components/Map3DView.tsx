@@ -79,6 +79,7 @@ import { CableCarCard } from './map3d/CableCarCard';
 import { RadialMenu, type RadialNode } from './map3d/RadialMenu';
 import { NoticeChips, useIsPhone, type Notice } from './map3d/NoticeChips';
 import { CableRideCard, CollectionCard } from './map3d/MenuCards';
+import { usePrivacyGate } from './app/PrivacySheet';
 
 
 /** Recorridos que tocan hoy: los de temporada solo en su temporada, y primero. */
@@ -230,6 +231,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
   const tourRunRef = useRef(0);
 
   const t = TRANSLATIONS[language];
+  const privacy = usePrivacyGate(language);
 
   const { position, fallbackReason, isManual, teleport, resume } = usePlayerPosition({
     enabled: isExploring,
@@ -704,7 +706,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
     stopTour();
     setSelected(null);
     setAskPlace(null);
-    setIsExploring((v) => !v);
+    // Activar la ubicación pasa la primera vez por la hoja de privacidad (#97); apagarla, no.
+    if (isExploring) setIsExploring(false);
+    else privacy.gate('ubicacion', () => setIsExploring(true));
   };
 
   const fallbackText: Record<FallbackReason, string> = {
@@ -1461,6 +1465,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
           ) : null}
         </div>
       )}
+      {privacy.sheet}
     </div>
   );
 };

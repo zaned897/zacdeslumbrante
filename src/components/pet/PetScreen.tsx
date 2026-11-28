@@ -24,6 +24,7 @@ import { PetAdopt } from './PetAdopt';
 import { AccessoryIcon } from './AccessoryIcon';
 import { PLACE_PRIZES } from '../../data/placePrizes';
 import { readPrizes, subscribePrizes, wearPrize, type PrizeLog } from '../../pet/prizes';
+import { usePrivacyGate } from '../app/PrivacySheet';
 
 /** Premios ganados al pasar por lugares (#313), al día aunque se ganen en otra pestaña. */
 function usePrizes(): PrizeLog {
@@ -74,6 +75,8 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
   const [tours, setTours] = useState<Tour[]>(TOURS_3D);
   const [toast, setToast] = useState<string | null>(null);
   const [snacksOpen, setSnacksOpen] = useState(false);
+  // El paseo usa la ubicación: la primera vez, antes, la hoja de privacidad (#97).
+  const privacy = usePrivacyGate(language);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -455,7 +458,7 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
                     <button
                       type="button"
                       disabled={tired}
-                      onClick={() => startWalk(tour.id, tour.stops.map((s) => s.placeId))}
+                      onClick={() => privacy.gate('ubicacion', () => startWalk(tour.id, tour.stops.map((s) => s.placeId)))}
                       className="px-4 py-2 rounded-xl bg-cantera text-sobre-cantera text-xs font-bold cursor-pointer hover:bg-cantera-2 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
                     >
                       {t.petWalkStart}
@@ -496,6 +499,7 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
           {toast}
         </div>
       )}
+      {privacy.sheet}
     </div>
   );
 };
