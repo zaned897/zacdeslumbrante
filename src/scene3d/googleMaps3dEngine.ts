@@ -99,7 +99,7 @@ export class GoogleMaps3dEngine implements SceneEngine {
         position: { lat: poi.lat, lng: poi.lng, altitude: 40 },
         altitudeMode: lib.AltitudeMode.RELATIVE_TO_GROUND,
         extruded: true,
-        label: poi.title[language],
+        label: poi.stopNumber ? `${poi.stopNumber}. ${poi.title[language]}` : poi.title[language],
         title: poi.title[language],
       });
       if (poi.color) {
@@ -107,7 +107,7 @@ export class GoogleMaps3dEngine implements SceneEngine {
           background: poi.color,
           borderColor: '#FFFFFF',
           glyphColor: '#FFFFFF',
-          ...(poi.icon ? { glyph: poi.icon } : {}),
+          ...(poi.stopNumber ? { glyph: String(poi.stopNumber) } : poi.icon ? { glyph: poi.icon } : {}),
         });
         marker.append(pin);
       }

@@ -10,8 +10,11 @@ interface ItineraryModalProps {
   onClose: () => void;
   language: Language;
   onSelectItineraryPrompt: (prompt: string) => void;
-  onHighlightPlacesOnMap: (placeIds: string[]) => void;
+  /** «Ver en mapa» (#168): abre la ciudad 3D con el recorrido de ese día. */
+  onViewOnMap: (selection: { itineraryId: string; dayIndex: number }) => void;
   initialItineraryId?: string;
+  /** Día con el que abre (al volver del plan en el mapa, el mismo que se veía). */
+  initialDayIndex?: number;
 }
 
 export const ItineraryModal: React.FC<ItineraryModalProps> = ({
@@ -19,19 +22,20 @@ export const ItineraryModal: React.FC<ItineraryModalProps> = ({
   onClose,
   language,
   onSelectItineraryPrompt,
-  onHighlightPlacesOnMap,
+  onViewOnMap,
   initialItineraryId,
+  initialDayIndex = 0,
 }) => {
   const [selectedItineraryId, setSelectedItineraryId] = useState<string>(SUGGESTED_ITINERARIES[0].id);
   const [activeDayIndex, setActiveDayIndex] = useState<number>(0);
 
-  // Al abrir desde Planes, arranca en el itinerario que se tocó.
+  // Al abrir desde Planes, arranca en el itinerario que se tocó (y, al volver del mapa, en su día).
   useEffect(() => {
     if (isOpen && initialItineraryId) {
       setSelectedItineraryId(initialItineraryId);
-      setActiveDayIndex(0);
+      setActiveDayIndex(initialDayIndex);
     }
-  }, [isOpen, initialItineraryId]);
+  }, [isOpen, initialItineraryId, initialDayIndex]);
 
   const t = TRANSLATIONS[language];
   const es = language === 'es';
@@ -59,7 +63,7 @@ export const ItineraryModal: React.FC<ItineraryModalProps> = ({
           <button
             type="button"
             onClick={() => {
-              onHighlightPlacesOnMap(currentDay.stops.map((s) => s.placeId));
+              onViewOnMap({ itineraryId: activeItinerary.id, dayIndex: activeItinerary.days.indexOf(currentDay) });
               onClose();
             }}
             className="flex-1 flex items-center justify-center gap-1.5 h-11 text-sm font-semibold text-cantera bg-caliza rounded-full cursor-pointer hover:brightness-95"

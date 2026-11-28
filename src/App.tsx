@@ -18,6 +18,34 @@ import { TRANSLATIONS } from './data/i18n';
 import { activeSeason } from './data/seasons';
 import { AccountAvatarButton } from './components/account/AccountAvatarButton';
 import { AccountSheet } from './components/account/AccountSheet';
+import { SUGGESTED_ITINERARIES } from './data/itineraries';
+import type { MapPlan } from './scene3d/mapPlan';
+
+/** Itinerario y día que la ciudad 3D muestra como plan (#168). */
+interface ItineraryPlan {
+  itineraryId: string;
+  dayIndex: number;
+  plan: MapPlan;
+}
+
+function itineraryPlan(itineraryId: string, dayIndex: number): ItineraryPlan | null {
+  const it = SUGGESTED_ITINERARIES.find((x) => x.id === itineraryId);
+  const day = it?.days[dayIndex];
+  if (!it || !day) return null;
+  const many = it.days.length > 1;
+  return {
+    itineraryId,
+    dayIndex,
+    plan: {
+      id: `${itineraryId}:${dayIndex}`,
+      title: {
+        es: many ? `${it.titleEs} · Día ${day.dayNumber}` : it.titleEs,
+        en: many ? `${it.titleEn} · Day ${day.dayNumber}` : it.titleEn,
+      },
+      placeIds: day.stops.map((s) => s.placeId),
+    },
+  };
+}
 
 // El motor 3D (three.js / Cesium) pesa: solo se descarga al abrir la pestaña.
 const Map3DView = lazy(() => import('./components/Map3DView').then((m) => ({ default: m.Map3DView })));
@@ -49,6 +77,20 @@ export default function App() {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const closeAccount = useCallback(() => setIsAccountOpen(false), []);
   const [initialItineraryId, setInitialItineraryId] = useState<string | undefined>(undefined);
+  const [initialDayIndex, setInitialDayIndex] = useState(0);
+  // Plan en el mapa (#168): mientras exista, la ciudad 3D muestra solo ese recorrido.
+  const [mapPlan, setMapPlan] = useState<ItineraryPlan | null>(null);
+  // Al salir de la ciudad (con «Salir del plan» o con la barra), el plan se cierra; si se vuelve a
+  // Planes, el itinerario y el día siguen seleccionados.
+  useEffect(() => {
+    if (tab === '3d' || !mapPlan) return;
+    if (tab === 'plans') {
+      setInitialItineraryId(mapPlan.itineraryId);
+      setInitialDayIndex(mapPlan.dayIndex);
+      setIsItineraryModalOpen(true);
+    }
+    setMapPlan(null);
+  }, [tab, mapPlan]);
 
   // Knowledge base state (26 official URLs)
   const [knowledgeBase, setKnowledgeBase] = useState<KnowledgeBaseURL[]>(() => {
@@ -365,19 +407,12 @@ export default function App() {
     handleSendMessage(prompt);
   };
 
-  const handleHighlightPlacesOnMap = (placeIds: string[]) => {
-    // El mapa 2D vive en la pestaña de chat
-    goToTab('chat');
-    setHighlightedPlaceIds(placeIds);
-    if (placeIds.length > 0) {
-      const first = ZACATECAS_PLACES.find((p) => p.id === placeIds[0]);
-      if (first) {
-        setSelectedPlace(first);
-      }
-    }
-    if (!isMapOpen) {
-      setIsMapOpen(true);
-    }
+  // «Ver en mapa» desde un itinerario (#168): la ciudad 3D con ese recorrido numerado.
+  const handleViewItineraryOnMap = ({ itineraryId, dayIndex }: { itineraryId: string; dayIndex: number }) => {
+    const next = itineraryPlan(itineraryId, dayIndex);
+    if (!next) return;
+    setMapPlan(next);
+    goToTab('3d');
   };
 
   // Clear chat
@@ -417,7 +452,12 @@ export default function App() {
         // La vista 3D se encaja arriba de la barra inferior: su raíz mide h-dvh y aquí se ajusta al hueco.
         <div className="relative w-full overflow-hidden h-[calc(100dvh-var(--tabbar-h))] [&>div]:!h-full">
           <Suspense fallback={<div className="h-full w-full bg-stone-900" aria-busy="true" />}>
-            <Map3DView language={language} onToggleLanguage={toggleLanguage} />
+            <Map3DView
+              language={language}
+              onToggleLanguage={toggleLanguage}
+              plan={mapPlan?.plan ?? null}
+              onExitPlan={() => goToTab('plans')}
+            />
           </Suspense>
         </div>
       ) : (
@@ -483,6 +523,7 @@ export default function App() {
                 knowledgeBase={knowledgeBase}
                 onOpenItinerary={(id) => {
                   setInitialItineraryId(id);
+                  setInitialDayIndex(0);
                   setIsItineraryModalOpen(true);
                 }}
                 onAskTheme={handleAskFromElsewhere}
@@ -525,8 +566,9 @@ export default function App() {
         onClose={() => setIsItineraryModalOpen(false)}
         language={language}
         initialItineraryId={initialItineraryId}
+        initialDayIndex={initialDayIndex}
         onSelectItineraryPrompt={handleAskFromElsewhere}
-        onHighlightPlacesOnMap={handleHighlightPlacesOnMap}
+        onViewOnMap={handleViewItineraryOnMap}
       />
     </div>
   );
