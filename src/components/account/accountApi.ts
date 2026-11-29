@@ -24,8 +24,8 @@ export interface AuthConfig {
   _mock: boolean;
 }
 
-export type ProgressKey = 'pet' | 'visits' | 'collection';
-export const PROGRESS_KEYS: ProgressKey[] = ['pet', 'visits', 'collection'];
+export type ProgressKey = 'pet' | 'visits' | 'collection' | 'plan';
+export const PROGRESS_KEYS: ProgressKey[] = ['pet', 'visits', 'collection', 'plan'];
 
 /** Valor guardado por clave; el backend no mira su forma salvo `updatedAt`. */
 export type ProgressValue = { updatedAt?: string; version?: number } & Record<string, unknown>;

@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { Language, type Place } from '../types';
-import type { SceneEngine, SceneLayerContext, ScenePoi, SceneTimeOfDay, Tour } from '../types/scene3d';
+import type { Localized, SceneEngine, SceneLayerContext, ScenePoi, SceneTimeOfDay, Tour } from '../types/scene3d';
 import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
 import { activeSeason, type Season } from '../data/seasons';
@@ -79,6 +79,10 @@ import { CableCarCard } from './map3d/CableCarCard';
 import { RadialMenu, type RadialNode } from './map3d/RadialMenu';
 import { NoticeChips, useIsPhone, type Notice } from './map3d/NoticeChips';
 import { CableRideCard, CollectionCard } from './map3d/MenuCards';
+import { usePrivacyGate } from './app/PrivacySheet';
+import { PlanSheet } from './map3d/PlanSheet';
+import { applyPlan, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
+import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
 
 
 /** Recorridos que tocan hoy: los de temporada solo en su temporada, y primero. */
@@ -148,16 +152,35 @@ interface Map3DViewProps {
   /** Idioma de toda la app: lo guarda App, así el cambio llega también a la barra inferior (#181). */
   language: Language;
   onToggleLanguage: () => void;
+  /** Plan en el mapa (#168): ruta por las calles, paradas numeradas y lo demás atenuado. */
+  plan?: MapPlan | null;
+  onExitPlan?: () => void;
+  /** «Compartir» el plan (#169); sin él no hay botón. */
+  onSharePlan?: () => void;
+  /** Aviso corto que manda App (liga copiada, liga rota); `at` permite repetir el mismo texto. */
+  flash?: { text: string; at: number } | null;
+  /** Último plan guardado (#169), ofrecido como aviso al volver. */
+  resumePlan?: { id: string; title: Localized } | null;
+  onResumePlan?: () => void;
 }
 
 /** Vista 3D de la ciudad (nivel mock). Es la pantalla de inicio (/ o /#3d). */
-export const Map3DView: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) => (
-  <Map3DErrorBoundary language={language}>
-    <Map3DScene language={language} onToggleLanguage={onToggleLanguage} />
+export const Map3DView: React.FC<Map3DViewProps> = (props) => (
+  <Map3DErrorBoundary language={props.language}>
+    <Map3DScene {...props} />
   </Map3DErrorBoundary>
 );
 
-const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) => {
+const Map3DScene: React.FC<Map3DViewProps> = ({
+  language,
+  onToggleLanguage,
+  plan = null,
+  onExitPlan,
+  onSharePlan,
+  flash = null,
+  resumePlan = null,
+  onResumePlan,
+}) => {
   const [status, setStatus] = useState<Status>('loading');
   // A bordo de la cabina (#272): en móvil se ocultan avisos y botones para dejar ver por el piso de cristal.
   const [cabinRiding, setCabinRiding] = useState(false);
@@ -230,6 +253,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
   const tourRunRef = useRef(0);
 
   const t = TRANSLATIONS[language];
+  const privacy = usePrivacyGate(language);
+  const stops = useMemo<PlanStop[]>(() => (plan ? planStops(plan, ZACATECAS_PLACES) : []), [plan]);
+  const planCam = useMemo(() => planCamera(stops, ZACATECAS_3D_HOME), [stops]);
 
   const { position, fallbackReason, isManual, teleport, resume } = usePlayerPosition({
     enabled: isExploring,
@@ -484,8 +510,34 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
           p.kind === 'place' && p.placeId && !collection[p.placeId] ? { ...p, color: UNDISCOVERED_COLOR } : p,
         )
       : scenePois;
-    engineRef.current?.setPois(shown, language);
-  }, [scenePois, language, status, isExploring, collection]);
+    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : shown, language);
+  }, [scenePois, language, status, isExploring, collection, plan, stops]);
+
+  // Plan en el mapa (#168): se cierran recorrido, exploración y cielo; la ruta va por las calles y la
+  // cámara encuadra las paradas. Al quitar el plan se borra la ruta.
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (status !== 'ready' || !plan || !engine) return;
+    let cancelled = false;
+    tourRunRef.current++;
+    engine.stop();
+    engine.setSkyView?.(false);
+    setIsStargazing(false);
+    setIsTouring(false);
+    setTourStep(null);
+    setIsExploring(false);
+    setSelected(null);
+    setAskPlace(null);
+    if (planCam) void engine.flyTo(planCam, 2500);
+    const points = stops.filter((s) => s.inCity).map((s) => ({ lat: s.place.lat, lng: s.place.lng }));
+    void loadStreetGraph().then((graph) => {
+      if (!cancelled) engine.setRoute(points.length >= 2 ? routeThroughStops(graph, points) : null);
+    });
+    return () => {
+      cancelled = true;
+      if (engineRef.current === engine) engine.setRoute(null);
+    };
+  }, [status, plan, stops, planCam, engineId]);
 
   // Noche, pétalos y demás de la temporada. Google y Cesium no tienen noche propia: velo en SeasonOverlay.
   useEffect(() => {
@@ -647,6 +699,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
     if (!isExploring) setNearby(null);
   }, [isExploring]);
 
+  // Avisos de App: se muestran con la ciudad lista, una vez cada uno (p. ej. «liga rota» al abrir).
+  const flashShownRef = useRef(0);
+  useEffect(() => {
+    if (!flash || status !== 'ready' || flashShownRef.current === flash.at) return;
+    flashShownRef.current = flash.at;
+    setToast(flash.text);
+  }, [flash, status]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 3500);
@@ -704,7 +763,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
     stopTour();
     setSelected(null);
     setAskPlace(null);
-    setIsExploring((v) => !v);
+    // Activar la ubicación pasa la primera vez por la hoja de privacidad (#97); apagarla, no.
+    if (isExploring) setIsExploring(false);
+    else privacy.gate('ubicacion', () => setIsExploring(true));
   };
 
   const fallbackText: Record<FallbackReason, string> = {
@@ -718,6 +779,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
     : null;
 
   const goHome = () => {
+    if (plan) {
+      if (planCam) void engineRef.current?.flyTo(planCam, 2500);
+      return;
+    }
     setStargazing(false);
     setIsExploring(false);
     stopTour();
@@ -854,11 +919,26 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
         ),
       });
     }
+    if (resumePlan && !isExploring) {
+      list.push({
+        id: `plan-${resumePlan.id}`, icon: '📍', label: t.noticeLastPlan, accent: '#9A3412',
+        body: (
+          <>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A3412]">{t.noticeLastPlan}</p>
+            <p className="mt-1 font-semibold">{resumePlan.title[language]}</p>
+            <button type="button" onClick={() => onResumePlan?.()}
+              className="mt-2 h-7 px-3 rounded-full bg-[#9A3412] text-white text-[11px] font-semibold cursor-pointer hover:bg-[#7C2D12]">
+              {t.planResume}
+            </button>
+          </>
+        ),
+      });
+    }
     if (engineId === 'three' && !apiKey && !engineFallback && !isExploring) {
       list.push({ id: 'ciudad-estilizada', icon: 'ⓘ', label: t.noticeStylized, accent: '#78716C', body: <p>{t.view3dNoKeyBody}</p> });
     }
     return list;
-  }, [season, raceMissionDone, isExploring, engineId, apiKey, engineFallback, language, t]);
+  }, [season, raceMissionDone, isExploring, engineId, apiKey, engineFallback, language, t, resumePlan, onResumePlan]);
   const photo = photos[photoIndex];
   const stepPhoto = (delta: number) =>
     setPhotoIndex((i) => (i + delta + photos.length) % photos.length);
@@ -886,7 +966,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
       {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three'} />}
 
       {/* Avisos en chips del borde inferior (#309): temporada, misión y ciudad estilizada; en celular, las fotos cerca. */}
-      {status === 'ready' && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && (
+      {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && (
         <NoticeChips
           notices={notices}
           photoCount={isPhone && !isExploring ? nearbyPhotos.length : 0}
@@ -1421,7 +1501,24 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
       )}
 
       {/* Menú radial (#310): las acciones sueltas en un solo botón; los controles de #292 se quedan al costado. */}
-      {status === 'ready' && !isTouring && !isExploring && !isStargazing && !pickingSpot && !cabinRiding && !askPlace && !vendorOpen && (
+      {/* Plan en el mapa (#168): sus paradas y la salida; mientras dure, el menú radial se guarda. */}
+      {status === 'ready' && plan && !selected && !askPlace && !cabinRiding && (
+        <PlanSheet
+          language={language}
+          title={plan.title}
+          stops={stops}
+          onFocusStop={(stop) =>
+            void engineRef.current?.flyTo(
+              { ...ZACATECAS_3D_HOME, lat: stop.place.lat, lng: stop.place.lng, range: 450, tilt: 60 },
+              2000,
+            )
+          }
+          onExit={() => onExitPlan?.()}
+          onShare={onSharePlan}
+        />
+      )}
+
+      {status === 'ready' && !plan && !isTouring && !isExploring && !isStargazing && !pickingSpot && !cabinRiding && !askPlace && !vendorOpen && (
         <RadialMenu
           items={menuItems}
           labels={{ open: t.menuOpen, close: t.menuClose, menu: t.menuLabel, back: t.menuTrail }}
@@ -1461,6 +1558,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({ language, onToggleLanguage }) =>
           ) : null}
         </div>
       )}
+      {privacy.sheet}
     </div>
   );
 };

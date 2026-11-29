@@ -18,6 +18,58 @@ import { TRANSLATIONS } from './data/i18n';
 import { activeSeason } from './data/seasons';
 import { AccountAvatarButton } from './components/account/AccountAvatarButton';
 import { AccountSheet } from './components/account/AccountSheet';
+import { SUGGESTED_ITINERARIES } from './data/itineraries';
+import type { MapPlan } from './scene3d/mapPlan';
+import { PLAN_LINK_PARAM, decodePlan, planUrl, type PlanParams } from './data/planLink';
+import { readLastPlan, saveLastPlan, type LastPlan } from './progress/lastPlan';
+
+/** Plan que la ciudad 3D muestra (#168): de un itinerario (con su día) o de una liga compartida (#169). */
+interface ActivePlan {
+  plan: MapPlan;
+  params: PlanParams;
+  itineraryId?: string;
+  dayIndex?: number;
+}
+
+const sharedTitle = () => ({ es: TRANSLATIONS.es.planSharedTitle, en: TRANSLATIONS.en.planSharedTitle });
+
+/** `/?plan=…#3d` al abrir la app: el plan de la liga, o 'broken' si la liga ya no sirve (#169). */
+function planFromUrl(): ActivePlan | 'broken' | null {
+  const text = new URLSearchParams(window.location.search).get(PLAN_LINK_PARAM);
+  if (text === null) return null;
+  const shared = decodePlan(text, ZACATECAS_PLACES.map((p) => p.id));
+  if (!shared) return 'broken';
+  return { plan: { id: `liga:${text}`, title: sharedTitle(), placeIds: shared.placeIds }, params: shared.params };
+}
+
+function fromLastPlan(last: LastPlan): ActivePlan {
+  return {
+    plan: { id: `ultimo:${last.updatedAt}`, title: last.title, placeIds: last.placeIds },
+    params: last.params,
+    itineraryId: last.itineraryId,
+    dayIndex: last.dayIndex,
+  };
+}
+
+function itineraryPlan(itineraryId: string, dayIndex: number): ActivePlan | null {
+  const it = SUGGESTED_ITINERARIES.find((x) => x.id === itineraryId);
+  const day = it?.days[dayIndex];
+  if (!it || !day) return null;
+  const many = it.days.length > 1;
+  return {
+    itineraryId,
+    dayIndex,
+    params: {},
+    plan: {
+      id: `${itineraryId}:${dayIndex}`,
+      title: {
+        es: many ? `${it.titleEs} · Día ${day.dayNumber}` : it.titleEs,
+        en: many ? `${it.titleEn} · Day ${day.dayNumber}` : it.titleEn,
+      },
+      placeIds: day.stops.map((s) => s.placeId),
+    },
+  };
+}
 
 // El motor 3D (three.js / Cesium) pesa: solo se descarga al abrir la pestaña.
 const Map3DView = lazy(() => import('./components/Map3DView').then((m) => ({ default: m.Map3DView })));
@@ -36,7 +88,10 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
 
-  const [showOnboarding, setShowOnboarding] = useState<boolean>(shouldShowOnboarding);
+  // Con una liga de plan (#169) se va directo al plan; la bienvenida queda para la próxima visita.
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(
+    () => shouldShowOnboarding() && !new URLSearchParams(window.location.search).has(PLAN_LINK_PARAM),
+  );
 
   // UI Panels state
   // El mapa del chat queda oculto por defecto; se abre con su botón en el encabezado.
@@ -49,6 +104,49 @@ export default function App() {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const closeAccount = useCallback(() => setIsAccountOpen(false), []);
   const [initialItineraryId, setInitialItineraryId] = useState<string | undefined>(undefined);
+  const [initialDayIndex, setInitialDayIndex] = useState(0);
+  // Liga compartida (#169), leída una vez al abrir: `?plan=` carga ese plan en la ciudad.
+  const [linkPlan] = useState(planFromUrl);
+  // Botón «Compartir» detrás de `?compartir=1` hasta que la propuesta M le dé lugar.
+  const [canShare] = useState(() => new URLSearchParams(window.location.search).get('compartir') === '1');
+  // El último plan guardado antes de esta visita: se ofrece al volver, si no llegó uno por liga.
+  const [lastPlan] = useState(() => (linkPlan ? null : readLastPlan()));
+  // Aviso corto en la ciudad (liga copiada, liga rota).
+  const [planFlash, setPlanFlash] = useState<{ text: string; at: number } | null>(() =>
+    linkPlan === 'broken' ? { text: TRANSLATIONS[language].planLinkBroken, at: Date.now() } : null,
+  );
+  // Plan en el mapa (#168): mientras exista, la ciudad 3D muestra solo ese recorrido.
+  const [mapPlan, setMapPlan] = useState<ActivePlan | null>(() => (linkPlan && linkPlan !== 'broken' ? linkPlan : null));
+  useEffect(() => {
+    if (linkPlan === null) return;
+    // La liga ya se leyó: se quita de la barra para que recargar o compartir la pantalla no la arrastre.
+    const params = new URLSearchParams(window.location.search);
+    params.delete(PLAN_LINK_PARAM);
+    const search = params.toString();
+    history.replaceState(null, '', window.location.pathname + (search ? `?${search}` : '') + window.location.hash);
+    if (linkPlan !== 'broken') goToTab('3d');
+  }, [linkPlan]);
+  // El último plan queda en el dispositivo (y en la cuenta, si hay) para ofrecerlo al volver.
+  useEffect(() => {
+    if (!mapPlan) return;
+    saveLastPlan({
+      title: mapPlan.plan.title,
+      placeIds: mapPlan.plan.placeIds,
+      params: mapPlan.params,
+      ...(mapPlan.itineraryId !== undefined ? { itineraryId: mapPlan.itineraryId, dayIndex: mapPlan.dayIndex } : {}),
+    });
+  }, [mapPlan]);
+  // Al salir de la ciudad (con «Salir del plan» o con la barra), el plan se cierra; si se vuelve a
+  // Planes, el itinerario y el día siguen seleccionados.
+  useEffect(() => {
+    if (tab === '3d' || !mapPlan) return;
+    if (tab === 'plans' && mapPlan.itineraryId !== undefined) {
+      setInitialItineraryId(mapPlan.itineraryId);
+      setInitialDayIndex(mapPlan.dayIndex ?? 0);
+      setIsItineraryModalOpen(true);
+    }
+    setMapPlan(null);
+  }, [tab, mapPlan]);
 
   // Knowledge base state (26 official URLs)
   const [knowledgeBase, setKnowledgeBase] = useState<KnowledgeBaseURL[]>(() => {
@@ -365,18 +463,32 @@ export default function App() {
     handleSendMessage(prompt);
   };
 
-  const handleHighlightPlacesOnMap = (placeIds: string[]) => {
-    // El mapa 2D vive en la pestaña de chat
-    goToTab('chat');
-    setHighlightedPlaceIds(placeIds);
-    if (placeIds.length > 0) {
-      const first = ZACATECAS_PLACES.find((p) => p.id === placeIds[0]);
-      if (first) {
-        setSelectedPlace(first);
+  // «Ver en mapa» desde un itinerario (#168): la ciudad 3D con ese recorrido numerado.
+  const handleViewItineraryOnMap = ({ itineraryId, dayIndex }: { itineraryId: string; dayIndex: number }) => {
+    const next = itineraryPlan(itineraryId, dayIndex);
+    if (!next) return;
+    setMapPlan(next);
+    goToTab('3d');
+  };
+
+  // «Compartir» (#169): la hoja del sistema si existe; si no, la liga al portapapeles.
+  const handleSharePlan = async () => {
+    if (!mapPlan) return;
+    const t = TRANSLATIONS[language];
+    const url = planUrl(window.location.origin, { placeIds: mapPlan.plan.placeIds, params: mapPlan.params });
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: t.planShareTitle, text: mapPlan.plan.title[language], url });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
       }
     }
-    if (!isMapOpen) {
-      setIsMapOpen(true);
+    try {
+      await navigator.clipboard.writeText(url);
+      setPlanFlash({ text: t.planLinkCopied, at: Date.now() });
+    } catch {
+      setPlanFlash({ text: t.planLinkCopyFailed, at: Date.now() });
     }
   };
 
@@ -417,7 +529,16 @@ export default function App() {
         // La vista 3D se encaja arriba de la barra inferior: su raíz mide h-dvh y aquí se ajusta al hueco.
         <div className="relative w-full overflow-hidden h-[calc(100dvh-var(--tabbar-h))] [&>div]:!h-full">
           <Suspense fallback={<div className="h-full w-full bg-stone-900" aria-busy="true" />}>
-            <Map3DView language={language} onToggleLanguage={toggleLanguage} />
+            <Map3DView
+              language={language}
+              onToggleLanguage={toggleLanguage}
+              plan={mapPlan?.plan ?? null}
+              onExitPlan={() => (mapPlan?.itineraryId !== undefined ? goToTab('plans') : setMapPlan(null))}
+              onSharePlan={canShare && mapPlan ? () => void handleSharePlan() : undefined}
+              flash={planFlash}
+              resumePlan={lastPlan && !mapPlan ? { id: lastPlan.updatedAt, title: lastPlan.title } : null}
+              onResumePlan={() => lastPlan && setMapPlan(fromLastPlan(lastPlan))}
+            />
           </Suspense>
         </div>
       ) : (
@@ -483,6 +604,7 @@ export default function App() {
                 knowledgeBase={knowledgeBase}
                 onOpenItinerary={(id) => {
                   setInitialItineraryId(id);
+                  setInitialDayIndex(0);
                   setIsItineraryModalOpen(true);
                 }}
                 onAskTheme={handleAskFromElsewhere}
@@ -525,8 +647,9 @@ export default function App() {
         onClose={() => setIsItineraryModalOpen(false)}
         language={language}
         initialItineraryId={initialItineraryId}
+        initialDayIndex={initialDayIndex}
         onSelectItineraryPrompt={handleAskFromElsewhere}
-        onHighlightPlacesOnMap={handleHighlightPlacesOnMap}
+        onViewOnMap={handleViewItineraryOnMap}
       />
     </div>
   );
