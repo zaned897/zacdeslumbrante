@@ -1024,14 +1024,16 @@ export class ThreeOsmEngine implements SceneEngine {
    * Elegir un edificio (#334): la cámara vuela en arco a su encuadre (salta con «reducir movimiento»)
    * y su maqueta sale aunque la cámara venga de lejos. Al aterrizar, la ciudad se atenúa, los demás
    * marcadores se apagan y, si no tiene maqueta, su huella queda resaltada. Con null todo vuelve.
-   * Lo que no es edificio (plazas, miradores, puestos…) no vuela: devuelve null, como antes. Si el
-   * usuario u otro modo cortan el vuelo, también devuelve null y la ciudad no se atenúa.
+   * Lo que no es edificio (plazas, miradores, puestos…) vuela a un encuadre fijo y devuelve null al
+   * llegar, sin atenuar nada (#293). Si el usuario u otro modo cortan el vuelo, también devuelve null
+   * y la ciudad no se atenúa.
    */
   async focusPlace(poi: ScenePoi | null): Promise<SceneFocus | null> {
     const token = ++this.focusToken;
     const moves = this.userMoves;
     this.releaseFocus();
-    if (!poi || poi.id === CABLE_CAR_POI_ID || !isBuildingPoi(poi) || this.skyView) return null;
+    if (!poi || this.skyView) return null;
+    if (poi.id === CABLE_CAR_POI_ID || !isBuildingPoi(poi)) return this.flyToPoint(poi);
     // Con el registro a la mano, las huellas de una maqueta nunca se toman por un edificio cualquiera.
     await this.monumentsLoad;
     if (token !== this.focusToken || this.destroyed || this.skyView) return { cancelled: true };
@@ -1041,7 +1043,7 @@ export class ThreeOsmEngine implements SceneEngine {
     const footprint = entry ? -1 : findFootprint(poi.lat, poi.lng, this.footprints);
     // Un lugar dentro de las huellas de una maqueta es ese monumento, aunque el registro no lo ligue.
     if (footprint >= 0) entry = this.monuments?.entryForBuilding(footprint) ?? null;
-    if (!entry && footprint < 0) return null;
+    if (!entry && footprint < 0) return this.flyToPoint(poi);
     const focused = { poiId: poi.id, dim: false, outline: null as THREE.Group | null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry };
     this.focused = focused;
     // Su maqueta sale aunque esté lejos; las de otros edificios vuelven a su huella, atenuada con la ciudad.
@@ -1073,6 +1075,24 @@ export class ThreeOsmEngine implements SceneEngine {
     this.labelsAt = -Infinity;
     this.lastPhotoCheckAt = -PHOTO_CHECK_MS;
     return entry && !failed ? { model: { author: entry.author, license: entry.license } } : {};
+  }
+
+  /**
+   * Tocar un punto que no es edificio (#293): la cámara vuela a 300 m y 58° sobre él con el rumbo de
+   * ahora (salta con «reducir movimiento») y resuelve null al llegar, sin atenuar nada. Queda como
+   * elegido mientras vuela para que otro toque, otro modo o soltarlo corten el vuelo, como con un edificio.
+   */
+  private async flyToPoint(poi: ScenePoi): Promise<SceneFocus | null> {
+    const focused = { poiId: poi.id, dim: false, outline: null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry: null };
+    this.focused = focused;
+    const view = this.readCamera();
+    if (view) this.current = view;
+    const landed = this.flyTo(focusCamera(poi, undefined, view?.heading ?? 0, view?.altitude ?? 0), this.reducedMotion ? 0 : FOCUS_FLIGHT_MS);
+    focused.flight = this.animation;
+    await landed;
+    if (this.focused !== focused) return { cancelled: true };
+    this.focused = null;
+    return null;
   }
 
   /** La tarjeta tapa `bottom` px abajo o `right` px a la derecha: el edificio elegido se centra en el resto. */
