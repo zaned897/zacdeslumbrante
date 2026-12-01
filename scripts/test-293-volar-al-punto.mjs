@@ -145,6 +145,8 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
     await track(page, name);
     await page.locator(`button[aria-label="${name}"]`).first().dispatchEvent('click');
     await page.locator('h3', { hasText: name }).waitFor({ timeout: 20_000 });
+    // El seguimiento anota la tarjeta en su siguiente cuadro.
+    await page.waitForFunction(() => window.__frames.some((f) => f.card), null, { timeout: 10_000 });
     return frames(page);
   }
 
@@ -215,7 +217,16 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       const cableAfter = await clearOfCard(page, TELEFERICO);
       assert.ok(cableAfter.gap < CENTERED_PX, `el teleférico quedó a ${cableAfter.gap} px del centro de lo libre`);
       assert.equal(cableAfter.covered, false, 'la tarjeta tapa el teleférico');
-      // Tocar fuera cierra su tarjeta, como con un edificio.
+      // Arrastrar el mapa con el mouse y soltar sobre el suelo no cierra su tarjeta; tocar fuera sí, como
+      // con un edificio.
+      const grab = await freeSpot(page);
+      assert.ok(grab, 'un punto libre del lienzo');
+      await page.mouse.move(grab.x, grab.y);
+      await page.mouse.down();
+      await page.mouse.move(grab.x + 60, grab.y + 20, { steps: 5 });
+      await page.mouse.up();
+      await page.waitForTimeout(800);
+      assert.equal(await page.locator('h3', { hasText: TELEFERICO }).count(), 1, 'arrastrar el mapa cerró la tarjeta del teleférico');
       const spot = await freeSpot(page);
       assert.ok(spot, 'un punto libre del lienzo');
       await page.mouse.click(spot.x, spot.y);

@@ -2301,10 +2301,10 @@ export class ThreeOsmEngine implements SceneEngine {
     const { T, camera, renderer, ground, poiGroup } = this;
     if (!T || !camera || !renderer || !ground || !poiGroup) return;
     // Arrastrar para mover o girar el mapa no es tocar (#334), aunque con el mouse el navegador mande un
-    // clic al soltar: con un edificio elegido no lo suelta, y nunca elige un monumento.
+    // clic al soltar: con un lugar elegido, edificio o punto (#293), no lo suelta, y nunca elige un monumento.
     const down = this.pointerDownAt;
     const dragged = !!down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > DRAG_PX;
-    if (this.focused?.dim && dragged) return;
+    if (this.focused?.landed && dragged) return;
     const rect = renderer.domElement.getBoundingClientRect();
     const pointer = new T.Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
