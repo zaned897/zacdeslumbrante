@@ -13,6 +13,7 @@ import type { Language } from '../types';
 import type {
   CabinView,
   FloatingPhoto,
+  FreightSummon,
   SceneCamera,
   SceneEngine,
   SceneFocus,
@@ -33,6 +34,7 @@ import {
   isBuildingPoi,
   setFootprints,
 } from './buildingFocus';
+import { isTrenecitoRunning } from '../data/trains';
 import { StarSky, skyMoment } from './starSky';
 import { WeatherController } from './weather';
 import { makeTierMarker } from './poiMarkers';
@@ -55,6 +57,9 @@ const FOCUS_OUTLINE = { day: '#9A3412', night: '#FED7AA' };
 const VIEW_SHIFT_RATE = 12;
 /** Más de esto (px) entre apretar y soltar es arrastrar, no tocar. */
 const DRAG_PX = 6;
+/** Tren o trenecito pedidos (#361): vuelo a la vía o al parque y distancia de la cámara a la vía. */
+const SUMMON_FLIGHT_MS = 1500;
+const SUMMON_RANGE_M = 360;
 
 type Three = typeof THREE;
 
@@ -888,6 +893,32 @@ export class ThreeOsmEngine implements SceneEngine {
     this.freight?.watch(follow);
   }
   stopFreightFollowing(): void { this.freight?.stopFollowing(); }
+  /** Pedir el tren de carga (#361): cuenta de 10 s y la cámara vuela a la vía, de lado, a ver pasar la locomotora. */
+  summonFreight(): boolean {
+    const view = this.freight?.summon();
+    if (!view) return false;
+    // Toma la cámara, como «Ver pasar»: suelta el lugar elegido (#334).
+    this.cancelFocus();
+    const now = this.readCamera();
+    if (now) this.current = now;
+    const { lat, lng } = toLatLng(view.target.x, view.target.z);
+    void this.flyTo({ lat, lng, altitude: now?.altitude ?? 0, range: SUMMON_RANGE_M, tilt: 62, heading: view.heading }, SUMMON_FLIGHT_MS);
+    return true;
+  }
+  getFreightSummon(): FreightSummon { return this.freight?.summonInfo ?? { arrivesIn: null, restFor: 0, active: false }; }
+  /** El trenecito sale ahora (#361): reinicia su vuelta y la cámara encuadra el parque. */
+  summonTrenecito(): boolean {
+    const park = this.trenecito;
+    if (!park || this.reducedMotion || !isTrenecitoRunning(new Date())) return false;
+    park.restart();
+    this.cancelFocus();
+    const now = this.readCamera();
+    if (now) this.current = now;
+    const { lat, lng } = toLatLng(park.area.x, park.area.z);
+    const range = Math.min(Math.max(park.area.radius * 3, 260), 900);
+    void this.flyTo({ lat, lng, altitude: now?.altitude ?? 0, range, tilt: 55, heading: now?.heading ?? 0 }, SUMMON_FLIGHT_MS);
+    return true;
+  }
 
   ready(): Promise<void> {
     return this.readyPromise;

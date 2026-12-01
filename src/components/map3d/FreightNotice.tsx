@@ -15,13 +15,17 @@ function setWhistle(on: boolean) {
 
 /**
  * Aviso del tren de maqueta. `settings` muestra los ajustes (mostrar tren, silbato) y `notices` los
- * avisos de paso; desde #310 los ajustes viven en el menú radial y los avisos en el mapa.
+ * avisos de paso; desde #310 los ajustes viven en el menú radial y los avisos en el mapa. Durante una
+ * pasada pedida (#361) el chip y la hoja de FreightSummon hacen de aviso: aquí solo queda seguirlo.
  */
-export function FreightNotice({ engine, language, hidden, inline = false, settings = true, notices = true }: {
+export function FreightNotice({ engine, language, hidden, inline = false, settings = true, notices = true, settingsOpen = !notices }: {
   engine: SceneEngine | null; language: Language; hidden: boolean; inline?: boolean; settings?: boolean; notices?: boolean;
+  /** Ajustes abiertos al montar; por omisión, abiertos si no hay avisos. */
+  settingsOpen?: boolean;
 }) {
   const t = TRANSLATIONS[language];
   const [state, setState] = useState<FreightState>('unavailable');
+  const [summoned, setSummoned] = useState(false);
   const [enabled, setEnabled] = useState(() => {
     try { return localStorage.getItem('zacatecas-freight') !== 'off'; } catch { return true; }
   });
@@ -35,7 +39,10 @@ export function FreightNotice({ engine, language, hidden, inline = false, settin
     try { localStorage.setItem('zacatecas-freight', enabled ? 'on' : 'off'); } catch { /* Session setting still works. */ }
   }, [engine, enabled]);
   useEffect(() => {
-    const read = () => setState(engine?.getFreightState?.() ?? 'unavailable');
+    const read = () => {
+      setState(engine?.getFreightState?.() ?? 'unavailable');
+      setSummoned(engine?.getFreightSummon?.().active ?? false);
+    };
     read(); const timer = window.setInterval(read, 250);
     return () => window.clearInterval(timer);
   }, [engine]);
@@ -59,7 +66,7 @@ export function FreightNotice({ engine, language, hidden, inline = false, settin
   const button = 'rounded-full bg-[#9A3412] px-3 py-1.5 text-xs font-semibold text-white';
   return (
     <aside aria-label={t.freightSettings} className={inline ? "text-stone-900" : "absolute left-3 right-3 top-36 z-20 mx-auto max-w-sm text-stone-900"}>
-      {settings && <details open={!notices || undefined} className="glass rounded-2xl p-2 text-xs">
+      {settings && <details open={settingsOpen || undefined} className="glass rounded-2xl p-2 text-xs">
         <summary className="cursor-pointer">{t.freightSettings}</summary>
         <p className="my-2">{t.trainModelRandomNote}</p>
         <label className="flex items-center gap-2 py-1"><input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />{t.freightEnabled}</label>
@@ -77,7 +84,7 @@ export function FreightNotice({ engine, language, hidden, inline = false, settin
         {state === 'warning' ? t.freightWarning : state === 'parked' ? t.freightParked
           : state === 'running' || state === 'following' ? t.freightPassing : ''}
       </p>}
-      {notices && (state === 'warning' || state === 'running' || state === 'following' || state === 'parked') && (
+      {notices && (!summoned || state === 'following') && (state === 'warning' || state === 'running' || state === 'following' || state === 'parked') && (
         <div className="mt-2 glass rounded-2xl p-3">
           <p aria-hidden="true" className="text-sm font-semibold">{state === 'warning' ? t.freightWarning : state === 'parked' ? t.freightParked : t.freightPassing}</p>
           <p className="my-2 text-xs text-stone-600">{t.trainModelRandomNote}</p>

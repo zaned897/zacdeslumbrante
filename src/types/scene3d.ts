@@ -148,6 +148,15 @@ export interface SceneEngine {
   setFreightEnabled?(enabled: boolean): void;
   watchFreight?(follow: boolean): void;
   stopFreightFollowing?(): void;
+  /**
+   * Pedir que el tren de carga pase ahora (#361): aviso con cuenta de 10 s hasta que pasa frente a la
+   * cámara, que vuela a la vía. false si no se puede (apagado, ya viene, descansa, movimiento reducido).
+   */
+  summonFreight?(): boolean;
+  /** La pasada pedida del tren de carga (#361): cuenta y descanso. */
+  getFreightSummon?(): FreightSummon;
+  /** Arranca una vuelta del trenecito de La Encantada y encuadra el parque (#361); false fuera de horario o con movimiento reducido. */
+  summonTrenecito?(): boolean;
   mount(container: HTMLElement, initial: SceneCamera): Promise<void>;
   /** Resuelve cuando la primera vista terminó de cargar (para medir tiempo hasta primer render). */
   ready(): Promise<void>;
@@ -222,3 +231,13 @@ export interface CabinState {
 }
 
 export type FreightState = 'unavailable' | 'disabled' | 'waiting' | 'warning' | 'running' | 'following' | 'parked';
+
+/** Pasada pedida del tren de carga (#361). */
+export interface FreightSummon {
+  /** Segundos para que la locomotora pase frente a la cámara; null sin pasada pedida en camino. */
+  arrivesIn: number | null;
+  /** Segundos de descanso que faltan para pedir otra; 0 = ya se puede. */
+  restFor: number;
+  /** Hay una pasada pedida en curso, desde que se pide hasta que el tren termina de pasar. */
+  active: boolean;
+}
