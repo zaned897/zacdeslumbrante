@@ -148,6 +148,24 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
     return frames(page);
   }
 
+  /**
+   * Con la tarjeta de `name` abierta: a cuántos px queda su marcador del centro de lo que la tarjeta deja
+   * libre (el motor corre la vista hacia ahí, como en Map3DView) y si la tarjeta lo tapa.
+   */
+  const clearOfCard = (page, name) =>
+    page.evaluate((name) => {
+      const b = document.querySelector(`button[aria-label="${name}"]`);
+      const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(b.style.transform);
+      const x = Number(m?.[1]);
+      const y = Number(m?.[2]);
+      const box = document.querySelector('canvas').getBoundingClientRect();
+      const card = [...document.querySelectorAll('h3')].find((h) => h.textContent?.includes(name)).closest('.glass-sheet').getBoundingClientRect();
+      const inset = card.width < box.width / 2 ? { bottom: 0, right: box.right - card.left } : { bottom: box.bottom - card.top, right: 0 };
+      const gap = Math.hypot(x - (box.width - inset.right) / 2, y - (box.height - inset.bottom) / 2);
+      const covered = x >= card.left - box.left && x <= card.right - box.left && y >= card.top - box.top && y <= card.bottom - box.top;
+      return { gap: Math.round(gap), covered };
+    }, name);
+
   /** Un punto libre del lienzo, lejos de marcadores y botones. */
   const freeSpot = (page) =>
     page.evaluate(() => {
@@ -171,20 +189,37 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
 
       const list = await tap(page, JARDIN);
       const shown = list.find((f) => f.card);
-      // La tarjeta sale cuando la cámara ya llegó: en ese cuadro el punto ya está al centro.
-      assert.ok(shown.off < CENTERED_PX, `la tarjeta salió con el punto a ${Math.round(shown.off)} px del centro`);
-      // Antes hubo vuelo (~1 s): varios cuadros a medio camino, sin tarjeta.
-      const onTheWay = list.filter((f) => !f.card && f.off > CENTERED_PX && f.off < before.off - 20);
+      const flight = list.filter((f) => !f.card);
+      // Hubo vuelo (~1 s): varios cuadros a medio camino, sin tarjeta.
+      const onTheWay = flight.filter((f) => f.off > CENTERED_PX && f.off < before.off - 20);
       assert.ok(onTheWay.length >= 3, `cuadros a medio camino: ${onTheWay.length}`);
+      // La cámara llegó antes de que saliera la tarjeta: el punto ya estaba al centro.
+      assert.ok(flight.some((f) => f.off < CENTERED_PX), `sin tarjeta, el punto no llegó al centro: ${Math.round(Math.min(...flight.map((f) => f.off)))} px`);
       assert.ok(shown.t >= 900, `la tarjeta salió a los ${Math.round(shown.t)} ms, antes de terminar el vuelo`);
-      const after = await where(page, JARDIN);
-      assert.ok(after.off < CENTERED_PX, `el jardín quedó a ${Math.round(after.off)} px del centro`);
-      assert.equal(after.named, true, 'de cerca el jardín lleva su nombre');
-
-      // El teleférico tampoco es edificio: también vuela y se centra.
+      // Luego la vista se corre para que la tarjeta no lo tape, como con un edificio (#334).
+      await page.waitForTimeout(1500);
+      const after = await clearOfCard(page, JARDIN);
+      assert.ok(after.gap < CENTERED_PX, `el jardín quedó a ${after.gap} px del centro de lo que deja libre la tarjeta`);
+      assert.equal(after.covered, false, 'la tarjeta tapa el jardín');
+      assert.equal((await where(page, JARDIN)).named, true, 'de cerca el jardín lleva su nombre');
+      // Con la ✕ la vista vuelve: el punto regresa al centro del lienzo.
       await page.getByRole('button', { name: 'Cerrar' }).first().dispatchEvent('click');
-      const cable = (await tap(page, TELEFERICO)).find((f) => f.card);
-      assert.ok(cable.off < CENTERED_PX, `el teleférico quedó a ${Math.round(cable.off)} px del centro`);
+      await page.waitForTimeout(1500);
+      const closed = await where(page, JARDIN);
+      assert.ok(closed.off < CENTERED_PX, `al cerrar, el jardín quedó a ${Math.round(closed.off)} px del centro`);
+
+      // El teleférico tampoco es edificio: vuela, y su tarjeta, más alta, tampoco lo tapa.
+      const cable = (await tap(page, TELEFERICO)).filter((f) => !f.card);
+      assert.ok(cable.some((f) => f.off < CENTERED_PX), 'sin tarjeta, el teleférico no llegó al centro');
+      await page.waitForTimeout(1500);
+      const cableAfter = await clearOfCard(page, TELEFERICO);
+      assert.ok(cableAfter.gap < CENTERED_PX, `el teleférico quedó a ${cableAfter.gap} px del centro de lo libre`);
+      assert.equal(cableAfter.covered, false, 'la tarjeta tapa el teleférico');
+      // Tocar fuera cierra su tarjeta, como con un edificio.
+      const spot = await freeSpot(page);
+      assert.ok(spot, 'un punto libre del lienzo');
+      await page.mouse.click(spot.x, spot.y);
+      await page.locator('h3', { hasText: TELEFERICO }).waitFor({ state: 'detached', timeout: 5000 });
       assert.deepEqual(problems, []);
     } finally {
       await browser.close();
@@ -198,12 +233,16 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       await page.waitForTimeout(8000);
       const before = await where(page, JARDIN);
       const list = await tap(page, JARDIN);
-      // Ningún cuadro a medio camino: o donde estaba o ya centrado.
-      const onTheWay = list.filter((f) => f.off > CENTERED_PX && f.off < before.off - 20);
+      // Antes de la tarjeta, ningún cuadro a medio camino: o donde estaba o ya centrado.
+      const onTheWay = list.filter((f) => !f.card && f.off > CENTERED_PX && f.off < before.off - 20);
       assert.deepEqual(onTheWay, [], 'hubo cuadros de vuelo');
       const shown = list.find((f) => f.card);
-      assert.ok(shown.off < CENTERED_PX, `la tarjeta salió con el punto a ${Math.round(shown.off)} px del centro`);
       assert.ok(shown.t < 900, `la tarjeta tardó ${Math.round(shown.t)} ms`);
+      // La vista se corre sin animación y la tarjeta no lo tapa.
+      await page.waitForTimeout(1000);
+      const after = await clearOfCard(page, JARDIN);
+      assert.ok(after.gap < CENTERED_PX, `el jardín quedó a ${after.gap} px del centro de lo que deja libre la tarjeta`);
+      assert.equal(after.covered, false, 'la tarjeta tapa el jardín');
       assert.deepEqual(problems, []);
     } finally {
       await browser.close();
