@@ -194,6 +194,15 @@ export interface SceneEngine {
   focusPlace?(poi: ScenePoi | null): Promise<SceneFocus | null>;
   /** Lo que tapa la tarjeta del edificio elegido (px): el motor lo centra en el resto de la vista (#334). */
   setFocusInset?(inset: { bottom: number; right: number }): void;
+  /**
+   * Cámara que encuadra esos puntos (#296), sin moverla: `inset` es lo que tapan la fila de filtros,
+   * la tarjeta y los controles (px); `inView`, cuántos quedan a la vista (si no caben todos, se dejan
+   * fuera los más alejados). null sin cámara o sin puntos. Opcional: solo la ciudad estilizada lo tiene.
+   */
+  fitView?(
+    points: Array<{ lat: number; lng: number }>,
+    inset: { top: number; right: number; bottom: number; left: number },
+  ): { camera: SceneCamera; inView: number } | null;
   /** El edificio elegido cambió después de aterrizar (#334); p. ej. su maqueta no cargó y ya no lleva crédito. */
   onFocusChange?(handler: (focus: SceneFocus) => void): void;
   destroy(): void;

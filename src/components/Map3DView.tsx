@@ -36,7 +36,7 @@ import { Language, type Place } from '../types';
 import type { Localized, SceneEngine, SceneLayerContext, ScenePoi, SceneTimeOfDay, Tour } from '../types/scene3d';
 import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
-import { activeSeason, type Season } from '../data/seasons';
+import { activeSeason, backendEvents, type Season } from '../data/seasons';
 import { SeasonOverlay } from '../scene3d/SeasonOverlay';
 import {
   BANDERA_A_CUADROS,
@@ -82,7 +82,9 @@ import { NoticeChips, useIsPhone, type Notice } from './map3d/NoticeChips';
 import { CableRideCard, CollectionCard } from './map3d/MenuCards';
 import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
-import { applyPlan, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
+import { IntentFilterCard, IntentFilterChips } from './map3d/IntentFilters';
+import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
+import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
 import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
 
 
@@ -146,6 +148,8 @@ function placeName(placeId: string | undefined, language: Language): string {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Lo que tapan la fila de filtros, su tarjeta, los controles y el botón de la rueda (px), al encuadrar un filtro (#296). */
+const FILTER_INSET = { top: 120, right: 72, bottom: 210, left: 24 };
 
 type GoogleAuthWindow = Window & { gm_authFailure?: () => void };
 
@@ -235,6 +239,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [toast, setToast] = useState<string | null>(null);
   // Dar de alta un puesto (#173): la hoja, su borrador y el modo de marcar la ubicación en la ciudad.
   const [vendorOpen, setVendorOpen] = useState(false);
+  /** Filtro por intención encendido (#296); null = la ciudad con su jerarquía normal. */
+  const [intent, setIntent] = useState<IntentFilterId | null>(null);
+  /** Cuántos de sus lugares quedaron a la vista al encuadrarlo; null mientras no se sabe. */
+  const [filterInView, setFilterInView] = useState<number | null>(null);
+  /** Eventos de hoy que mandó la API al arrancar; null sin API, y entonces «Hoy» no sale. */
+  const todayEvents = useMemo(() => backendEvents(), []);
   const [pickingSpot, setPickingSpot] = useState(false);
   const [vendorDraft, setVendorDraft] = useState<VendorDraft>(readDraft);
   const updateVendorDraft = useCallback((draft: VendorDraft) => {
@@ -577,6 +587,37 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     return () => controller.abort();
   }, [selectedPlaceId, seasonId]);
 
+  // Filtros por intención (#296): en la ciudad libre de la vista estilizada; otro modo los quita.
+  const showFilters =
+    engineId === 'three' && status === 'ready' && !plan && !isExploring && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding;
+  const activeIntent = showFilters ? intent : null;
+  useEffect(() => {
+    if (!showFilters) setIntent(null);
+  }, [showFilters]);
+  const todayPlaceIds = useMemo(() => (todayEvents ?? []).flatMap((e) => (e.placeId ? [e.placeId] : [])), [todayEvents]);
+  const filtered = useMemo(
+    () => (activeIntent ? applyIntentFilter(scenePois, activeIntent, todayPlaceIds) : null),
+    [scenePois, activeIntent, todayPlaceIds],
+  );
+  const filterPlaceIds = useMemo(
+    () => (filtered ? new Set(filtered.matches.flatMap((m) => (m.placeId ? [m.placeId] : []))) : null),
+    [filtered],
+  );
+  // Al encender un filtro, la cámara encuadra lo que queda; si llegan más puntos después, no vuelve a volar.
+  const filteredRef = useRef(filtered);
+  filteredRef.current = filtered;
+  useEffect(() => {
+    const engine = engineRef.current;
+    setFilterInView(null);
+    if (!activeIntent || !engine) return;
+    const inside = (filteredRef.current?.matches ?? []).filter(inCity3d);
+    if (!inside.length) return;
+    const fitted = engine.fitView?.(inside, FILTER_INSET);
+    if (fitted) setFilterInView(fitted.inView);
+    const camera = fitted?.camera ?? intentCamera(inside, ZACATECAS_3D_HOME);
+    if (camera) void engine.flyTo(camera, 2000);
+  }, [activeIntent]);
+
   // Repintar marcadores al cambiar puntos, idioma o colección (en exploración, lo no descubierto va en gris).
   useEffect(() => {
     if (status !== 'ready') return;
@@ -585,8 +626,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           p.kind === 'place' && p.placeId && !collection[p.placeId] ? { ...p, color: UNDISCOVERED_COLOR } : p,
         )
       : scenePois;
-    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : shown, language);
-  }, [scenePois, language, status, isExploring, collection, plan, stops]);
+    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : (filtered?.pois ?? shown), language);
+  }, [scenePois, language, status, isExploring, collection, plan, stops, filtered]);
 
   // Plan en el mapa (#168): se cierran recorrido, exploración y cielo; la ruta va por las calles y la
   // cámara encuadra las paradas. Al quitar el plan se borra la ruta.
@@ -674,7 +715,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       return;
     }
     engineRef.current?.setFloatingPhotos?.(
-      allPhotos.map((p) => ({
+      // Con un filtro (#296) solo quedan las fotos de sus lugares.
+      allPhotos.filter((p) => !filterPlaceIds || filterPlaceIds.has(p.placeId)).map((p) => ({
         id: p.id,
         placeId: p.placeId,
         lat: p.lat,
@@ -687,7 +729,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         title: placeName(p.placeId, language) || p.caption[language],
       })),
     );
-  }, [engineId, status, allPhotos, language, isStargazing, pickingSpot, cabinRiding]);
+  }, [engineId, status, allPhotos, language, isStargazing, pickingSpot, cabinRiding, filterPlaceIds]);
 
   // Jugador: moverlo, seguirlo con la cámara y descubrir lugares cercanos.
   useEffect(() => {
@@ -1047,7 +1089,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three'} />}
 
       {/* Avisos en chips del borde inferior (#309): temporada, misión y ciudad estilizada; en celular, las fotos cerca. */}
-      {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && (
+      {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && !activeIntent && (
         <NoticeChips
           notices={notices}
           photoCount={isPhone && !isExploring ? nearbyPhotos.length : 0}
@@ -1076,6 +1118,35 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         </div>
       </div>
 
+      {/* Filtros por intención (#296): bajo el encabezado; tocar el encendido otra vez quita el filtro. */}
+      {showFilters && (
+        <IntentFilterChips
+          language={language}
+          filters={todayEvents ? INTENT_FILTERS : INTENT_FILTERS.filter((f) => f !== 'hoy')}
+          active={activeIntent}
+          onChange={(next) => {
+            // La tarjeta del filtro toma el lugar de la del lugar elegido.
+            if (next) {
+              dropFocus();
+              setSelected(null);
+              setAskPlace(null);
+            }
+            setIntent(next);
+          }}
+          className="absolute left-3 top-14 z-10 md:left-4 md:top-[4.25rem]"
+        />
+      )}
+      {activeIntent && filtered && !selected && !askPlace && (
+        <IntentFilterCard
+          language={language}
+          filter={activeIntent}
+          total={filtered.matches.filter(inCity3d).length}
+          inView={filterInView}
+          todayEvents={(todayEvents ?? []).map((e) => e.name[language])}
+          className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
+        />
+      )}
+
       {/* Estados sin mapa */}
       {status !== 'ready' && (
         <div className="absolute inset-0 z-0 flex items-center justify-center p-6">
@@ -1093,7 +1164,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
       {/* La ciudad estilizada es la vista normal (#127): el aviso solo sale si cayó desde Google o no hay llave. */}
       {engineId === 'three' && status === 'ready' && !isExploring && !isStargazing && !pickingSpot && engineFallback && (
-        <div className={`absolute top-16 inset-x-3 md:inset-x-auto md:left-4 md:max-w-xs z-10 text-[11px] text-stone-800 glass rounded-2xl px-3 py-2 ${rideHide}`}>
+        <div className={`absolute ${showFilters ? 'top-28' : 'top-16'} inset-x-3 md:inset-x-auto md:left-4 md:max-w-xs z-10 text-[11px] text-stone-800 glass rounded-2xl px-3 py-2 ${rideHide}`}>
           {engineFallback ? (
             <>
               {/* Si Google avisó un error de la llave o del proyecto, esa es la causa: después de ese aviso

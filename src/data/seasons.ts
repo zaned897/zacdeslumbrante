@@ -211,6 +211,8 @@ export interface BackendEvent {
   start: string;
   end: string;
   seasonId: string | null;
+  /** Dónde es, si la fuente lo dice (id de places.json); el filtro «Hoy» de la ciudad 3D lo usa (#296). */
+  placeId?: string | null;
   provisional: boolean;
   sourceUrl: string | null;
   sourceNote: string | null;
@@ -286,8 +288,8 @@ export function seasonFromEvents(events: BackendEvent[]): Season | null {
   };
 }
 
-/** Temporada que mandó la API para un día; null si ese día no hay ninguna. */
-let fromBackend: { day: string; season: Season | null } | null = null;
+/** Lo que mandó la API para un día: su temporada (null si no hay) y sus eventos. */
+let fromBackend: { day: string; season: Season | null; events: BackendEvent[] } | null = null;
 
 /**
  * #161: pide a la API Python la temporada de hoy, antes de pintar la app (src/main.tsx).
@@ -302,10 +304,18 @@ export async function loadSeasonFromBackend(date: Date = new Date(), timeoutMs =
     const body: unknown = await res.json();
     const events = (body as { events?: unknown }).events;
     if (!Array.isArray(events)) return;
-    fromBackend = { day, season: seasonFromEvents(events as BackendEvent[]) };
+    fromBackend = { day, season: seasonFromEvents(events as BackendEvent[]), events: events as BackendEvent[] };
   } catch {
     // Sin la API Python: calendario local.
   }
+}
+
+/**
+ * Los eventos de esa fecha que mandó la API al arrancar (#296), o null si no contestó: sin API, el
+ * filtro «Hoy» de la ciudad 3D no sale. Reusa esa petición, así no suma llamadas ni errores.
+ */
+export function backendEvents(date: Date = new Date()): BackendEvent[] | null {
+  return fromBackend && fromBackend.day === dayKey(date) ? fromBackend.events : null;
 }
 
 /** La temporada o fiesta de esa fecha, o null si no hay ninguna. */
