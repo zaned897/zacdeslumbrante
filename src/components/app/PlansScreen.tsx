@@ -9,6 +9,7 @@ import {
   ChevronRight,
   RotateCcw,
   Download,
+  Route,
 } from 'lucide-react';
 import { Language, KnowledgeBaseURL } from '../../types';
 import { TRANSLATIONS } from '../../data/i18n';
@@ -16,6 +17,8 @@ import { SUGGESTED_ITINERARIES } from '../../data/itineraries';
 
 interface PlansScreenProps {
   language: Language;
+  /** «Arma tu paseo» (#167); sin él no sale la tarjeta. */
+  onBuildPlan?: () => void;
   knowledgeBase: KnowledgeBaseURL[];
   onOpenItinerary: (itineraryId: string) => void;
   onAskTheme: (prompt: string) => void;
@@ -31,6 +34,7 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
 export const PlansScreen: React.FC<PlansScreenProps> = ({
   language,
+  onBuildPlan,
   knowledgeBase,
   onOpenItinerary,
   onAskTheme,
@@ -62,6 +66,24 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
       </header>
 
       <div className="mx-auto max-w-lg px-4 py-4 space-y-7">
+        {onBuildPlan && (
+          <button
+            type="button"
+            onClick={onBuildPlan}
+            aria-haspopup="dialog"
+            className="w-full text-left flex items-center gap-3.5 p-3.5 bg-cita border border-cantera/40 rounded-3xl hover:border-cantera active:scale-[0.98] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cantera"
+          >
+            <span className="w-12 h-12 rounded-2xl bg-cantera text-sobre-cantera grid place-items-center shrink-0">
+              <Route className="w-6 h-6" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className="block text-[15px] font-bold leading-snug">{t.planBuildOpen}</b>
+              <small className="block text-[11px] text-tenue">{t.plansBuildBody}</small>
+            </span>
+            <ChevronRight className="w-4 h-4 text-tenue shrink-0" aria-hidden="true" />
+          </button>
+        )}
+
         <section className="space-y-2">
           <SectionTitle>{t.plansItineraries}</SectionTitle>
           <ul className="space-y-2">

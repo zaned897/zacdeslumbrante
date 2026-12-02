@@ -22,6 +22,10 @@ import { SUGGESTED_ITINERARIES } from './data/itineraries';
 import type { MapPlan } from './scene3d/mapPlan';
 import { PLAN_LINK_PARAM, decodePlan, planUrl, type PlanParams } from './data/planLink';
 import { readLastPlan, saveLastPlan, type LastPlan } from './progress/lastPlan';
+import { PlanBuilderSheet } from './components/app/PlanBuilderSheet';
+import { usePrivacyGate } from './components/app/PrivacySheet';
+import { AGENT_WALK_ID, type AgentPlan } from './data/agentPlan';
+import { startWalkNow } from './pet/walkNow';
 
 /** Plan que la ciudad 3D muestra (#168): de un itinerario (con su día) o de una liga compartida (#169). */
 interface ActivePlan {
@@ -42,9 +46,24 @@ function planFromUrl(): ActivePlan | 'broken' | null {
   return { plan: { id: `liga:${text}`, title: sharedTitle(), placeIds: shared.placeIds }, params: shared.params };
 }
 
+/** El plan del agente (#167) en la ciudad: sus paradas en orden; los puestos, que no están en el catálogo, llevan su ubicación. */
+function agentMapPlan(plan: AgentPlan, params: PlanParams): ActivePlan {
+  return {
+    plan: {
+      id: `agente:${plan.at}:${plan.stops.map((s) => s.placeId).join('~')}`,
+      title: { es: TRANSLATIONS.es.planResultTitle, en: TRANSLATIONS.en.planResultTitle },
+      placeIds: plan.stops.map((s) => s.placeId),
+      places: plan.stops
+        .filter((s) => !ZACATECAS_PLACES.some((p) => p.id === s.placeId))
+        .map((s) => ({ id: s.placeId, name: s.name.en, nameEs: s.name.es, lat: s.lat, lng: s.lng })),
+    },
+    params,
+  };
+}
+
 function fromLastPlan(last: LastPlan): ActivePlan {
   return {
-    plan: { id: `ultimo:${last.updatedAt}`, title: last.title, placeIds: last.placeIds },
+    plan: { id: `ultimo:${last.updatedAt}`, title: last.title, placeIds: last.placeIds, ...(last.places ? { places: last.places } : {}) },
     params: last.params,
     itineraryId: last.itineraryId,
     dayIndex: last.dayIndex,
@@ -102,6 +121,11 @@ export default function App() {
   const [isKnowledgeModalOpen, setIsKnowledgeModalOpen] = useState(false);
   const [isItineraryModalOpen, setIsItineraryModalOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  // «Arma tu paseo» (#167): abierta desde la tarjeta de la mascota o desde Planes; `start` solo si hay jugador.
+  const [planBuilder, setPlanBuilder] = useState<{ start: { lat: number; lng: number } | null } | null>(null);
+  // «Empezar»: al llegar a la ciudad se entra a Explorar, como «Salir» de la mascota.
+  const [exploreRequest, setExploreRequest] = useState(false);
+  const privacy = usePrivacyGate(language);
   const closeAccount = useCallback(() => setIsAccountOpen(false), []);
   const [initialItineraryId, setInitialItineraryId] = useState<string | undefined>(undefined);
   const [initialDayIndex, setInitialDayIndex] = useState(0);
@@ -133,6 +157,7 @@ export default function App() {
       title: mapPlan.plan.title,
       placeIds: mapPlan.plan.placeIds,
       params: mapPlan.params,
+      ...(mapPlan.plan.places?.length ? { places: mapPlan.plan.places } : {}),
       ...(mapPlan.itineraryId !== undefined ? { itineraryId: mapPlan.itineraryId, dayIndex: mapPlan.dayIndex } : {}),
     });
   }, [mapPlan]);
@@ -463,6 +488,25 @@ export default function App() {
     handleSendMessage(prompt);
   };
 
+  // «Ver en la ciudad» (#167): el plan del agente como plan en el mapa (#168).
+  const handleShowAgentPlan = (plan: AgentPlan, params: PlanParams) => {
+    setPlanBuilder(null);
+    setMapPlan(agentMapPlan(plan, params));
+    goToTab('3d');
+  };
+
+  // «Empezar» (#167): como «Salir» de la mascota, primero la hoja de privacidad de la ubicación (#97);
+  // luego el paseo cuenta las paradas que se pueden visitar (los lugares, no los puestos) y se explora.
+  const handleStartAgentPlan = (plan: AgentPlan) => {
+    setPlanBuilder(null);
+    privacy.gate('ubicacion', () => {
+      startWalkNow(AGENT_WALK_ID, plan.stops.filter((s) => s.kind === 'place').map((s) => s.placeId));
+      setMapPlan(null);
+      setExploreRequest(true);
+      goToTab('3d');
+    });
+  };
+
   // «Ver en mapa» desde un itinerario (#168): la ciudad 3D con ese recorrido numerado.
   const handleViewItineraryOnMap = ({ itineraryId, dayIndex }: { itineraryId: string; dayIndex: number }) => {
     const next = itineraryPlan(itineraryId, dayIndex);
@@ -533,6 +577,9 @@ export default function App() {
               language={language}
               onToggleLanguage={toggleLanguage}
               onOpenAccount={() => setIsAccountOpen(true)}
+              onBuildPlan={(start) => setPlanBuilder({ start })}
+              exploreRequest={exploreRequest}
+              onExploreHandled={() => setExploreRequest(false)}
               plan={mapPlan?.plan ?? null}
               onExitPlan={() => (mapPlan?.itineraryId !== undefined ? goToTab('plans') : setMapPlan(null))}
               onSharePlan={canShare && mapPlan ? () => void handleSharePlan() : undefined}
@@ -601,6 +648,7 @@ export default function App() {
           {tab === 'plans' && (
             <div className="flex-1 min-h-0">
               <PlansScreen
+                onBuildPlan={() => setPlanBuilder({ start: null })}
                 language={language}
                 knowledgeBase={knowledgeBase}
                 onOpenItinerary={(id) => {
@@ -633,6 +681,15 @@ export default function App() {
 
       {/* Modals */}
       <AccountSheet open={isAccountOpen} onClose={closeAccount} language={language} />
+      <PlanBuilderSheet
+        open={planBuilder !== null}
+        onClose={() => setPlanBuilder(null)}
+        language={language}
+        start={planBuilder?.start ?? null}
+        onShowOnMap={handleShowAgentPlan}
+        onStart={handleStartAgentPlan}
+      />
+      {privacy.sheet}
       <KnowledgeBaseModal
         isOpen={isKnowledgeModalOpen}
         onClose={() => setIsKnowledgeModalOpen(false)}

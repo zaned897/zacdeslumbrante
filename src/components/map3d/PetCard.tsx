@@ -1,22 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Footprints, PawPrint, Play } from 'lucide-react';
+import { Footprints, PawPrint, Play, Route } from 'lucide-react';
 import type { Language } from '../../types';
 import type { Tour } from '../../types/scene3d';
 import { TRANSLATIONS } from '../../data/i18n';
 import { ZACATECAS_PLACES } from '../../data/places';
 import { progress } from '../../progress/progressStore';
-import { readVisits } from '../../pet/visits';
-import { isTired, moodOf, startWalk, tick, toPetState, type PetState } from '../../pet/petEngine';
+import { isTired, moodOf, type PetState } from '../../pet/petEngine';
+import { readPetNow, startWalkNow } from '../../pet/walkNow';
 import { rankOf } from '../../pet/resources';
 import { AnimalSprite } from '../pet/AnimalSprite';
 import { Sheet } from '../app/Sheet';
 import type { PrivacyReason } from '../app/PrivacySheet';
-
-/** La mascota guardada, al día con la hora y las visitas, sin guardar nada. */
-function readPetNow(now = new Date()): PetState | null {
-  const stored = toPetState(progress.read<unknown>('pet'));
-  return stored ? tick(stored, now, readVisits()).state : null;
-}
 
 /**
  * La mascota como la vería ahora la pestaña Mascota. A propósito no usa `usePet`: su reloj contaría
@@ -38,16 +32,10 @@ function usePetNow(): PetState | null {
   return pet;
 }
 
-/** «Salir»: como en la pestaña Mascota, primero cuentan las visitas pendientes y luego empieza el paseo. */
-function walkWith(tour: Tour) {
-  const now = new Date();
-  const pet = readPetNow(now);
-  if (pet) progress.write('pet', startWalk(pet, tour.id, tour.stops.map((s) => s.placeId), now));
-}
-
 const stopCount = (tour: Tour) => new Set(tour.stops.map((s) => s.placeId)).size;
 
 // Los dos botones caben en una fila desde 375 px (crecen a partir de su texto); más angosto, van en dos filas.
+// Con «Arma tu paseo» (#167) son tres: el principal ocupa su fila y los otros dos van juntos debajo.
 const button =
   'flex min-h-11 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-1.5 text-sm font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412]';
 const primary = `${button} bg-[#9A3412] text-white shadow-sm hover:bg-[#7C2D12]`;
@@ -76,15 +64,26 @@ interface PetCardProps {
   gate: (why: PrivacyReason, action: () => void) => void;
   /** Alto de la tarjeta en px, para subir los chips de avisos encima (#309). */
   onHeight?: (px: number) => void;
+  /** «Arma tu paseo» (#167): la hoja del plan del agente; sin él, no hay botón. */
+  onBuildPlan?: () => void;
   className?: string;
 }
 
 /**
- * Tarjeta de la mascota en la ciudad 3D (#112, Propuesta F): su ánimo y dos acciones. «Sacar a pasear»
- * abre la lista de recorridos; sin mascota, la tarjeta invita a adoptar una en la pestaña Mascota.
+ * Tarjeta de la mascota en la ciudad 3D (#112, Propuesta F): su ánimo y sus acciones. «Sacar a pasear»
+ * abre la lista de recorridos y «Arma tu paseo» (#167), la hoja del plan del agente; sin mascota, la
+ * tarjeta invita a adoptar una en la pestaña Mascota.
  */
-export const PetCard: React.FC<PetCardProps> = ({ language, tours, firstTourId, onTour, onExplore, gate, onHeight, className = '' }) => {
+export const PetCard: React.FC<PetCardProps> = ({ language, tours, firstTourId, onTour, onExplore, gate, onHeight, onBuildPlan, className = '' }) => {
   const t = TRANSLATIONS[language];
+  const main = onBuildPlan ? `${primary} basis-full` : primary;
+  // Junto a «Sacar a pasear» (o a «Adoptar»): no hace falta mascota para armar el paseo.
+  const buildPlan = onBuildPlan && (
+    <button type="button" onClick={onBuildPlan} aria-haspopup="dialog" className={secondary}>
+      <Route className="h-4 w-4" aria-hidden="true" />
+      {t.planBuildOpen}
+    </button>
+  );
   const pet = usePetNow();
   const [walkOpen, setWalkOpen] = useState(false);
   const [choice, setChoice] = useState<string | null>(null);
@@ -121,10 +120,11 @@ export const PetCard: React.FC<PetCardProps> = ({ language, tours, firstTourId, 
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {/* La pestaña Mascota tiene la adopción (#mascota). */}
-          <a href="#mascota" className={primary}>
+          <a href="#mascota" className={main}>
             <PawPrint className="h-4 w-4" aria-hidden="true" />
             {t.petAdopt}
           </a>
+          {buildPlan}
           <button type="button" onClick={onTour} className={secondary}>
             <Play className="h-4 w-4" aria-hidden="true" />
             {t.petCardTour}
@@ -152,7 +152,7 @@ export const PetCard: React.FC<PetCardProps> = ({ language, tours, firstTourId, 
     if (!chosen || !canGo) return;
     setWalkOpen(false);
     gate('ubicacion', () => {
-      if (!continuing) walkWith(chosen);
+      if (!continuing) startWalkNow(chosen.id, chosen.stops.map((s) => s.placeId));
       onExplore();
     });
   };
@@ -181,10 +181,11 @@ export const PetCard: React.FC<PetCardProps> = ({ language, tours, firstTourId, 
           </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setWalkOpen(true)} aria-haspopup="dialog" className={primary}>
+          <button type="button" onClick={() => setWalkOpen(true)} aria-haspopup="dialog" className={main}>
             <Footprints className="h-4 w-4" aria-hidden="true" />
             {t.petWalkTitle}
           </button>
+          {buildPlan}
           <button type="button" onClick={onTour} className={secondary}>
             <Play className="h-4 w-4" aria-hidden="true" />
             {t.petCardTour}

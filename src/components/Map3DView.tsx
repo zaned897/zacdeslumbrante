@@ -157,6 +157,11 @@ interface Map3DViewProps {
   onToggleLanguage: () => void;
   /** Abre la hoja de la cuenta desde el encabezado (#112); sin él no hay botón. */
   onOpenAccount?: () => void;
+  /** «Arma tu paseo» (#167) desde la tarjeta de la mascota; `start`, el jugador si lo hay. */
+  onBuildPlan?: (start: { lat: number; lng: number } | null) => void;
+  /** «Empezar» de «Arma tu paseo»: entrar a Explorar en cuanto la ciudad esté lista (y avisar con `onExploreHandled`). */
+  exploreRequest?: boolean;
+  onExploreHandled?: () => void;
   /** Plan en el mapa (#168): ruta por las calles, paradas numeradas y lo demás atenuado. */
   plan?: MapPlan | null;
   onExitPlan?: () => void;
@@ -180,6 +185,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   language,
   onToggleLanguage,
   onOpenAccount,
+  onBuildPlan,
+  exploreRequest = false,
+  onExploreHandled,
   plan = null,
   onExitPlan,
   onSharePlan,
@@ -271,7 +279,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
   const t = TRANSLATIONS[language];
   const privacy = usePrivacyGate(language);
-  const stops = useMemo<PlanStop[]>(() => (plan ? planStops(plan, ZACATECAS_PLACES) : []), [plan]);
+  // Los puestos del plan del agente (#167) no están en el catálogo: llegan con el plan.
+  const stops = useMemo<PlanStop[]>(() => (plan ? planStops(plan, plan.places ? [...ZACATECAS_PLACES, ...plan.places] : ZACATECAS_PLACES) : []), [plan]);
   const planCam = useMemo(() => planCamera(stops, ZACATECAS_3D_HOME), [stops]);
 
   const { position, fallbackReason, isManual, teleport, resume } = usePlayerPosition({
@@ -855,6 +864,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     else privacy.gate('ubicacion', () => setIsExploring(true));
   };
 
+  // «Empezar» de «Arma tu paseo» (#167): ya pasó la hoja de privacidad; aquí solo se entra a Explorar.
+  useEffect(() => {
+    if (!exploreRequest || status !== 'ready') return;
+    onExploreHandled?.();
+    if (!isExploring) toggleExplore();
+  }, [exploreRequest, status]);
+
   const fallbackText: Record<FallbackReason, string> = {
     denied: t.view3dFallbackDenied,
     far: t.view3dFallbackFar,
@@ -1085,6 +1101,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           onExplore={toggleExplore}
           gate={privacy.gate}
           onHeight={setPetCardHeight}
+          onBuildPlan={onBuildPlan ? () => onBuildPlan(isExploring && position ? { lat: position.lat, lng: position.lng } : null) : undefined}
           className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
         />
       )}
