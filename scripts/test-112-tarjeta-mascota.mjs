@@ -320,10 +320,15 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           assert.ok(!overlap(petCard, fab), 'la tarjeta tapa el botón de la rueda');
           assert.ok(!overlap(petCard, controls), 'la tarjeta tapa los controles del mapa');
           assert.ok(!overlap(petCard, chips), 'la tarjeta tapa los avisos');
-          // Los dos botones caben en una fila desde 375 px.
-          const walk = await box(card(page).getByRole('button', { name: 'Sacar a pasear' }));
-          const tour = await box(card(page).getByRole('button', { name: 'Recorrido' }));
-          assert.equal(Math.round(walk.y), Math.round(tour.y), 'los botones no caben en una fila');
+          // Los botones caben en la tarjeta sin encimarse (con «Arma tu paseo», #167, van en dos filas;
+          // scripts/test-167-arma-tu-paseo.mjs revisa cuáles van juntos).
+          const buttons = [];
+          for (const button of await card(page).getByRole('button').all()) buttons.push(await box(button));
+          assert.ok(buttons.length >= 2);
+          for (const [i, b] of buttons.entries()) {
+            assert.ok(b.x >= petCard.x && b.x + b.width <= petCard.x + petCard.width + 0.5, 'un botón se sale de la tarjeta');
+            for (const other of buttons.slice(i + 1)) assert.ok(!overlap(b, other), 'dos botones se enciman');
+          }
           assert.deepEqual(problems, []);
         } finally {
           await browser.close();
