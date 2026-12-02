@@ -142,6 +142,11 @@ export interface SceneLayerContext {
 export interface SceneEngine {
   getCableCabinState?(): CabinState;
   rideCableCabin?(on: boolean): void;
+  /**
+   * Pedir que pase una cabina (#362): encuadra de perfil la línea con las dos estaciones y la próxima
+   * cabina sale del Grillo en 3 s, saltándose su espera; las demás siguen su ritmo. false si no se puede.
+   */
+  callCableCabin?(): boolean;
   /** Cambia la vista a bordo sin bajarse (#311). */
   setCableCabinView?(view: CabinView): void;
   getFreightState?(): FreightState;
@@ -219,6 +224,8 @@ export interface CabinState {
   view?: CabinView;
   /** Avance de la cabina propia de 0 (Cerro del Grillo) a 1 (La Bufa); null sin datos. */
   progress?: number | null;
+  /** Segundos para que salga del Grillo la cabina pedida (#362); null si no hay una pedida en camino. */
+  callIn?: number | null;
 }
 
 export type FreightState = 'unavailable' | 'disabled' | 'waiting' | 'warning' | 'running' | 'following' | 'parked';
