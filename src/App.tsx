@@ -532,6 +532,7 @@ export default function App() {
             <Map3DView
               language={language}
               onToggleLanguage={toggleLanguage}
+              onOpenAccount={() => setIsAccountOpen(true)}
               plan={mapPlan?.plan ?? null}
               onExitPlan={() => (mapPlan?.itineraryId !== undefined ? goToTab('plans') : setMapPlan(null))}
               onSharePlan={canShare && mapPlan ? () => void handleSharePlan() : undefined}

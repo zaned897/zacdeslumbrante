@@ -6,6 +6,8 @@ interface SheetProps {
   onClose: () => void;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  /** Va antes del título, p. ej. la mascota en «Sacar a pasear» (#112). */
+  leading?: React.ReactNode;
   /** Va fijo abajo (botones de acción). */
   footer?: React.ReactNode;
   closeLabel: string;
@@ -13,7 +15,7 @@ interface SheetProps {
 }
 
 /** Hoja inferior en celular y diálogo centrado en pantallas anchas. Cierra con Esc o tocando fuera. */
-export const Sheet: React.FC<SheetProps> = ({ open, onClose, title, subtitle, footer, closeLabel, children }) => {
+export const Sheet: React.FC<SheetProps> = ({ open, onClose, title, subtitle, leading, footer, closeLabel, children }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   // Esc usa el onClose más reciente sin volver a correr el efecto del foco. Si el efecto dependiera
   // de onClose, cada vez que quien usa la hoja se vuelve a pintar (al escribir en un campo, por
@@ -49,6 +51,7 @@ export const Sheet: React.FC<SheetProps> = ({ open, onClose, title, subtitle, fo
       >
         <span className="self-center mt-2.5 w-10 h-1 rounded-full bg-linea md:hidden" aria-hidden="true" />
         <header className="flex items-start gap-3 px-5 pt-3 pb-3">
+          {leading}
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold leading-snug">{title}</h2>
             {subtitle && <p className="text-xs text-tenue mt-0.5">{subtitle}</p>}

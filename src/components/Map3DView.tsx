@@ -79,6 +79,8 @@ import { useGlassFallback } from '../scene3d/useGlassFallback';
 import { CableCarCard } from './map3d/CableCarCard';
 import { RadialMenu, type RadialNode } from './map3d/RadialMenu';
 import { NoticeChips, useIsPhone, type Notice } from './map3d/NoticeChips';
+import { PetCard } from './map3d/PetCard';
+import { AccountAvatarButton } from './account/AccountAvatarButton';
 import { CableRideCard, CollectionCard } from './map3d/MenuCards';
 import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
@@ -153,6 +155,8 @@ interface Map3DViewProps {
   /** Idioma de toda la app: lo guarda App, así el cambio llega también a la barra inferior (#181). */
   language: Language;
   onToggleLanguage: () => void;
+  /** Abre la hoja de la cuenta desde el encabezado (#112); sin él no hay botón. */
+  onOpenAccount?: () => void;
   /** Plan en el mapa (#168): ruta por las calles, paradas numeradas y lo demás atenuado. */
   plan?: MapPlan | null;
   onExitPlan?: () => void;
@@ -175,6 +179,7 @@ export const Map3DView: React.FC<Map3DViewProps> = (props) => (
 const Map3DScene: React.FC<Map3DViewProps> = ({
   language,
   onToggleLanguage,
+  onOpenAccount,
   plan = null,
   onExitPlan,
   onSharePlan,
@@ -185,6 +190,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [status, setStatus] = useState<Status>('loading');
   // A bordo de la cabina (#272): en móvil se ocultan avisos y botones para dejar ver por el piso de cristal.
   const [cabinRiding, setCabinRiding] = useState(false);
+  /** Alto de la tarjeta de la mascota (#112): los chips de avisos van encima de ella en celular. */
+  const [petCardHeight, setPetCardHeight] = useState(0);
+  /** Menú radial abierto: la tarjeta de la mascota se guarda para no quedar debajo del abanico. */
+  const [menuOpen, setMenuOpen] = useState(false);
   const rideHide = cabinRiding ? 'max-md:hidden' : '';
   const [errorDetail, setErrorDetail] = useState('');
   const [enabledLayers, setEnabledLayers] = useState<Set<string>>(DEFAULT_LAYERS);
@@ -883,6 +892,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     return best;
   }, [isExploring, position, placePois, collection]);
   const glassSolid = useGlassFallback(status === 'ready');
+  // Tarjeta de la mascota (#112): a la vista en la ciudad libre; se guarda cuando otro modo usa la parte de abajo.
+  const showPetCard =
+    status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isExploring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding &&
+    !menuOpen && !meteorCard;
   /** Abre la ficha de un lugar del catálogo y acerca la cámara (Mina El Edén desde el menú). */
   const openPlace = (placeId: string) => {
     const poi = placePois.find((p) => p.placeId === placeId);
@@ -1030,6 +1043,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       // Vidrio (#308): más opaco de noche y casi sólido si el fps cae de 30.
       data-scene-tone={timeOfDay === 'night' || isStargazing ? 'dark' : undefined}
       data-glass={glassSolid ? 'solid' : undefined}
+      style={{ '--pet-card-h': `${petCardHeight}px` } as React.CSSProperties}
     >
       {/* isolate: las etiquetas CSS2D de three.js traen z-index propio y no deben tapar la UI. */}
       <div ref={containerRef} className="absolute inset-0 isolate" />
@@ -1054,13 +1068,33 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           photoLabel={t.noticePhotosNearby}
           onOpenPhotos={() => nearbyPhotos[0] && setViewer({ placeId: nearbyPhotos[0].placeId, photos: nearbyPhotos, index: 0 })}
           closeLabel={t.view3dClose}
-          className={isExploring ? 'bottom-52 md:bottom-24' : ''}
+          // Con la tarjeta de la mascota (#112): encima de ella en celular y a su lado en pantallas anchas.
+          className={
+            isExploring ? 'bottom-52 md:bottom-24' : showPetCard ? 'max-md:bottom-[calc(var(--pet-card-h)_+_2.75rem)] md:left-[24rem]' : ''
+          }
+        />
+      )}
+
+      {/* Tarjeta de la mascota (#112): deja libres el botón de la rueda (#310) y los controles de #292. */}
+      {showPetCard && (
+        <PetCard
+          language={language}
+          tours={tours}
+          firstTourId={tour?.id}
+          onTour={() => tour && void playTour(tour)}
+          onExplore={toggleExplore}
+          gate={privacy.gate}
+          onHeight={setPetCardHeight}
+          className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
         />
       )}
 
       {/* Barra superior */}
       <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between gap-2 p-3 md:p-4 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 px-3 py-2 glass rounded-full">
+        <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
+          <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
+            Z
+          </span>
           <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -1073,6 +1107,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             <Globe className="w-3.5 h-3.5 text-stone-500" />
             <span className="uppercase">{language}</span>
           </button>
+          {onOpenAccount && (
+            <AccountAvatarButton
+              language={language}
+              onClick={onOpenAccount}
+              surface="pointer-events-auto glass jelly text-[#9A3412] hover:bg-white/70"
+            />
+          )}
         </div>
       </div>
 
@@ -1611,6 +1652,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <RadialMenu
           items={menuItems}
           labels={{ open: t.menuOpen, close: t.menuClose, menu: t.menuLabel, back: t.menuTrail }}
+          onOpenChange={setMenuOpen}
         />
       )}
 
