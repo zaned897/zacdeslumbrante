@@ -7,6 +7,7 @@ from app.routers import (
     challenges,
     collaborators,
     events,
+    feedback,
     museums,
     photos,
     recommendations,
@@ -32,6 +33,7 @@ app.include_router(agent.router)
 app.include_router(challenges.router)
 app.include_router(collaborators.router)
 app.include_router(events.router)
+app.include_router(feedback.router)
 app.include_router(museums.router)
 app.include_router(photos.router)
 app.include_router(recommendations.router)

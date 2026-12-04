@@ -9,6 +9,8 @@ coverage/
 .claude/.scout-state.json
 .claude/settings.local.json
 __pycache__/
+# Reportes «¿Algo está mal?» guardados en local (#98)
+services/api/.data/
 
 # Fuentes de Blender de los monumentos (#227): solo se sube el .glb
 *.blend
