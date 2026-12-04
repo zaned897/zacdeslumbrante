@@ -538,6 +538,7 @@ export default function App() {
               flash={planFlash}
               resumePlan={lastPlan && !mapPlan ? { id: lastPlan.updatedAt, title: lastPlan.title } : null}
               onResumePlan={() => lastPlan && setMapPlan(fromLastPlan(lastPlan))}
+              covered={showOnboarding}
             />
           </Suspense>
         </div>

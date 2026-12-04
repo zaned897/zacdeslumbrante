@@ -113,7 +113,7 @@ Se aporta un monumento por PR:
    - en la pestaña Red de DevTools, el `.glb`, `GLTFLoader` y el decodificador de Meshopt no aparecen hasta que te acercas;
    - toca su marcador desde lejos: la cámara vuela a su encuadre, la maqueta sale aunque no te hayas acercado, el resto de la ciudad se atenúa y la tarjeta trae el crédito. Con la ✕ o tocando fuera, todo vuelve.
 
-Elegir un edificio sin maqueta (#334) también vuela: su huella se resalta con un contorno. Solo vuelan los lugares que son edificio: plazas, callejones, miradores, puestos y fotos abren su tarjeta como siempre (hasta #293). En Explorar la cámara sigue al avatar y no vuela.
+Elegir un edificio sin maqueta (#334) también vuela: su huella se resalta con un contorno. Los demás puntos (plazas, callejones, miradores, puestos, el teleférico) vuelan a 300 m y 58° con el rumbo de ahora y abren su tarjeta al llegar, sin atenuar nada (#293); con «reducir movimiento», saltan. Como con un edificio, la vista se corre para que la tarjeta no los tape, y con la ✕ o tocando fuera vuelve. Las fotos flotantes abren su visor como siempre. En Explorar la cámara sigue al avatar y no vuela.
 
 Notas:
 - Sin Git LFS mientras cada modelo respete el tope.

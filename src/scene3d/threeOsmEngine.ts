@@ -539,6 +539,8 @@ export class ThreeOsmEngine implements SceneEngine {
     poiId: string; dim: boolean; outline: THREE.Group | null; footprints: number[]; flight: ThreeOsmEngine['animation'];
     /** Su entrada del registro, si tiene maqueta. */
     entry: MonumentEntry | null;
+    /** Ya aterrizó: la vista se corre hacia lo que deja libre su tarjeta (edificio o punto, #293). */
+    landed: boolean;
   } | null = null;
   /** Avisa a la vista si el edificio elegido cambia después de aterrizar (#334). */
   private focusChangeHandler: ((focus: SceneFocus) => void) | null = null;
@@ -1024,14 +1026,16 @@ export class ThreeOsmEngine implements SceneEngine {
    * Elegir un edificio (#334): la cámara vuela en arco a su encuadre (salta con «reducir movimiento»)
    * y su maqueta sale aunque la cámara venga de lejos. Al aterrizar, la ciudad se atenúa, los demás
    * marcadores se apagan y, si no tiene maqueta, su huella queda resaltada. Con null todo vuelve.
-   * Lo que no es edificio (plazas, miradores, puestos…) no vuela: devuelve null, como antes. Si el
-   * usuario u otro modo cortan el vuelo, también devuelve null y la ciudad no se atenúa.
+   * Lo que no es edificio (plazas, miradores, puestos…) vuela a un encuadre fijo y devuelve `{}` al
+   * llegar, sin atenuar nada (#293). Si el usuario corta el vuelo, devuelve null y la ciudad no se
+   * atenúa; si lo corta otro modo, `{ cancelled: true }`.
    */
   async focusPlace(poi: ScenePoi | null): Promise<SceneFocus | null> {
     const token = ++this.focusToken;
     const moves = this.userMoves;
     this.releaseFocus();
-    if (!poi || poi.id === CABLE_CAR_POI_ID || !isBuildingPoi(poi) || this.skyView) return null;
+    if (!poi || this.skyView) return null;
+    if (poi.id === CABLE_CAR_POI_ID || !isBuildingPoi(poi)) return this.flyToPoint(poi);
     // Con el registro a la mano, las huellas de una maqueta nunca se toman por un edificio cualquiera.
     await this.monumentsLoad;
     if (token !== this.focusToken || this.destroyed || this.skyView) return { cancelled: true };
@@ -1041,8 +1045,8 @@ export class ThreeOsmEngine implements SceneEngine {
     const footprint = entry ? -1 : findFootprint(poi.lat, poi.lng, this.footprints);
     // Un lugar dentro de las huellas de una maqueta es ese monumento, aunque el registro no lo ligue.
     if (footprint >= 0) entry = this.monuments?.entryForBuilding(footprint) ?? null;
-    if (!entry && footprint < 0) return null;
-    const focused = { poiId: poi.id, dim: false, outline: null as THREE.Group | null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry };
+    if (!entry && footprint < 0) return this.flyToPoint(poi);
+    const focused = { poiId: poi.id, dim: false, outline: null as THREE.Group | null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry, landed: false };
     this.focused = focused;
     // Su maqueta sale aunque esté lejos; las de otros edificios vuelven a su huella, atenuada con la ciudad.
     this.monuments?.focus(entry?.id ?? null, true);
@@ -1063,6 +1067,7 @@ export class ThreeOsmEngine implements SceneEngine {
       return null;
     }
     focused.dim = true;
+    focused.landed = true;
     this.dimCity();
     // Los letreros del teleférico y los pines 3D de otros puntos también son marcadores: se apagan.
     this.cableCar?.setLabelsVisible(false);
@@ -1075,6 +1080,31 @@ export class ThreeOsmEngine implements SceneEngine {
     return entry && !failed ? { model: { author: entry.author, license: entry.license } } : {};
   }
 
+  /**
+   * Tocar un punto que no es edificio (#293): la cámara vuela a 300 m y 58° sobre él con el rumbo de
+   * ahora (salta con «reducir movimiento») y resuelve `{}` al llegar, sin atenuar nada. Queda elegido,
+   * como un edificio: otro toque, otro modo o soltarlo cortan el vuelo, y al aterrizar la vista se corre
+   * hacia lo que deja libre su tarjeta.
+   */
+  private async flyToPoint(poi: ScenePoi): Promise<SceneFocus | null> {
+    const focused = { poiId: poi.id, dim: false, outline: null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry: null, landed: false };
+    this.focused = focused;
+    const view = this.readCamera();
+    if (view) this.current = view;
+    const landed = this.flyTo(focusCamera(poi, undefined, view?.heading ?? 0, view?.altitude ?? 0), this.reducedMotion ? 0 : FOCUS_FLIGHT_MS);
+    const flight = this.animation;
+    focused.flight = flight;
+    await landed;
+    if (this.focused !== focused) return { cancelled: true };
+    // Arrastrar, girar o acercar a mano corta el vuelo: la tarjeta sale sin enfoque, como con un edificio.
+    if (!flight?.arrived) {
+      this.releaseFocus();
+      return null;
+    }
+    focused.landed = true;
+    return {};
+  }
+
   /** La tarjeta tapa `bottom` px abajo o `right` px a la derecha: el edificio elegido se centra en el resto. */
   setFocusInset(inset: { bottom: number; right: number }): void {
     this.focusInset = { bottom: Math.max(0, inset.bottom), right: Math.max(0, inset.right) };
@@ -1084,7 +1114,7 @@ export class ThreeOsmEngine implements SceneEngine {
   private stepViewShift(dt: number): void {
     const { camera, container } = this;
     if (!camera || !container) return;
-    const goal = this.focused?.dim ? { x: this.focusInset.right / 2, y: this.focusInset.bottom / 2 } : { x: 0, y: 0 };
+    const goal = this.focused?.landed ? { x: this.focusInset.right / 2, y: this.focusInset.bottom / 2 } : { x: 0, y: 0 };
     const shift = this.viewShift;
     if (shift.x === goal.x && shift.y === goal.y) return;
     const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * VIEW_SHIFT_RATE);
@@ -2271,10 +2301,10 @@ export class ThreeOsmEngine implements SceneEngine {
     const { T, camera, renderer, ground, poiGroup } = this;
     if (!T || !camera || !renderer || !ground || !poiGroup) return;
     // Arrastrar para mover o girar el mapa no es tocar (#334), aunque con el mouse el navegador mande un
-    // clic al soltar: con un edificio elegido no lo suelta, y nunca elige un monumento.
+    // clic al soltar: con un lugar elegido, edificio o punto (#293), no lo suelta, y nunca elige un monumento.
     const down = this.pointerDownAt;
     const dragged = !!down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > DRAG_PX;
-    if (this.focused?.dim && dragged) return;
+    if (this.focused?.landed && dragged) return;
     const rect = renderer.domElement.getBoundingClientRect();
     const pointer = new T.Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,

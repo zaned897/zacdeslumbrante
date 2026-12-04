@@ -75,6 +75,7 @@ import { placedPrizes, type PlacedPrize } from '../data/placePrizes';
 import { awardPrize, wearPrize } from '../pet/prizes';
 import { CableCabinView } from './map3d/CableCabinView';
 import { ReleaseDrop } from './map3d/ReleaseDrop';
+import { GestureHelp } from './map3d/GestureHelp';
 import { useGlassFallback } from '../scene3d/useGlassFallback';
 import { CableCarCard } from './map3d/CableCarCard';
 import { RadialMenu, type RadialNode } from './map3d/RadialMenu';
@@ -163,6 +164,8 @@ interface Map3DViewProps {
   /** Último plan guardado (#169), ofrecido como aviso al volver. */
   resumePlan?: { id: string; title: Localized } | null;
   onResumePlan?: () => void;
+  /** Algo tapa la ciudad (la bienvenida): la ayuda de gestos de la primera visita espera (#293). */
+  covered?: boolean;
 }
 
 /** Vista 3D de la ciudad (nivel mock). Es la pantalla de inicio (/ o /#3d). */
@@ -181,6 +184,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   flash = null,
   resumePlan = null,
   onResumePlan,
+  covered = false,
 }) => {
   const [status, setStatus] = useState<Status>('loading');
   // A bordo de la cabina (#272): en móvil se ocultan avisos y botones para dejar ver por el piso de cristal.
@@ -190,7 +194,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [enabledLayers, setEnabledLayers] = useState<Set<string>>(DEFAULT_LAYERS);
   const [layerPois, setLayerPois] = useState<Record<string, ScenePoi[]>>({});
   const [selected, setSelected] = useState<ScenePoi | null>(null);
-  // Edificio elegido (#334): la cámara voló a él y la ciudad está atenuada; `model`, el crédito de su maqueta.
+  // Lugar elegido: la cámara voló a él; si es edificio (#334), la ciudad está atenuada y `model` trae el crédito
+  // de su maqueta; si es un punto (#293), solo se corre la vista para que la tarjeta no lo tape.
   const [focus, setFocus] = useState<{ poiId: string; model?: { author: string; license: string } } | null>(null);
   const focusRef = useRef(focus);
   focusRef.current = focus;
@@ -275,9 +280,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const teleportRef = useRef<typeof teleport | null>(null);
   teleportRef.current = isExploring ? teleport : null;
   /**
-   * Tocar un lugar (#334): si es edificio, la cámara vuela y la tarjeta sale al aterrizar; si no, la
-   * tarjeta sale ya, como siempre. Un toque nuevo durante el vuelo gana. En Explorar, en un recorrido
-   * o a bordo del teleférico la cámara la lleva otro, así que ahí no vuela.
+   * Tocar un lugar (#334): si es edificio, la cámara vuela y la tarjeta sale al aterrizar; si no, vuela
+   * a un encuadre fijo sobre el punto y la tarjeta sale al llegar (#293). Un toque nuevo durante el
+   * vuelo gana. En Explorar, en un recorrido o a bordo del teleférico la cámara la lleva otro, así que
+   * ahí no vuela.
    */
   const selectPoi = async (poi: ScenePoi) => {
     const run = ++focusRunRef.current;
@@ -296,14 +302,14 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   };
   const selectPoiRef = useRef(selectPoi);
   selectPoiRef.current = selectPoi;
-  /** Suelta el edificio elegido, o el que va en vuelo, antes de que otro modo tome la cámara (#334). */
+  /** Suelta el lugar elegido, o el que va en vuelo, antes de que otro modo tome la cámara (#334). */
   const dropFocus = () => {
     focusRunRef.current++;
     pendingRef.current = false;
     setFocus(null);
     void engineRef.current?.focusPlace?.(null);
   };
-  // Al cerrar la tarjeta (✕, tocar fuera…) o elegir otra cosa, la ciudad vuelve (#334).
+  // Al cerrar la tarjeta (✕, tocar fuera…) o elegir otra cosa, la ciudad y la vista vuelven (#334).
   useEffect(() => {
     if (focus && selected?.id !== focus.poiId) dropFocus();
   }, [selected, focus]);
@@ -312,7 +318,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   useEffect(() => {
     if (pendingRef.current) dropFocus();
   }, [selected]);
-  // La tarjeta no tapa el edificio elegido: el motor lo centra en lo que queda libre (#334).
+  // La tarjeta no tapa el lugar elegido: el motor lo centra en lo que queda libre (#334, #293).
   const cardRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -487,7 +493,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         // Mientras se marca la ubicación de un puesto (#173), el toque elige el lugar en vez de abrir fichas o mover al avatar.
         engine.onPoiClick((poi) => (pickSpotRef.current ? pickSpotRef.current(poi) : void selectPoiRef.current(poi)));
         engine.onGroundClick((at) => {
-          // Con un edificio elegido (#334), tocar fuera cierra su tarjeta y la ciudad vuelve.
+          // Con un lugar elegido (#334, #293), tocar fuera cierra su tarjeta y la ciudad vuelve.
           if (focusRef.current && !pickSpotRef.current) {
             setSelected(null);
             return;
@@ -1034,6 +1040,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       {/* isolate: las etiquetas CSS2D de three.js traen z-index propio y no deben tapar la UI. */}
       <div ref={containerRef} className="absolute inset-0 isolate" />
       {status === 'ready' && <ReleaseDrop target={containerRef.current} />}
+      {/* Ayuda de gestos de la primera visita (#293): con la ciudad ya pintada y libre. Solo la ciudad
+          estilizada: Google 3D y Cesium traen otros gestos. */}
+      <GestureHelp
+        active={engineId === 'three' && status === 'ready' && timings.readyMs !== null && !covered && !isExploring && !isTouring && !cabinRiding && !isStargazing && !pickingSpot}
+        language={language}
+      />
       {/* Avisos del tren y del teleférico: ocultos mientras se marca un puesto (#173), para no tapar el mapa; ocultar la cabina también la baja. */}
       {engineId === 'three' && status === 'ready' && (
         <div className={`absolute left-3 right-3 max-md:right-16 top-36 z-20 mx-auto grid max-h-[calc(100%_-_20rem)] max-w-sm gap-2 overflow-y-auto ${cabinRiding ? 'max-md:top-auto max-md:bottom-12' : ''}`}>
