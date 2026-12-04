@@ -3,15 +3,47 @@
   "monuments": [
     {
       "id": "catedral",
-      "buildingIds": [8821, 8826, 8827],
+      "buildingIds": [
+        8821,
+        8826,
+        8827
+      ],
       "model": "/models/monumentos/catedral-prueba.glb",
-      "position": { "lat": 22.775586, "lng": -102.572145 },
+      "position": {
+        "lat": 22.775586,
+        "lng": -102.572145
+      },
       "rotation": 22.1,
       "scale": 1,
       "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
       "author": "Modelo de prueba de zacdeslumbrante",
       "poiId": "catedral-zacatecas",
-      "focus": { "heading": 135, "tilt": 60, "range": 400 }
+      "focus": {
+        "heading": 135,
+        "tilt": 60,
+        "range": 400
+      }
+    },
+    {
+      "id": "museo-toma-de-zacatecas",
+      "buildingIds": [
+        11451
+      ],
+      "model": "/models/monumentos/museo-toma-de-zacatecas.glb",
+      "position": {
+        "lat": 22.778505,
+        "lng": -102.56595
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maqueta-museo-toma.mjs (zacdeslumbrante)",
+      "poiId": "museo-toma-de-zacatecas",
+      "focus": {
+        "heading": 315,
+        "tilt": 58,
+        "range": 300
+      }
     }
   ]
 }
