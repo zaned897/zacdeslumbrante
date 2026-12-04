@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, AlertTriangle, Box } from 'lucide-react';
+import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, AlertTriangle, Box, Flag } from 'lucide-react';
 import { ChatMessage, KnowledgeBaseURL, Language, Place, SourceCitation } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
 import { ZACATECAS_PLACES } from '../data/places';
+import { FeedbackSheet } from './app/FeedbackSheet';
 
 interface ChatMessageItemProps {
   message: ChatMessage;
@@ -105,6 +106,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
   onExpand,
 }) => {
   const [copied, setCopied] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const t = TRANSLATIONS[language];
 
   const handleCopy = () => {
@@ -281,7 +283,29 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
             {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
             {copied ? t.copiedText : t.copyText}
           </button>
+          {/* Canal de corrección (#98): manda la respuesta a revisión humana. */}
+          {!message.isError && rawText.trim() && (
+            <button
+              type="button"
+              onClick={() => setFeedbackOpen(true)}
+              className="flex items-center gap-1 px-2 py-1.5 text-[11px] text-tenue hover:text-cantera cursor-pointer"
+            >
+              <Flag className="w-3 h-3" />
+              {t.feedbackButton}
+            </button>
+          )}
         </div>
+      )}
+
+      {!message.isError && rawText.trim() && (
+        <FeedbackSheet
+          open={feedbackOpen}
+          onClose={() => setFeedbackOpen(false)}
+          language={language}
+          question={message.question?.trim() || '—'}
+          answer={rawText}
+          sources={sources}
+        />
       )}
     </div>
   );

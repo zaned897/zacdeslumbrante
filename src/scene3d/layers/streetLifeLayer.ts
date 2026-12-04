@@ -26,6 +26,7 @@ const CATEGORY_LABELS: Record<string, Localized> = {
   art: { es: 'Arte', en: 'Art' },
 };
 const CATEGORY_GLYPHS: Record<string, string> = { food: '🌮', sweets: '🍬', crafts: '🧺', music: '🎵', art: '🎨' };
+const FOOD = new Set(['food', 'sweets']);
 
 interface StreetSpotDto {
   id: string;
@@ -71,6 +72,8 @@ export const streetLifeLayer: SceneLayer = {
       color: STREET_COLOR,
       // #312: se dibuja como puesto (cuadro verde con el icono de lo que vende).
       pointKind: 'stand' as const,
+      // Los de comida y dulces salen en el filtro «Comer» (#296).
+      category: FOOD.has(s.category) ? ('gastronomy' as const) : undefined,
       isMock: true,
     }));
   },

@@ -13,6 +13,7 @@ import type { Language } from '../types';
 import type {
   CabinView,
   FloatingPhoto,
+  FreightSummon,
   SceneCamera,
   SceneEngine,
   SceneFocus,
@@ -33,6 +34,7 @@ import {
   isBuildingPoi,
   setFootprints,
 } from './buildingFocus';
+import { isTrenecitoRunning } from '../data/trains';
 import { StarSky, skyMoment } from './starSky';
 import { WeatherController } from './weather';
 import { makeTierMarker } from './poiMarkers';
@@ -43,6 +45,9 @@ import { CLUSTER_PX, clusterMarkers, labelBudget, markerClass, markerVisible, na
 
 /** Id del lugar del teleférico en `placesLayer` (`place:<id de places.ts>`). */
 const CABLE_CAR_POI_ID = 'place:teleferico-zacatecas';
+/** Cabina pedida (#362): vuelo al perfil de la línea e inclinación de la vista de perfil. */
+const CALL_FLIGHT_MS = 1500;
+const CALL_TILT = 70;
 
 /**
  * Edificio elegido (#334). PROTO: valores a ojo. De día la ciudad se mezcla con piedra clara y se
@@ -55,6 +60,9 @@ const FOCUS_OUTLINE = { day: '#9A3412', night: '#FED7AA' };
 const VIEW_SHIFT_RATE = 12;
 /** Más de esto (px) entre apretar y soltar es arrastrar, no tocar. */
 const DRAG_PX = 6;
+/** Tren o trenecito pedidos (#361): vuelo a la vía o al parque y distancia de la cámara a la vía. */
+const SUMMON_FLIGHT_MS = 1500;
+const SUMMON_RANGE_M = 360;
 
 type Three = typeof THREE;
 
@@ -222,6 +230,8 @@ const MAP_MAX_DISTANCE_M = MAP_RANGE_M.max;
 const MAP_MAX_POLAR = Math.PI / 2.1;
 /** Lo que tarda la cámara en girar al norte, inclinarse o acercar con los botones (#292). */
 const VIEW_ADJUST_MILLIS = 600;
+/** Distancia mínima del encuadre de un filtro (#296), aunque sus lugares quepan más cerca. */
+const FIT_MIN_RANGE_M = 700;
 // PROTO: avatar exagerado (estilo juego) para verse a la distancia de cámara habitual.
 const AVATAR_SCALE = 8;
 
@@ -539,6 +549,8 @@ export class ThreeOsmEngine implements SceneEngine {
     poiId: string; dim: boolean; outline: THREE.Group | null; footprints: number[]; flight: ThreeOsmEngine['animation'];
     /** Su entrada del registro, si tiene maqueta. */
     entry: MonumentEntry | null;
+    /** Ya aterrizó: la vista se corre hacia lo que deja libre su tarjeta (edificio o punto, #293). */
+    landed: boolean;
   } | null = null;
   /** Avisa a la vista si el edificio elegido cambia después de aterrizar (#334). */
   private focusChangeHandler: ((focus: SceneFocus) => void) | null = null;
@@ -876,6 +888,69 @@ export class ThreeOsmEngine implements SceneEngine {
     this.cableCabins?.ride(on);
   }
   setCableCabinView(view: CabinView): void { this.cableCabins?.setView(view); }
+  /** Pedir una cabina (#362): sale del Grillo en 3 s y la cámara encuadra de perfil la línea con las dos estaciones. */
+  callCableCabin(): boolean {
+    const cabins = this.cableCabins, layer = this.cableCar;
+    if (!cabins || !layer || !cabins.call()) return false;
+    // Toma la cámara, como subir: suelta el lugar elegido (#334).
+    this.cancelFocus();
+    const now = this.readCamera();
+    if (now) this.current = now;
+    const view = this.cableProfile(layer);
+    if (view) void this.flyTo(view, CALL_FLIGHT_MS);
+    return true;
+  }
+
+  /**
+   * Perfil de la línea del teleférico (#362): de lado y desde la ciudad, lo más cerca posible con las dos
+   * estaciones a la vista, entre el chip de arriba y la hoja de abajo. En pantallas angostas prueba
+   * también un poco al sesgo, que deja la cámara más cerca. Se mide con una cámara de prueba: la de la
+   * escena no se mueve.
+   */
+  private cableProfile(layer: CableCarLayer): SceneCamera | null {
+    const { camera } = this;
+    if (!camera) return null;
+    const probe = camera.clone();
+    probe.clearViewOffset();
+    const [g, b] = [layer.stations[0].position, layer.stations[1].position];
+    const bearing = (Math.atan2(b.x - g.x, -(b.z - g.z)) * 180) / Math.PI;
+    const mid = { x: (g.x + b.x) / 2, z: (g.z + b.z) / 2 };
+    const tilt = (CALL_TILT * Math.PI) / 180;
+    const fits = (x: number, z: number, heading: number, range: number) => {
+      const h = (heading * Math.PI) / 180, y = this.heightAt(x, z), horizontal = range * Math.sin(tilt);
+      probe.position.set(x - Math.sin(h) * horizontal, y + range * Math.cos(tilt), z + Math.cos(h) * horizontal);
+      probe.lookAt(x, y, z);
+      probe.updateMatrixWorld();
+      return [g, b].every((p) => {
+        const v = p.clone().project(probe);
+        return v.z < 1 && Math.abs(v.x) <= 0.88 && v.y >= -0.45 && v.y <= 0.6;
+      });
+    };
+    let best: { x: number; z: number; heading: number; range: number } | null = null;
+    // En celular (vertical) una línea de lado queda lejísimos: ahí se prueba más al sesgo.
+    const turns = camera.aspect < 1 ? [0, 30, -30, 50, -50, 65, -65] : [0, 30, -30];
+    for (const turn of turns) {
+      const heading = (bearing - 90 + turn + 360) % 360;
+      const h = (heading * Math.PI) / 180;
+      // Correr el centro hacia atrás de la línea la baja en pantalla: el cable va en alto.
+      for (let push = 0; push <= 300; push += 50) {
+        const x = mid.x + Math.sin(h) * push, z = mid.z - Math.cos(h) * push;
+        if (!fits(x, z, heading, MAP_RANGE_M.max)) continue;
+        let lo = 250;
+        let hi: number = MAP_RANGE_M.max;
+        for (let i = 0; i < 14; i++) {
+          const range = (lo + hi) / 2;
+          if (fits(x, z, heading, range)) hi = range;
+          else lo = range;
+        }
+        // De lado manda; al sesgo solo si deja la cámara bastante más cerca.
+        if (!best || hi < best.range * (turn === 0 ? 1 : 0.75)) best = { x, z, heading, range: hi };
+      }
+    }
+    if (!best) return null;
+    const { lat, lng } = toLatLng(best.x, best.z);
+    return { lat, lng, altitude: this.current?.altitude ?? 0, range: best.range, tilt: CALL_TILT, heading: best.heading };
+  }
 
   /** Costura para #246: disponible tras la carga opcional, null si no hay datos válidos. */
   getRailLayer(): RailLayer | null { return this.rail; }
@@ -888,6 +963,32 @@ export class ThreeOsmEngine implements SceneEngine {
     this.freight?.watch(follow);
   }
   stopFreightFollowing(): void { this.freight?.stopFollowing(); }
+  /** Pedir el tren de carga (#361): cuenta de 10 s y la cámara vuela a la vía, de lado, a ver pasar la locomotora. */
+  summonFreight(): boolean {
+    const view = this.freight?.summon();
+    if (!view) return false;
+    // Toma la cámara, como «Ver pasar»: suelta el lugar elegido (#334).
+    this.cancelFocus();
+    const now = this.readCamera();
+    if (now) this.current = now;
+    const { lat, lng } = toLatLng(view.target.x, view.target.z);
+    void this.flyTo({ lat, lng, altitude: now?.altitude ?? 0, range: SUMMON_RANGE_M, tilt: 62, heading: view.heading }, SUMMON_FLIGHT_MS);
+    return true;
+  }
+  getFreightSummon(): FreightSummon { return this.freight?.summonInfo ?? { arrivesIn: null, restFor: 0, active: false }; }
+  /** El trenecito sale ahora (#361): reinicia su vuelta y la cámara encuadra el parque. */
+  summonTrenecito(): boolean {
+    const park = this.trenecito;
+    if (!park || this.reducedMotion || !isTrenecitoRunning(new Date())) return false;
+    park.restart();
+    this.cancelFocus();
+    const now = this.readCamera();
+    if (now) this.current = now;
+    const { lat, lng } = toLatLng(park.area.x, park.area.z);
+    const range = Math.min(Math.max(park.area.radius * 3, 260), 900);
+    void this.flyTo({ lat, lng, altitude: now?.altitude ?? 0, range, tilt: 55, heading: now?.heading ?? 0 }, SUMMON_FLIGHT_MS);
+    return true;
+  }
 
   ready(): Promise<void> {
     return this.readyPromise;
@@ -1024,14 +1125,16 @@ export class ThreeOsmEngine implements SceneEngine {
    * Elegir un edificio (#334): la cámara vuela en arco a su encuadre (salta con «reducir movimiento»)
    * y su maqueta sale aunque la cámara venga de lejos. Al aterrizar, la ciudad se atenúa, los demás
    * marcadores se apagan y, si no tiene maqueta, su huella queda resaltada. Con null todo vuelve.
-   * Lo que no es edificio (plazas, miradores, puestos…) no vuela: devuelve null, como antes. Si el
-   * usuario u otro modo cortan el vuelo, también devuelve null y la ciudad no se atenúa.
+   * Lo que no es edificio (plazas, miradores, puestos…) vuela a un encuadre fijo y devuelve `{}` al
+   * llegar, sin atenuar nada (#293). Si el usuario corta el vuelo, devuelve null y la ciudad no se
+   * atenúa; si lo corta otro modo, `{ cancelled: true }`.
    */
   async focusPlace(poi: ScenePoi | null): Promise<SceneFocus | null> {
     const token = ++this.focusToken;
     const moves = this.userMoves;
     this.releaseFocus();
-    if (!poi || poi.id === CABLE_CAR_POI_ID || !isBuildingPoi(poi) || this.skyView) return null;
+    if (!poi || this.skyView) return null;
+    if (poi.id === CABLE_CAR_POI_ID || !isBuildingPoi(poi)) return this.flyToPoint(poi);
     // Con el registro a la mano, las huellas de una maqueta nunca se toman por un edificio cualquiera.
     await this.monumentsLoad;
     if (token !== this.focusToken || this.destroyed || this.skyView) return { cancelled: true };
@@ -1041,8 +1144,8 @@ export class ThreeOsmEngine implements SceneEngine {
     const footprint = entry ? -1 : findFootprint(poi.lat, poi.lng, this.footprints);
     // Un lugar dentro de las huellas de una maqueta es ese monumento, aunque el registro no lo ligue.
     if (footprint >= 0) entry = this.monuments?.entryForBuilding(footprint) ?? null;
-    if (!entry && footprint < 0) return null;
-    const focused = { poiId: poi.id, dim: false, outline: null as THREE.Group | null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry };
+    if (!entry && footprint < 0) return this.flyToPoint(poi);
+    const focused = { poiId: poi.id, dim: false, outline: null as THREE.Group | null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry, landed: false };
     this.focused = focused;
     // Su maqueta sale aunque esté lejos; las de otros edificios vuelven a su huella, atenuada con la ciudad.
     this.monuments?.focus(entry?.id ?? null, true);
@@ -1063,6 +1166,7 @@ export class ThreeOsmEngine implements SceneEngine {
       return null;
     }
     focused.dim = true;
+    focused.landed = true;
     this.dimCity();
     // Los letreros del teleférico y los pines 3D de otros puntos también son marcadores: se apagan.
     this.cableCar?.setLabelsVisible(false);
@@ -1075,16 +1179,164 @@ export class ThreeOsmEngine implements SceneEngine {
     return entry && !failed ? { model: { author: entry.author, license: entry.license } } : {};
   }
 
+  /**
+   * Tocar un punto que no es edificio (#293): la cámara vuela a 300 m y 58° sobre él con el rumbo de
+   * ahora (salta con «reducir movimiento») y resuelve `{}` al llegar, sin atenuar nada. Queda elegido,
+   * como un edificio: otro toque, otro modo o soltarlo cortan el vuelo, y al aterrizar la vista se corre
+   * hacia lo que deja libre su tarjeta.
+   */
+  private async flyToPoint(poi: ScenePoi): Promise<SceneFocus | null> {
+    const focused = { poiId: poi.id, dim: false, outline: null, footprints: [] as number[], flight: null as ThreeOsmEngine['animation'], entry: null, landed: false };
+    this.focused = focused;
+    const view = this.readCamera();
+    if (view) this.current = view;
+    const landed = this.flyTo(focusCamera(poi, undefined, view?.heading ?? 0, view?.altitude ?? 0), this.reducedMotion ? 0 : FOCUS_FLIGHT_MS);
+    const flight = this.animation;
+    focused.flight = flight;
+    await landed;
+    if (this.focused !== focused) return { cancelled: true };
+    // Arrastrar, girar o acercar a mano corta el vuelo: la tarjeta sale sin enfoque, como con un edificio.
+    if (!flight?.arrived) {
+      this.releaseFocus();
+      return null;
+    }
+    focused.landed = true;
+    return {};
+  }
+
   /** La tarjeta tapa `bottom` px abajo o `right` px a la derecha: el edificio elegido se centra en el resto. */
   setFocusInset(inset: { bottom: number; right: number }): void {
     this.focusInset = { bottom: Math.max(0, inset.bottom), right: Math.max(0, inset.right) };
+  }
+
+  /**
+   * Encuadre de un filtro (#296): la distancia más corta en la que los puntos caben, centrados, en lo
+   * que dejan libre la fila de filtros, la tarjeta y los controles (`inset`, px). Lo mide con una
+   * cámara de prueba, sin mover la de la escena. En celular (vertical) la vista es angosta y a veces
+   * no caben todos: entonces se dejan fuera los más alejados de los demás, probando el rumbo de ahora
+   * y girando un poco, y gana el que deja más a la vista. `inView`: cuántos quedan a la vista.
+   */
+  fitView(
+    points: Array<{ lat: number; lng: number }>,
+    inset: { top: number; right: number; bottom: number; left: number },
+  ): { camera: SceneCamera; inView: number } | null {
+    const { T, camera, container } = this;
+    if (!T || !camera || !container || !points.length) return null;
+    const w = container.clientWidth || 1;
+    const h = container.clientHeight || 1;
+    const box = { left: -1 + (2 * inset.left) / w, right: 1 - (2 * inset.right) / w, top: 1 - (2 * inset.top) / h, bottom: -1 + (2 * inset.bottom) / h };
+    const spots = points.map((p) => {
+      const { x, z } = toLocal(p.lat, p.lng);
+      return new T.Vector3(x, this.heightAt(x, z) + 2, z);
+    });
+    const now = this.readCamera();
+    const heading0 = now?.heading ?? 0;
+    const tilt = Math.min(Math.max(now?.tilt ?? 50, 35), 60);
+    const probe = camera.clone();
+    probe.clearViewOffset();
+    const v = new T.Vector3();
+    /** Pone la cámara de prueba mirando a (x, z) y devuelve dónde caen los puntos (NDC), o null si alguno queda detrás. */
+    const project = (set: THREE.Vector3[], x: number, z: number, heading: number, range: number) => {
+      const hr = (heading * Math.PI) / 180;
+      const t = (tilt * Math.PI) / 180;
+      const y = this.heightAt(x, z);
+      const horizontal = range * Math.sin(t);
+      probe.position.set(x - Math.sin(hr) * horizontal, y + range * Math.cos(t), z + Math.cos(hr) * horizontal);
+      probe.lookAt(x, y, z);
+      probe.updateMatrixWorld();
+      const out = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+      for (const s of set) {
+        v.copy(s).project(probe);
+        if (v.z >= 1) return null;
+        out.x0 = Math.min(out.x0, v.x);
+        out.x1 = Math.max(out.x1, v.x);
+        out.y0 = Math.min(out.y0, v.y);
+        out.y1 = Math.max(out.y1, v.y);
+      }
+      return out;
+    };
+    const fitsBox = (e: ReturnType<typeof project>) => !!e && e.x0 >= box.left && e.x1 <= box.right && e.y0 >= box.bottom && e.y1 <= box.top;
+    /**
+     * Centra los puntos en el hueco (corriendo el centro de lado y hacia la cámara o lejos) y busca la
+     * distancia más corta en la que caben; dos vueltas, porque al acercarse cambia el centrado.
+     */
+    const fit = (set: THREE.Vector3[], heading: number) => {
+      const hr = (heading * Math.PI) / 180;
+      const fwd = { x: Math.sin(hr), z: -Math.cos(hr) };
+      const side = { x: Math.cos(hr), z: Math.sin(hr) };
+      const xs = set.map((s) => s.x);
+      const zs = set.map((s) => s.z);
+      let x = (Math.min(...xs) + Math.max(...xs)) / 2;
+      let z = (Math.min(...zs) + Math.max(...zs)) / 2;
+      let range: number = MAP_MAX_DISTANCE_M;
+      const mid = { x: (box.left + box.right) / 2, y: (box.bottom + box.top) / 2 };
+      for (let round = 0; round < 2; round++) {
+        // Correr el centro hacia adelante baja los puntos en pantalla, y hacia la derecha los lleva a la
+        // izquierda: si quedan arriba (o a la derecha) del centro del hueco, se corre más.
+        for (const [dir, axis, target] of [[fwd, 'y', mid.y], [side, 'x', mid.x]] as const) {
+          let lo = -1200;
+          let hi = 1200;
+          for (let i = 0; i < 18; i++) {
+            const m = (lo + hi) / 2;
+            const e = project(set, x + dir.x * m, z + dir.z * m, heading, range);
+            const at = e ? (axis === 'y' ? (e.y0 + e.y1) / 2 : (e.x0 + e.x1) / 2) : 0;
+            if (at > target) lo = m;
+            else hi = m;
+          }
+          const m = (lo + hi) / 2;
+          x += dir.x * m;
+          z += dir.z * m;
+        }
+        if (!fitsBox(project(set, x, z, heading, MAP_MAX_DISTANCE_M))) return null;
+        let lo = 150;
+        let hi: number = MAP_MAX_DISTANCE_M;
+        for (let i = 0; i < 14; i++) {
+          const r = (lo + hi) / 2;
+          if (fitsBox(project(set, x, z, heading, r))) hi = r;
+          else lo = r;
+        }
+        range = hi;
+      }
+      return fitsBox(project(set, x, z, heading, range)) ? { x, z, range } : null;
+    };
+    let best: { x: number; z: number; range: number; heading: number; kept: number } | null = null;
+    for (const turn of [0, 45, -45, 90, -90]) {
+      const heading = (heading0 + turn + 360) % 360;
+      // Si no caben todos, fuera el más alejado del centro de los demás, hasta que el resto quepa.
+      let set = [...spots];
+      let at = fit(set, heading);
+      while (!at && set.length > 1) {
+        const cx = set.reduce((a, s) => a + s.x, 0) / set.length;
+        const cz = set.reduce((a, s) => a + s.z, 0) / set.length;
+        const far = set.reduce((a, s) => (Math.hypot(s.x - cx, s.z - cz) > Math.hypot(a.x - cx, a.z - cz) ? s : a));
+        set = set.filter((s) => s !== far);
+        at = fit(set, heading);
+      }
+      // Girar solo si deja más lugares a la vista.
+      if (at && (!best || set.length > best.kept)) best = { ...at, heading, kept: set.length };
+      if (best?.kept === spots.length) break;
+    }
+    if (!best) {
+      const { x, z } = spots[0];
+      best = { x, z, range: 600, heading: heading0, kept: 1 };
+    }
+    // Uno o dos lugares juntos cabrían a pocos metros: no más cerca que esto, para ver la calle alrededor.
+    const range = Math.max(best.range, FIT_MIN_RANGE_M);
+    // A la vista, con la cámara donde va a quedar (también los que se dejaron fuera y caen dentro).
+    project(spots, best.x, best.z, best.heading, range);
+    const inView = spots.filter((s) => {
+      v.copy(s).project(probe);
+      return v.z < 1 && v.x >= box.left && v.x <= box.right && v.y >= box.bottom && v.y <= box.top;
+    }).length;
+    const { lat, lng } = toLatLng(best.x, best.z);
+    return { camera: { lat, lng, altitude: this.current?.altitude ?? 0, range, tilt, heading: best.heading }, inView };
   }
 
   /** Corre la vista (no la cámara) hacia el hueco que deja la tarjeta, en unos 0.3 s; al soltar, regresa. */
   private stepViewShift(dt: number): void {
     const { camera, container } = this;
     if (!camera || !container) return;
-    const goal = this.focused?.dim ? { x: this.focusInset.right / 2, y: this.focusInset.bottom / 2 } : { x: 0, y: 0 };
+    const goal = this.focused?.landed ? { x: this.focusInset.right / 2, y: this.focusInset.bottom / 2 } : { x: 0, y: 0 };
     const shift = this.viewShift;
     if (shift.x === goal.x && shift.y === goal.y) return;
     const k = this.reducedMotion ? 1 : 1 - Math.exp(-dt * VIEW_SHIFT_RATE);
@@ -2271,10 +2523,10 @@ export class ThreeOsmEngine implements SceneEngine {
     const { T, camera, renderer, ground, poiGroup } = this;
     if (!T || !camera || !renderer || !ground || !poiGroup) return;
     // Arrastrar para mover o girar el mapa no es tocar (#334), aunque con el mouse el navegador mande un
-    // clic al soltar: con un edificio elegido no lo suelta, y nunca elige un monumento.
+    // clic al soltar: con un lugar elegido, edificio o punto (#293), no lo suelta, y nunca elige un monumento.
     const down = this.pointerDownAt;
     const dragged = !!down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > DRAG_PX;
-    if (this.focused?.dim && dragged) return;
+    if (this.focused?.landed && dragged) return;
     const rect = renderer.domElement.getBoundingClientRect();
     const pointer = new T.Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,

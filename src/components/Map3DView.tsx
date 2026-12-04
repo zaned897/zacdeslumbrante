@@ -36,7 +36,7 @@ import { Language, type Place } from '../types';
 import type { Localized, SceneEngine, SceneLayerContext, ScenePoi, SceneTimeOfDay, Tour } from '../types/scene3d';
 import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
-import { activeSeason, type Season } from '../data/seasons';
+import { activeSeason, backendEvents, type Season } from '../data/seasons';
 import { SeasonOverlay } from '../scene3d/SeasonOverlay';
 import {
   BANDERA_A_CUADROS,
@@ -68,21 +68,29 @@ import { resolveMapsApiKey } from '../data/mapsApiKey';
 import { forcedTimeOfDay, forcedZacatecasDate, zacatecasTimeOfDay } from '../scene3d/timeOfDay';
 import { forcedWeather } from '../scene3d/weather';
 import { FreightNotice } from './map3d/FreightNotice';
+import { FreightSummonView } from './map3d/FreightSummon';
+import { TrainsCard } from './map3d/TrainsCard';
 import { ProposePhotoSheet } from './map3d/ProposePhotoSheet';
 import { PhotoViewer } from './map3d/PhotoViewer';
 import { PrizeMoment, PrizeToast } from './map3d/PrizeCelebration';
 import { placedPrizes, type PlacedPrize } from '../data/placePrizes';
 import { awardPrize, wearPrize } from '../pet/prizes';
 import { CableCabinView } from './map3d/CableCabinView';
+import { CableCallView } from './map3d/CableCall';
 import { ReleaseDrop } from './map3d/ReleaseDrop';
+import { GestureHelp } from './map3d/GestureHelp';
 import { useGlassFallback } from '../scene3d/useGlassFallback';
 import { CableCarCard } from './map3d/CableCarCard';
 import { RadialMenu, type RadialNode } from './map3d/RadialMenu';
 import { NoticeChips, useIsPhone, type Notice } from './map3d/NoticeChips';
+import { PetCard } from './map3d/PetCard';
+import { AccountAvatarButton } from './account/AccountAvatarButton';
 import { CableRideCard, CollectionCard } from './map3d/MenuCards';
 import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
-import { applyPlan, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
+import { IntentFilterCard, IntentFilterChips } from './map3d/IntentFilters';
+import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
+import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
 import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
 
 
@@ -146,6 +154,8 @@ function placeName(placeId: string | undefined, language: Language): string {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Lo que tapan la fila de filtros, su tarjeta, los controles y el botón de la rueda (px), al encuadrar un filtro (#296). */
+const FILTER_INSET = { top: 120, right: 72, bottom: 210, left: 24 };
 
 type GoogleAuthWindow = Window & { gm_authFailure?: () => void };
 
@@ -153,6 +163,13 @@ interface Map3DViewProps {
   /** Idioma de toda la app: lo guarda App, así el cambio llega también a la barra inferior (#181). */
   language: Language;
   onToggleLanguage: () => void;
+  /** Abre la hoja de la cuenta desde el encabezado (#112); sin él no hay botón. */
+  onOpenAccount?: () => void;
+  /** «Arma tu paseo» (#167) desde la tarjeta de la mascota; `start`, el jugador si lo hay. */
+  onBuildPlan?: (start: { lat: number; lng: number } | null) => void;
+  /** «Empezar» de «Arma tu paseo»: entrar a Explorar en cuanto la ciudad esté lista (y avisar con `onExploreHandled`). */
+  exploreRequest?: boolean;
+  onExploreHandled?: () => void;
   /** Plan en el mapa (#168): ruta por las calles, paradas numeradas y lo demás atenuado. */
   plan?: MapPlan | null;
   onExitPlan?: () => void;
@@ -163,6 +180,8 @@ interface Map3DViewProps {
   /** Último plan guardado (#169), ofrecido como aviso al volver. */
   resumePlan?: { id: string; title: Localized } | null;
   onResumePlan?: () => void;
+  /** Algo tapa la ciudad (la bienvenida): la ayuda de gestos de la primera visita espera (#293). */
+  covered?: boolean;
 }
 
 /** Vista 3D de la ciudad (nivel mock). Es la pantalla de inicio (/ o /#3d). */
@@ -175,22 +194,32 @@ export const Map3DView: React.FC<Map3DViewProps> = (props) => (
 const Map3DScene: React.FC<Map3DViewProps> = ({
   language,
   onToggleLanguage,
+  onOpenAccount,
+  onBuildPlan,
+  exploreRequest = false,
+  onExploreHandled,
   plan = null,
   onExitPlan,
   onSharePlan,
   flash = null,
   resumePlan = null,
   onResumePlan,
+  covered = false,
 }) => {
   const [status, setStatus] = useState<Status>('loading');
   // A bordo de la cabina (#272): en móvil se ocultan avisos y botones para dejar ver por el piso de cristal.
   const [cabinRiding, setCabinRiding] = useState(false);
+  /** Alto de la tarjeta de la mascota (#112): los chips de avisos van encima de ella en celular. */
+  const [petCardHeight, setPetCardHeight] = useState(0);
+  /** Menú radial abierto: la tarjeta de la mascota se guarda para no quedar debajo del abanico. */
+  const [menuOpen, setMenuOpen] = useState(false);
   const rideHide = cabinRiding ? 'max-md:hidden' : '';
   const [errorDetail, setErrorDetail] = useState('');
   const [enabledLayers, setEnabledLayers] = useState<Set<string>>(DEFAULT_LAYERS);
   const [layerPois, setLayerPois] = useState<Record<string, ScenePoi[]>>({});
   const [selected, setSelected] = useState<ScenePoi | null>(null);
-  // Edificio elegido (#334): la cámara voló a él y la ciudad está atenuada; `model`, el crédito de su maqueta.
+  // Lugar elegido: la cámara voló a él; si es edificio (#334), la ciudad está atenuada y `model` trae el crédito
+  // de su maqueta; si es un punto (#293), solo se corre la vista para que la tarjeta no lo tape.
   const [focus, setFocus] = useState<{ poiId: string; model?: { author: string; license: string } } | null>(null);
   const focusRef = useRef(focus);
   focusRef.current = focus;
@@ -235,6 +264,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [toast, setToast] = useState<string | null>(null);
   // Dar de alta un puesto (#173): la hoja, su borrador y el modo de marcar la ubicación en la ciudad.
   const [vendorOpen, setVendorOpen] = useState(false);
+  /** Filtro por intención encendido (#296); null = la ciudad con su jerarquía normal. */
+  const [intent, setIntent] = useState<IntentFilterId | null>(null);
+  /** Cuántos de sus lugares quedaron a la vista al encuadrarlo; null mientras no se sabe. */
+  const [filterInView, setFilterInView] = useState<number | null>(null);
+  /** Eventos de hoy que mandó la API al arrancar; null sin API, y entonces «Hoy» no sale. */
+  const todayEvents = useMemo(() => backendEvents(), []);
   const [pickingSpot, setPickingSpot] = useState(false);
   const [vendorDraft, setVendorDraft] = useState<VendorDraft>(readDraft);
   const updateVendorDraft = useCallback((draft: VendorDraft) => {
@@ -262,7 +297,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
   const t = TRANSLATIONS[language];
   const privacy = usePrivacyGate(language);
-  const stops = useMemo<PlanStop[]>(() => (plan ? planStops(plan, ZACATECAS_PLACES) : []), [plan]);
+  // Los puestos del plan del agente (#167) no están en el catálogo: llegan con el plan.
+  const stops = useMemo<PlanStop[]>(() => (plan ? planStops(plan, plan.places ? [...ZACATECAS_PLACES, ...plan.places] : ZACATECAS_PLACES) : []), [plan]);
   const planCam = useMemo(() => planCamera(stops, ZACATECAS_3D_HOME), [stops]);
 
   const { position, fallbackReason, isManual, teleport, resume } = usePlayerPosition({
@@ -275,9 +311,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const teleportRef = useRef<typeof teleport | null>(null);
   teleportRef.current = isExploring ? teleport : null;
   /**
-   * Tocar un lugar (#334): si es edificio, la cámara vuela y la tarjeta sale al aterrizar; si no, la
-   * tarjeta sale ya, como siempre. Un toque nuevo durante el vuelo gana. En Explorar, en un recorrido
-   * o a bordo del teleférico la cámara la lleva otro, así que ahí no vuela.
+   * Tocar un lugar (#334): si es edificio, la cámara vuela y la tarjeta sale al aterrizar; si no, vuela
+   * a un encuadre fijo sobre el punto y la tarjeta sale al llegar (#293). Un toque nuevo durante el
+   * vuelo gana. En Explorar, en un recorrido o a bordo del teleférico la cámara la lleva otro, así que
+   * ahí no vuela.
    */
   const selectPoi = async (poi: ScenePoi) => {
     const run = ++focusRunRef.current;
@@ -296,14 +333,14 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   };
   const selectPoiRef = useRef(selectPoi);
   selectPoiRef.current = selectPoi;
-  /** Suelta el edificio elegido, o el que va en vuelo, antes de que otro modo tome la cámara (#334). */
+  /** Suelta el lugar elegido, o el que va en vuelo, antes de que otro modo tome la cámara (#334). */
   const dropFocus = () => {
     focusRunRef.current++;
     pendingRef.current = false;
     setFocus(null);
     void engineRef.current?.focusPlace?.(null);
   };
-  // Al cerrar la tarjeta (✕, tocar fuera…) o elegir otra cosa, la ciudad vuelve (#334).
+  // Al cerrar la tarjeta (✕, tocar fuera…) o elegir otra cosa, la ciudad y la vista vuelven (#334).
   useEffect(() => {
     if (focus && selected?.id !== focus.poiId) dropFocus();
   }, [selected, focus]);
@@ -312,7 +349,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   useEffect(() => {
     if (pendingRef.current) dropFocus();
   }, [selected]);
-  // La tarjeta no tapa el edificio elegido: el motor lo centra en lo que queda libre (#334).
+  // La tarjeta no tapa el lugar elegido: el motor lo centra en lo que queda libre (#334, #293).
   const cardRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const card = cardRef.current;
@@ -487,7 +524,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         // Mientras se marca la ubicación de un puesto (#173), el toque elige el lugar en vez de abrir fichas o mover al avatar.
         engine.onPoiClick((poi) => (pickSpotRef.current ? pickSpotRef.current(poi) : void selectPoiRef.current(poi)));
         engine.onGroundClick((at) => {
-          // Con un edificio elegido (#334), tocar fuera cierra su tarjeta y la ciudad vuelve.
+          // Con un lugar elegido (#334, #293), tocar fuera cierra su tarjeta y la ciudad vuelve.
           if (focusRef.current && !pickSpotRef.current) {
             setSelected(null);
             return;
@@ -577,6 +614,37 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     return () => controller.abort();
   }, [selectedPlaceId, seasonId]);
 
+  // Filtros por intención (#296): en la ciudad libre de la vista estilizada; otro modo los quita.
+  const showFilters =
+    engineId === 'three' && status === 'ready' && !plan && !isExploring && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding;
+  const activeIntent = showFilters ? intent : null;
+  useEffect(() => {
+    if (!showFilters) setIntent(null);
+  }, [showFilters]);
+  const todayPlaceIds = useMemo(() => (todayEvents ?? []).flatMap((e) => (e.placeId ? [e.placeId] : [])), [todayEvents]);
+  const filtered = useMemo(
+    () => (activeIntent ? applyIntentFilter(scenePois, activeIntent, todayPlaceIds) : null),
+    [scenePois, activeIntent, todayPlaceIds],
+  );
+  const filterPlaceIds = useMemo(
+    () => (filtered ? new Set(filtered.matches.flatMap((m) => (m.placeId ? [m.placeId] : []))) : null),
+    [filtered],
+  );
+  // Al encender un filtro, la cámara encuadra lo que queda; si llegan más puntos después, no vuelve a volar.
+  const filteredRef = useRef(filtered);
+  filteredRef.current = filtered;
+  useEffect(() => {
+    const engine = engineRef.current;
+    setFilterInView(null);
+    if (!activeIntent || !engine) return;
+    const inside = (filteredRef.current?.matches ?? []).filter(inCity3d);
+    if (!inside.length) return;
+    const fitted = engine.fitView?.(inside, FILTER_INSET);
+    if (fitted) setFilterInView(fitted.inView);
+    const camera = fitted?.camera ?? intentCamera(inside, ZACATECAS_3D_HOME);
+    if (camera) void engine.flyTo(camera, 2000);
+  }, [activeIntent]);
+
   // Repintar marcadores al cambiar puntos, idioma o colección (en exploración, lo no descubierto va en gris).
   useEffect(() => {
     if (status !== 'ready') return;
@@ -585,8 +653,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           p.kind === 'place' && p.placeId && !collection[p.placeId] ? { ...p, color: UNDISCOVERED_COLOR } : p,
         )
       : scenePois;
-    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : shown, language);
-  }, [scenePois, language, status, isExploring, collection, plan, stops]);
+    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : (filtered?.pois ?? shown), language);
+  }, [scenePois, language, status, isExploring, collection, plan, stops, filtered]);
 
   // Plan en el mapa (#168): se cierran recorrido, exploración y cielo; la ruta va por las calles y la
   // cámara encuadra las paradas. Al quitar el plan se borra la ruta.
@@ -674,7 +742,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       return;
     }
     engineRef.current?.setFloatingPhotos?.(
-      allPhotos.map((p) => ({
+      // Con un filtro (#296) solo quedan las fotos de sus lugares.
+      allPhotos.filter((p) => !filterPlaceIds || filterPlaceIds.has(p.placeId)).map((p) => ({
         id: p.id,
         placeId: p.placeId,
         lat: p.lat,
@@ -687,7 +756,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         title: placeName(p.placeId, language) || p.caption[language],
       })),
     );
-  }, [engineId, status, allPhotos, language, isStargazing, pickingSpot, cabinRiding]);
+  }, [engineId, status, allPhotos, language, isStargazing, pickingSpot, cabinRiding, filterPlaceIds]);
 
   // Jugador: moverlo, seguirlo con la cámara y descubrir lugares cercanos.
   useEffect(() => {
@@ -846,6 +915,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     else privacy.gate('ubicacion', () => setIsExploring(true));
   };
 
+  // «Empezar» de «Arma tu paseo» (#167): ya pasó la hoja de privacidad; aquí solo se entra a Explorar.
+  useEffect(() => {
+    if (!exploreRequest || status !== 'ready') return;
+    onExploreHandled?.();
+    if (!isExploring) toggleExplore();
+  }, [exploreRequest, status]);
+
   const fallbackText: Record<FallbackReason, string> = {
     denied: t.view3dFallbackDenied,
     far: t.view3dFallbackFar,
@@ -883,6 +959,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     return best;
   }, [isExploring, position, placePois, collection]);
   const glassSolid = useGlassFallback(status === 'ready');
+  // Tarjeta de la mascota (#112): a la vista en la ciudad libre; se guarda cuando otro modo usa la parte de abajo.
+  const showPetCard =
+    status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isExploring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding &&
+    !menuOpen && !meteorCard;
   /** Abre la ficha de un lugar del catálogo y acerca la cámara (Mina El Edén desde el menú). */
   const openPlace = (placeId: string) => {
     const poi = placePois.find((p) => p.placeId === placeId);
@@ -911,12 +991,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           id: 'train',
           label: t.menuTrain,
           icon: TrainFront,
-          card: () =>
-            engineRef.current?.getFreightState?.() && engineRef.current.getFreightState() !== 'unavailable' ? (
-              <FreightNotice inline notices={false} engine={engineRef.current} language={language} hidden={false} />
-            ) : (
-              <p className="text-xs text-stone-600">{t.menuTrainNone}</p>
-            ),
+          // Trenes en la ciudad (#361): pedir el tren de carga o el trenecito, y los ajustes del tren.
+          card: (close) => <TrainsCard engine={engineRef.current} language={language} onDone={close} />,
         },
         { id: 'mine', label: placeName('mina-el-eden', language), icon: Pickaxe, action: () => openPlace('mina-el-eden') },
       ],
@@ -1030,10 +1106,17 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       // Vidrio (#308): más opaco de noche y casi sólido si el fps cae de 30.
       data-scene-tone={timeOfDay === 'night' || isStargazing ? 'dark' : undefined}
       data-glass={glassSolid ? 'solid' : undefined}
+      style={{ '--pet-card-h': `${petCardHeight}px` } as React.CSSProperties}
     >
       {/* isolate: las etiquetas CSS2D de three.js traen z-index propio y no deben tapar la UI. */}
       <div ref={containerRef} className="absolute inset-0 isolate" />
       {status === 'ready' && <ReleaseDrop target={containerRef.current} />}
+      {/* Ayuda de gestos de la primera visita (#293): con la ciudad ya pintada y libre. Solo la ciudad
+          estilizada: Google 3D y Cesium traen otros gestos. */}
+      <GestureHelp
+        active={engineId === 'three' && status === 'ready' && timings.readyMs !== null && !covered && !isExploring && !isTouring && !cabinRiding && !isStargazing && !pickingSpot}
+        language={language}
+      />
       {/* Avisos del tren y del teleférico: ocultos mientras se marca un puesto (#173), para no tapar el mapa; ocultar la cabina también la baja. */}
       {engineId === 'three' && status === 'ready' && (
         <div className={`absolute left-3 right-3 max-md:right-16 top-36 z-20 mx-auto grid max-h-[calc(100%_-_20rem)] max-w-sm gap-2 overflow-y-auto ${cabinRiding ? 'max-md:top-auto max-md:bottom-12' : ''}`}>
@@ -1044,23 +1127,49 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen)} />
         </div>
       )}
+      {/* Tren pedido desde la rueda (#361): cuenta arriba y hoja abajo, fuera de la columna de avisos. */}
+      {engineId === 'three' && status === 'ready' && (
+        <FreightSummonView engine={engineRef.current} language={language}
+          hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen || cabinRiding)} />
+      )}
       {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three'} />}
 
       {/* Avisos en chips del borde inferior (#309): temporada, misión y ciudad estilizada; en celular, las fotos cerca. */}
-      {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && (
+      {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && !activeIntent && (
         <NoticeChips
           notices={notices}
           photoCount={isPhone && !isExploring ? nearbyPhotos.length : 0}
           photoLabel={t.noticePhotosNearby}
           onOpenPhotos={() => nearbyPhotos[0] && setViewer({ placeId: nearbyPhotos[0].placeId, photos: nearbyPhotos, index: 0 })}
           closeLabel={t.view3dClose}
-          className={isExploring ? 'bottom-52 md:bottom-24' : ''}
+          // Con la tarjeta de la mascota (#112): encima de ella en celular y a su lado en pantallas anchas.
+          className={
+            isExploring ? 'bottom-52 md:bottom-24' : showPetCard ? 'max-md:bottom-[calc(var(--pet-card-h)_+_2.75rem)] md:left-[24rem]' : ''
+          }
+        />
+      )}
+
+      {/* Tarjeta de la mascota (#112): deja libres el botón de la rueda (#310) y los controles de #292. */}
+      {showPetCard && (
+        <PetCard
+          language={language}
+          tours={tours}
+          firstTourId={tour?.id}
+          onTour={() => tour && void playTour(tour)}
+          onExplore={toggleExplore}
+          gate={privacy.gate}
+          onHeight={setPetCardHeight}
+          onBuildPlan={onBuildPlan ? () => onBuildPlan(isExploring && position ? { lat: position.lat, lng: position.lng } : null) : undefined}
+          className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
         />
       )}
 
       {/* Barra superior */}
       <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between gap-2 p-3 md:p-4 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 px-3 py-2 glass rounded-full">
+        <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
+          <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
+            Z
+          </span>
           <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
         </div>
         <div className="flex items-center gap-2">
@@ -1073,8 +1182,44 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             <Globe className="w-3.5 h-3.5 text-stone-500" />
             <span className="uppercase">{language}</span>
           </button>
+          {onOpenAccount && (
+            <AccountAvatarButton
+              language={language}
+              onClick={onOpenAccount}
+              surface="pointer-events-auto glass jelly text-[#9A3412] hover:bg-white/70"
+            />
+          )}
         </div>
       </div>
+
+      {/* Filtros por intención (#296): bajo el encabezado; tocar el encendido otra vez quita el filtro. */}
+      {showFilters && (
+        <IntentFilterChips
+          language={language}
+          filters={todayEvents ? INTENT_FILTERS : INTENT_FILTERS.filter((f) => f !== 'hoy')}
+          active={activeIntent}
+          onChange={(next) => {
+            // La tarjeta del filtro toma el lugar de la del lugar elegido.
+            if (next) {
+              dropFocus();
+              setSelected(null);
+              setAskPlace(null);
+            }
+            setIntent(next);
+          }}
+          className="absolute left-3 top-14 z-10 md:left-4 md:top-[4.25rem]"
+        />
+      )}
+      {activeIntent && filtered && !selected && !askPlace && (
+        <IntentFilterCard
+          language={language}
+          filter={activeIntent}
+          total={filtered.matches.filter(inCity3d).length}
+          inView={filterInView}
+          todayEvents={(todayEvents ?? []).map((e) => e.name[language])}
+          className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
+        />
+      )}
 
       {/* Estados sin mapa */}
       {status !== 'ready' && (
@@ -1093,7 +1238,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
       {/* La ciudad estilizada es la vista normal (#127): el aviso solo sale si cayó desde Google o no hay llave. */}
       {engineId === 'three' && status === 'ready' && !isExploring && !isStargazing && !pickingSpot && engineFallback && (
-        <div className={`absolute top-16 inset-x-3 md:inset-x-auto md:left-4 md:max-w-xs z-10 text-[11px] text-stone-800 glass rounded-2xl px-3 py-2 ${rideHide}`}>
+        <div className={`absolute ${showFilters ? 'top-28' : 'top-16'} inset-x-3 md:inset-x-auto md:left-4 md:max-w-xs z-10 text-[11px] text-stone-800 glass rounded-2xl px-3 py-2 ${rideHide}`}>
           {engineFallback ? (
             <>
               {/* Si Google avisó un error de la llave o del proyecto, esa es la causa: después de ese aviso
@@ -1611,7 +1756,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <RadialMenu
           items={menuItems}
           labels={{ open: t.menuOpen, close: t.menuClose, menu: t.menuLabel, back: t.menuTrail }}
+          onOpenChange={setMenuOpen}
         />
+      )}
+      {/* Cabina pedida desde la tarjeta del teleférico (#362): cuenta arriba y hoja «Solo mirar» / «Subir». */}
+      {engineId === 'three' && status === 'ready' && (
+        <CableCallView engine={engineRef.current} language={language}
+          hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen)} />
       )}
 
       {/* Controles */}

@@ -142,12 +142,26 @@ export interface SceneLayerContext {
 export interface SceneEngine {
   getCableCabinState?(): CabinState;
   rideCableCabin?(on: boolean): void;
+  /**
+   * Pedir que pase una cabina (#362): encuadra de perfil la línea con las dos estaciones y la próxima
+   * cabina sale del Grillo en 3 s, saltándose su espera; las demás siguen su ritmo. false si no se puede.
+   */
+  callCableCabin?(): boolean;
   /** Cambia la vista a bordo sin bajarse (#311). */
   setCableCabinView?(view: CabinView): void;
   getFreightState?(): FreightState;
   setFreightEnabled?(enabled: boolean): void;
   watchFreight?(follow: boolean): void;
   stopFreightFollowing?(): void;
+  /**
+   * Pedir que el tren de carga pase ahora (#361): aviso con cuenta de 10 s hasta que pasa frente a la
+   * cámara, que vuela a la vía. false si no se puede (apagado, ya viene, descansa, movimiento reducido).
+   */
+  summonFreight?(): boolean;
+  /** La pasada pedida del tren de carga (#361): cuenta y descanso. */
+  getFreightSummon?(): FreightSummon;
+  /** Arranca una vuelta del trenecito de La Encantada y encuadra el parque (#361); false fuera de horario o con movimiento reducido. */
+  summonTrenecito?(): boolean;
   mount(container: HTMLElement, initial: SceneCamera): Promise<void>;
   /** Resuelve cuando la primera vista terminó de cargar (para medir tiempo hasta primer render). */
   ready(): Promise<void>;
@@ -187,19 +201,29 @@ export interface SceneEngine {
   adjustView?(change: { heading?: number; tilt?: number; rangeFactor?: number }): Promise<void>;
   /**
    * Elegir un edificio (#334): vuela a su encuadre, saca su maqueta, atenúa lo demás y resuelve al
-   * aterrizar. Si el punto no es edificio resuelve null sin mover la cámara; si el usuario mueve la
-   * cámara antes de aterrizar, null sin atenuar; si otro modo la toma, `{ cancelled: true }`. null
-   * suelta el que esté elegido. Opcional: solo la ciudad estilizada lo tiene.
+   * aterrizar. Si el punto no es edificio vuela a un encuadre fijo y resuelve `{}` al llegar, sin
+   * atenuar (#293); si el usuario mueve la cámara antes de aterrizar, null sin atenuar; si otro modo
+   * la toma, `{ cancelled: true }`. null suelta el que esté elegido. Opcional: solo la ciudad
+   * estilizada lo tiene.
    */
   focusPlace?(poi: ScenePoi | null): Promise<SceneFocus | null>;
-  /** Lo que tapa la tarjeta del edificio elegido (px): el motor lo centra en el resto de la vista (#334). */
+  /** Lo que tapa la tarjeta del lugar elegido (px): el motor lo centra en el resto de la vista (#334, #293). */
   setFocusInset?(inset: { bottom: number; right: number }): void;
+  /**
+   * Cámara que encuadra esos puntos (#296), sin moverla: `inset` es lo que tapan la fila de filtros,
+   * la tarjeta y los controles (px); `inView`, cuántos quedan a la vista (si no caben todos, se dejan
+   * fuera los más alejados). null sin cámara o sin puntos. Opcional: solo la ciudad estilizada lo tiene.
+   */
+  fitView?(
+    points: Array<{ lat: number; lng: number }>,
+    inset: { top: number; right: number; bottom: number; left: number },
+  ): { camera: SceneCamera; inView: number } | null;
   /** El edificio elegido cambió después de aterrizar (#334); p. ej. su maqueta no cargó y ya no lleva crédito. */
   onFocusChange?(handler: (focus: SceneFocus) => void): void;
   destroy(): void;
 }
 
-/** Edificio elegido (#334). */
+/** Lugar elegido: un edificio (#334) o un punto (#293). */
 export interface SceneFocus {
   /** Crédito de su maqueta, de `public/data/monumentos.json`; sin maqueta no viene. */
   model?: { author: string; license: string };
@@ -219,6 +243,18 @@ export interface CabinState {
   view?: CabinView;
   /** Avance de la cabina propia de 0 (Cerro del Grillo) a 1 (La Bufa); null sin datos. */
   progress?: number | null;
+  /** Segundos para que salga del Grillo la cabina pedida (#362); null si no hay una pedida en camino. */
+  callIn?: number | null;
 }
 
 export type FreightState = 'unavailable' | 'disabled' | 'waiting' | 'warning' | 'running' | 'following' | 'parked';
+
+/** Pasada pedida del tren de carga (#361). */
+export interface FreightSummon {
+  /** Segundos para que la locomotora pase frente a la cámara; null sin pasada pedida en camino. */
+  arrivesIn: number | null;
+  /** Segundos de descanso que faltan para pedir otra; 0 = ya se puede. */
+  restFor: number;
+  /** Hay una pasada pedida en curso, desde que se pide hasta que el tren termina de pasar. */
+  active: boolean;
+}

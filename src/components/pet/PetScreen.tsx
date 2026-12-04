@@ -20,11 +20,13 @@ import {
 } from '../../pet/petEngine';
 import { RESOURCES, rankOf, resourceDef, type ResourceId } from '../../pet/resources';
 import { AnimalSprite, swatchOf } from './AnimalSprite';
+import { activeSeason } from '../../data/seasons';
 import { PetAdopt } from './PetAdopt';
 import { AccessoryIcon } from './AccessoryIcon';
 import { PLACE_PRIZES } from '../../data/placePrizes';
 import { readPrizes, subscribePrizes, wearPrize, type PrizeLog } from '../../pet/prizes';
 import { usePrivacyGate } from '../app/PrivacySheet';
+import { AGENT_WALK_ID } from '../../data/agentPlan';
 
 /** Premios ganados al pasar por lugares (#313), al día aunque se ganen en otra pestaña. */
 function usePrizes(): PrizeLog {
@@ -89,7 +91,8 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
     const p = ZACATECAS_PLACES.find((x) => x.id === id);
     return p ? (language === 'es' ? p.nameEs : p.name) : id;
   };
-  const tourTitle = (id: string) => tours.find((x) => x.id === id)?.title[language] ?? id;
+  // El paseo de «Arma tu paseo» (#167) no es un recorrido: se llama «Tu paseo».
+  const tourTitle = (id: string) => (id === AGENT_WALK_ID ? t.planResultTitle : tours.find((x) => x.id === id)?.title[language] ?? id);
   const resName = (id: ResourceId) => t[`petRes_${id}`];
   const listJoin = (items: string[]) =>
     items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')}${t.petSourceAnd}${items[items.length - 1]}`;
@@ -129,6 +132,8 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
   const walkTour = useMemo(() => (pet?.walk ? tours.find((x) => x.id === pet.walk?.tourId) : undefined), [pet?.walk, tours]);
 
   const prizes = usePrizes();
+  // La mascota se viste según la temporada (#159); `?temporada=` la fuerza para probar.
+  const season = useMemo(() => activeSeason(new Date())?.id ?? null, []);
 
   if (!pet) return <PetAdopt language={language} available={available} onAdopt={adopt} />;
 
@@ -196,6 +201,7 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
               upgrades={rank.unlocked}
               size={150}
               title={pet.name}
+              season={season}
             />
           </button>
           <div className="flex items-center justify-between gap-2">
@@ -386,7 +392,7 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-violet-700">
                 <Footprints className="w-3.5 h-3.5" />
-                {t.petWalkActive.replace('{tour}', walkTour?.title[language] ?? pet.walk.tourId)}
+                {t.petWalkActive.replace('{tour}', walkTour?.title[language] ?? tourTitle(pet.walk.tourId))}
               </span>
               <span className="font-mono text-[11px] text-violet-700 whitespace-nowrap">
                 {t.petWalkProgress

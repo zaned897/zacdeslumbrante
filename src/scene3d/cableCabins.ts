@@ -79,6 +79,29 @@ export function cabinPhase(seconds: number, index: number, config: CabinConfig):
   return local < config.tripSeconds ? { leg: halfIndex * 2, t: local / config.tripSeconds }
     : { leg: halfIndex * 2 + 1, t: (local - config.tripSeconds) / CABIN_TURN_SECONDS };
 }
+/** Una cabina pedida (#362) sale del Grillo a los tantos segundos. */
+export const CABIN_CALL_SECONDS = 3;
+/** Segundos para que la cabina `index` salga del Grillo (inicio del tramo 0); 0 = sale ahora. */
+export function secondsToGrilloDeparture(seconds: number, index: number, config: CabinConfig): number {
+  const period = 2 * (config.tripSeconds + CABIN_TURN_SECONDS);
+  const phase = ((seconds + index * period / config.count) % period + period) % period;
+  return (period - phase) % period;
+}
+/**
+ * Pedir una cabina (#362): la que sale antes del Grillo, sea la que espera en el andén o la que va
+ * llegando, se salta su espera y sale en `lead` segundos. Las que ya salen en menos de eso siguen su
+ * curso. Devuelve cuál es y cuántos segundos se adelanta su horario; las demás no cambian.
+ */
+export function cabinCall(elapsed: number, shifts: readonly number[], config: CabinConfig, lead = CABIN_CALL_SECONDS): { index: number; advance: number } {
+  const period = 2 * (config.tripSeconds + CABIN_TURN_SECONDS);
+  let best = { index: 0, wait: Infinity };
+  for (let i = 0; i < config.count; i++) {
+    const departs = secondsToGrilloDeparture(elapsed + (shifts[i] ?? 0), i, config);
+    const wait = departs >= lead ? departs : departs + period;
+    if (wait < best.wait) best = { index: i, wait };
+  }
+  return { index: best.index, advance: best.wait - lead };
+}
 
 export class CableCabins {
   private readonly group: THREE.Group;
@@ -94,6 +117,12 @@ export class CableCabins {
   private readonly normal: THREE.Vector3;
   private readonly motion = matchMedia('(prefers-reduced-motion: reduce)');
   private elapsed = 0;
+  /** Segundos que se adelanta el horario de cada cabina pedida (#362); las demás, 0. */
+  private readonly shifts: number[];
+  /** La cabina que siguen la cámara a bordo y el estado: la del piso de cristal o la última pedida (#362). */
+  private rideIndex: number;
+  /** Cuenta para que salga la cabina pedida (#362). */
+  private callLeft = 0;
   private checkedSecond = -1;
   private open = false;
   private disposed = false;
@@ -121,6 +150,8 @@ export class CableCabins {
     const skip = development ? Number(new URLSearchParams(search).get('cabina')) : NaN;
     if (Number.isFinite(skip) && skip > 0) this.elapsed = skip;
     this.group = new T.Group(); this.group.name = 'cable-cabins'; this.group.userData = { _mock: true };
+    this.shifts = Array.from({ length: layer.cabinConfig.count }, () => 0);
+    this.rideIndex = layer.cabinConfig.glassIndex;
     this.materials = ['#9A3412', '#F5EFE6', '#57534E', '#86B8C4'].map(color => new T.MeshLambertMaterial({ color }));
     const [clay, cream, steel, glass] = this.materials;
     glass.transparent = true; glass.opacity = 0.3; glass.depthWrite = false;
@@ -182,7 +213,20 @@ export class CableCabins {
     scene.add(this.group); this.tick(0);
   }
 
-  getState(): CabinState { return { ...this.state }; }
+  getState(): CabinState { return { ...this.state, callIn: this.callLeft > 0 ? this.callLeft : null }; }
+  /**
+   * Pedir que pase una cabina (#362): la próxima en salir del Grillo se salta su espera y sale en
+   * CABIN_CALL_SECONDS; a bordo se sigue a esa. false fuera de horario, con movimiento reducido, a bordo
+   * o si ya viene una pedida.
+   */
+  call(): boolean {
+    if (this.disposed || this.state.status !== 'running' || this.motion.matches || this.saved || this.callLeft > 0) return false;
+    const { index, advance } = cabinCall(this.elapsed, this.shifts, this.layer.cabinConfig);
+    this.shifts[index] += advance;
+    this.rideIndex = index;
+    this.callLeft = CABIN_CALL_SECONDS;
+    return true;
+  }
   /** Perfil o desde arriba (#311); cambia sin cortar el recorrido. */
   setView(view: CabinView): void { this.state.view = view; }
   setTimeOfDay(time: SceneTimeOfDay): void {
@@ -240,9 +284,13 @@ export class CableCabins {
     // Fuera de horario manda: con movimiento reducido las cabinas también quedan en el andén.
     this.state.status = !open ? 'closed' : reduced ? 'reduced' : 'running';
     if (!open || reduced) this.ride(false);
-    if (open && !reduced && !document.hidden) this.elapsed += Math.max(0, Math.min(dt, 0.1));
+    if (open && !reduced && !document.hidden) {
+      const step = Math.max(0, Math.min(dt, 0.1));
+      this.elapsed += step;
+      if (this.callLeft > 0) this.callLeft = Math.max(0, this.callLeft - step);
+    } else this.callLeft = 0;
     this.cabins.forEach((cabin, i) => {
-      const phase = cabinPhase(reduced ? 0 : this.elapsed, i, config);
+      const phase = cabinPhase(reduced ? 0 : this.elapsed + this.shifts[i], i, config);
       let position: THREE.Vector3;
       if (!open) {
         position = this.layer.stations[0].position.clone().addScaledVector(this.normal, (i % 4 - 1.5) * 4)
@@ -265,12 +313,13 @@ export class CableCabins {
       this.bodies[i].rotation.x = open && !reduced && phase.leg % 2 === 0
         ? 0.025 * Math.sin(phase.t * Math.PI * 12) * Math.exp(-Math.min(phase.t, 1 - phase.t) * 18) : 0;
     });
-    const glass = this.cabins[config.glassIndex];
+    const ride = this.rideIndex;
+    const glass = this.cabins[ride];
     glass.updateWorldMatrix(true, true);
     // PROTO #271: en el andén y en la vuelta la vista (y la altura que se anuncia) espera justo
     // afuera de la estación, en vez de quedar pegada a su piso o a sus muros.
-    const view = this.viewPoint(cabinPhase(reduced ? 0 : this.elapsed, config.glassIndex, config));
-    const floor = this.bodies[config.glassIndex].localToWorld(new this.T.Vector3(0, CABIN_FLOOR_Y, 0))
+    const view = this.viewPoint(cabinPhase(reduced ? 0 : this.elapsed + this.shifts[ride], ride, config));
+    const floor = this.bodies[ride].localToWorld(new this.T.Vector3(0, CABIN_FLOOR_Y, 0))
       .sub(glass.position).add(view);
     const height = floor.y - this.height(floor.x, floor.z);
     this.state.heightM = Number.isFinite(height) && height >= 0 ? height : null;
@@ -281,7 +330,7 @@ export class CableCabins {
       ? Math.max(0, Math.min(1, ((view.x - g.x) * (b.x - g.x) + (view.z - g.z) * (b.z - g.z)) / (span * span))) : null;
     if (this.saved) {
       // Sentido de marcha: en el regreso (tramos 2 y 3) la cabina va hacia el Grillo.
-      const ahead = this.direction.clone().multiplyScalar(cabinPhase(this.elapsed, config.glassIndex, config).leg >= 2 ? -1 : 1);
+      const ahead = this.direction.clone().multiplyScalar(cabinPhase(this.elapsed + this.shifts[ride], ride, config).leg >= 2 ? -1 : 1);
       if (this.state.view === 'above') {
         // Atrás y un poco al norte, 60 m arriba: la cabina abajo al frente y la ciudad detrás de ella.
         this.eye.copy(floor).addScaledVector(ahead, -CABIN_ABOVE_BACK_M).addScaledVector(this.south, -CABIN_ABOVE_BACK_M / 2);
