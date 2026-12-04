@@ -42,7 +42,7 @@ Todo lo que responde la API Python del paseo lleva `"_mock": true`: `agent/plan`
 - La mascota saluda con la sugerencia del agente: `GET /api/py/agent/suggestion` existe, pero ninguna pantalla la muestra.
 - «Empezar» con aviso de oportunidad cercana (#157), «Hoy en Zacatecas» (#163) y el chat que arma el paseo (#278).
 - «Compartir» sigue detrás de `?compartir=1` hasta que la propuesta M le dé lugar en la barra.
-- Los puestos del agente no viajan en la liga compartida (falta abrir el issue; el texto propuesto está en el PR de #279).
+- Los puestos del agente no viajan en la liga compartida (#380).
 - El plan usa la hora real del equipo: `?hora=` solo cambia la luz de la ciudad.
 
 ## Cómo probarla
