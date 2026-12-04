@@ -46,13 +46,13 @@ async function agentPlan() {
   planCache ??= await json('/api/py/agent/plan', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ start: PLAZA, minutes: 60, hungry: true, at: new Date(AT).toISOString() }),
+    body: JSON.stringify({ start: PLAZA, minutes: 120, hungry: true, interests: ['museos'], at: new Date(AT).toISOString() }),
   });
   return planCache;
 }
 
 describe('API Python detrás de la web', { skip }, () => {
-  test('agent/plan: 1 h con hambre arma paradas, todas marcadas como prueba', async () => {
+  test('agent/plan: 2 h, hambre y museos arma paradas, todas marcadas como prueba', async () => {
     const plan = await agentPlan();
     assert.equal(plan._mock, true);
     assert.ok(plan.stops.length > 0, 'el agente no armó paradas con los datos de prueba');
@@ -60,7 +60,9 @@ describe('API Python detrás de la web', { skip }, () => {
       assert.ok(s.name.es && s.name.en, `${s.placeId} sin nombre en es/en`);
       assert.ok(s.reason.es && s.reason.en, `${s.placeId} sin motivo en es/en`);
     }
-    assert.ok(plan.totalMin > 0 && plan.totalMin <= 60 + 15, `dura ${plan.totalMin} min`);
+    assert.ok(plan.totalMin > 0 && plan.totalMin <= 120 + 15, `dura ${plan.totalMin} min`);
+    // Con museos entra al menos un lugar del catálogo: es lo que viaja en la liga.
+    assert.ok(plan.stops.some((s) => s.kind === 'place'), 'el plan no trae lugares del catálogo');
   });
 
   test('agent/suggestion: responde y lo marca como prueba', async () => {
@@ -89,12 +91,12 @@ describe('liga del plan en el navegador', { skip, timeout: 900_000 }, () => {
     return playwright.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   }
 
-  /** La liga «Compartir» del plan del agente: solo viajan los lugares del catálogo (los puestos no). */
+  /** La liga «Compartir» del plan del agente: solo viajan los lugares del catálogo (los puestos no, #279). */
   async function sharedLink() {
     const plan = await agentPlan();
     const placeIds = plan.stops.filter((s) => s.kind === 'place').map((s) => s.placeId);
     assert.ok(placeIds.length > 0, 'el plan no trae lugares del catálogo para compartir');
-    return { url: planUrl(BASE, { placeIds, params: { minutes: 60, hungry: true } }), placeIds };
+    return { url: planUrl(BASE, { placeIds, params: { minutes: 120, hungry: true, interests: ['museos'] } }), placeIds };
   }
 
   async function openLink(browser, url, { lang, width, height, cutPython = false }) {

@@ -10,7 +10,7 @@ Tag y release: los publica el dueño.
 - **«Arma tu paseo»** (#167): en 3 toques, el agente (`POST /api/py/agent/plan`) arma un paseo por tiempo, intereses, presupuesto, movilidad y hambre. Cada parada dice a qué hora llegas, cuánto caminas, cuánto esperas y por qué está ahí. «Otra opción» cambia una parada sin mover las demás.
 - **Eventos en el plan** (#164): un evento vigente con lugar puede ser parada; si no tiene lugar, sale como nota.
 - **Ruta numerada en la ciudad 3D** (#168): solo las paradas del plan, con su número en el mapa y en la lista de arriba.
-- **Guardar y compartir** (#169): el último plan queda en el dispositivo (y en la cuenta, si hay sesión) y se ofrece al volver. «Compartir» da una liga `?plan=` que abre el mismo plan en otro navegador, sin cuenta.
+- **Guardar y compartir** (#169): el último plan queda en el dispositivo (y en la cuenta, si hay sesión) y se ofrece al volver. «Compartir» da una liga `?plan=` que abre los lugares del plan en otro navegador, sin cuenta. Los puestos todavía no viajan en la liga: la app lo avisa y, si el plan solo tiene puestos, no da una liga rota.
 - **Sin la API Python**, «Arma tu paseo» lo dice y ofrece «Reintentar»; no inventa un plan. La liga compartida sigue abriendo, porque se lee en el navegador.
 
 ## Qué es de prueba (`_mock`)
@@ -42,6 +42,7 @@ Todo lo que responde la API Python del paseo lleva `"_mock": true`: `agent/plan`
 - La mascota saluda con la sugerencia del agente: `GET /api/py/agent/suggestion` existe, pero ninguna pantalla la muestra.
 - «Empezar» con aviso de oportunidad cercana (#157), «Hoy en Zacatecas» (#163) y el chat que arma el paseo (#278).
 - «Compartir» sigue detrás de `?compartir=1` hasta que la propuesta M le dé lugar en la barra.
+- Los puestos del agente no viajan en la liga compartida (falta abrir el issue; el texto propuesto está en el PR de #279).
 - El plan usa la hora real del equipo: `?hora=` solo cambia la luz de la ciudad.
 
 ## Cómo probarla

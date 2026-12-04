@@ -21,10 +21,10 @@ node --test scripts/test-279-paseo.mjs   # prueba de humo (opcional, ver abajo)
 | # | Tiempo | Qué hacer | Qué se ve |
 |---|---|---|---|
 | 1 | 0:00–0:15 | Abrir la liga de arriba. | La ciudad 3D con la **tarjeta de la mascota** abajo: su nombre, su ánimo y los botones «Sacar a pasear» (*Take for a walk*), «Arma tu paseo» (*Plan your walk*) y «Recorrido». |
-| 2 | 0:15–0:40 | En la tarjeta, «Arma tu paseo» → «Tengo hambre» (*I’m hungry*) → «Armar mi paseo» (*Plan my walk*). Viene elegido **1 h** y **a pie**. | 3 toques. La hoja dice «Partimos de la Plaza de Armas» y lista las paradas numeradas: hora de llegada, minutos a pie, espera y el motivo de cada una. |
+| 2 | 0:15–0:40 | En la tarjeta, «Arma tu paseo» → **2 h** → «Tengo hambre» (*I’m hungry*) → «Museos» → «Armar mi paseo» (*Plan my walk*). | La hoja dice «Partimos de la Plaza de Armas» y lista las paradas numeradas: hora de llegada, minutos a pie, espera y el motivo de cada una. Con los datos de prueba sale una comida (un puesto) y un museo. |
 | 3 | 0:40–1:00 | En una parada con espera larga (la que diga «espera … min»), «Otra opción» (*Another option*). | Mientras busca dice «Buscando otra…»; esa parada cambia y las demás se quedan igual y en su orden. |
 | 4 | 1:00–1:25 | «Ver en la ciudad» (*See in the city*). | La hoja se cierra y la ciudad muestra **solo el plan**: arriba «Tu plan · N paradas» con las paradas numeradas, y cada parada con su pin numerado en el mapa. |
-| 5 | 1:25–1:50 | «Compartir» (*Share*), junto a «Tu plan» arriba de las paradas. Pegar la liga en **otro navegador** (o ventana privada). | En el teléfono abre el menú de compartir; en escritorio copia la liga y avisa «Liga copiada» (*Link copied*). La liga abre la ciudad con **el mismo plan** y las mismas paradas en el mismo orden. Los puestos no viajan en la liga: solo los lugares del catálogo. |
+| 5 | 1:25–1:50 | «Compartir» (*Share*), junto a «Tu plan» arriba de las paradas. Pegar la liga en **otro navegador** (o ventana privada). | En el teléfono abre el menú de compartir; en escritorio copia la liga y avisa «Liga copiada» (*Link copied*). La liga abre la ciudad con **los lugares del plan** en el mismo orden. Los puestos todavía no viajan en la liga, y la app lo avisa: «Liga copiada, sin los puestos…». Si el plan solo tiene puestos, dice que todavía no se puede compartir en vez de dar una liga rota. |
 | 6 | 1:50–2:00 | «Salir del plan» (*Exit plan*). | Vuelve la ciudad completa con la tarjeta de la mascota. |
 
 **Sin la API Python** (detener solo la parte `[py]` o correr `bun run dev`): «Armar mi paseo» dice «No pude armar el paseo ahora» con «Reintentar» y no muestra ningún plan inventado; la liga del paso 5 sigue abriendo el plan, porque se lee en el navegador.
@@ -32,6 +32,8 @@ node --test scripts/test-279-paseo.mjs   # prueba de humo (opcional, ver abajo)
 ## Pendientes del guion (van a enero)
 
 Del guion original de #279 quedan fuera, porque sus piezas no están en `main`:
+
+- **«1 h y hambre» en 3 toques**: con los datos de prueba arma solo puestos, y esos todavía no viajan en la liga. Por eso el guion pide 2 h y museos.
 
 - **La mascota saluda con una sugerencia del agente.** `GET /api/py/agent/suggestion` existe, pero ninguna pantalla la muestra todavía.
 - **«Empezar» con la mascota y el aviso de oportunidad** (#157).
