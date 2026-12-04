@@ -31,6 +31,10 @@ export function isParkTrainOpen(now: Date = new Date()): boolean {
 
 export interface TrenecitoLayer {
   tick(nowMs: number, now?: Date): void;
+  /** Arranca una vuelta desde el inicio del circuito, al momento (#361). */
+  restart(): void;
+  /** Centro y radio del circuito en metros locales, para encuadrar el parque (#361). */
+  readonly area: { x: number; z: number; radius: number };
   dispose(): void;
 }
 
@@ -415,8 +419,19 @@ function build(options: TrenecitoOptions, rawPoints: ReadonlyArray<Point>): Tren
       placeTrain(distance);
     };
 
+    const restart = () => {
+      distance = 0;
+      lastNowMs = null;
+      placeTrain(distance);
+    };
+    const ringX = loop.ring.map((p) => p.x);
+    const ringZ = loop.ring.map((p) => p.z);
+    const cx = (Math.min(...ringX) + Math.max(...ringX)) / 2;
+    const cz = (Math.min(...ringZ) + Math.max(...ringZ)) / 2;
+    const area = { x: cx, z: cz, radius: Math.max(...loop.ring.map((p) => Math.hypot(p.x - cx, p.z - cz))) };
+
     scene.add(group);
-    return { tick, dispose };
+    return { tick, restart, area, dispose };
   } catch (error) {
     dispose();
     throw error;

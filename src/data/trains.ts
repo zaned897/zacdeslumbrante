@@ -171,6 +171,23 @@ export function zacatecasWeekday(fecha: Date = new Date()): number {
 }
 
 /**
+ * Cuándo vuelve a abrir el Trenecito de La Encantada (#361): día de la semana (0 = domingo) y hora de
+ * apertura en Zacatecas. Si hoy abre más tarde, es hoy; si ya abrió o cerró, el siguiente día de su
+ * horario. Null si no tiene horario.
+ */
+export function trenecitoNextOpening(fecha: Date = new Date()): { weekday: number; hour: number } | null {
+  const schedule = TRENECITO_ENCANTADA_TRAIN.schedule;
+  if (!schedule) return null;
+  const today = zacatecasWeekday(fecha);
+  const beforeOpening = zacatecasMinutes(fecha) < schedule.openHour * 60;
+  for (let ahead = 0; ahead <= 7; ahead++) {
+    const day = (today + ahead) % 7;
+    if (schedule.days.includes(day) && (ahead > 0 || beforeOpening)) return { weekday: day, hour: schedule.openHour };
+  }
+  return null;
+}
+
+/**
  * Función pura que indica si el Trenecito de La Encantada está en horario de operación
  * según la hora local de Zacatecas (miércoles a domingo, 11:00 a 18:00).
  */

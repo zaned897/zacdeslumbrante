@@ -68,6 +68,8 @@ import { resolveMapsApiKey } from '../data/mapsApiKey';
 import { forcedTimeOfDay, forcedZacatecasDate, zacatecasTimeOfDay } from '../scene3d/timeOfDay';
 import { forcedWeather } from '../scene3d/weather';
 import { FreightNotice } from './map3d/FreightNotice';
+import { FreightSummonView } from './map3d/FreightSummon';
+import { TrainsCard } from './map3d/TrainsCard';
 import { ProposePhotoSheet } from './map3d/ProposePhotoSheet';
 import { PhotoViewer } from './map3d/PhotoViewer';
 import { PrizeMoment, PrizeToast } from './map3d/PrizeCelebration';
@@ -917,12 +919,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           id: 'train',
           label: t.menuTrain,
           icon: TrainFront,
-          card: () =>
-            engineRef.current?.getFreightState?.() && engineRef.current.getFreightState() !== 'unavailable' ? (
-              <FreightNotice inline notices={false} engine={engineRef.current} language={language} hidden={false} />
-            ) : (
-              <p className="text-xs text-stone-600">{t.menuTrainNone}</p>
-            ),
+          // Trenes en la ciudad (#361): pedir el tren de carga o el trenecito, y los ajustes del tren.
+          card: (close) => <TrainsCard engine={engineRef.current} language={language} onDone={close} />,
         },
         { id: 'mine', label: placeName('mina-el-eden', language), icon: Pickaxe, action: () => openPlace('mina-el-eden') },
       ],
@@ -1055,6 +1053,11 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           <CableCabinView boardButton={false} engine={engineRef.current} language={language} frameContainer={containerRef.current} onRidingChange={setCabinRiding}
             hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen)} />
         </div>
+      )}
+      {/* Tren pedido desde la rueda (#361): cuenta arriba y hoja abajo, fuera de la columna de avisos. */}
+      {engineId === 'three' && status === 'ready' && (
+        <FreightSummonView engine={engineRef.current} language={language}
+          hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen || cabinRiding)} />
       )}
       {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three'} />}
 
