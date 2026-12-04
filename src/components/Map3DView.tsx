@@ -76,6 +76,7 @@ import { PrizeMoment, PrizeToast } from './map3d/PrizeCelebration';
 import { placedPrizes, type PlacedPrize } from '../data/placePrizes';
 import { awardPrize, wearPrize } from '../pet/prizes';
 import { CableCabinView } from './map3d/CableCabinView';
+import { CableCallView } from './map3d/CableCall';
 import { ReleaseDrop } from './map3d/ReleaseDrop';
 import { GestureHelp } from './map3d/GestureHelp';
 import { useGlassFallback } from '../scene3d/useGlassFallback';
@@ -1627,6 +1628,11 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           items={menuItems}
           labels={{ open: t.menuOpen, close: t.menuClose, menu: t.menuLabel, back: t.menuTrail }}
         />
+      )}
+      {/* Cabina pedida desde la tarjeta del teleférico (#362): cuenta arriba y hoja «Solo mirar» / «Subir». */}
+      {engineId === 'three' && status === 'ready' && (
+        <CableCallView engine={engineRef.current} language={language}
+          hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen)} />
       )}
 
       {/* Controles */}

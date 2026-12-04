@@ -45,6 +45,9 @@ import { CLUSTER_PX, clusterMarkers, labelBudget, markerClass, markerVisible, na
 
 /** Id del lugar del teleférico en `placesLayer` (`place:<id de places.ts>`). */
 const CABLE_CAR_POI_ID = 'place:teleferico-zacatecas';
+/** Cabina pedida (#362): vuelo al perfil de la línea e inclinación de la vista de perfil. */
+const CALL_FLIGHT_MS = 1500;
+const CALL_TILT = 70;
 
 /**
  * Edificio elegido (#334). PROTO: valores a ojo. De día la ciudad se mezcla con piedra clara y se
@@ -883,6 +886,69 @@ export class ThreeOsmEngine implements SceneEngine {
     this.cableCabins?.ride(on);
   }
   setCableCabinView(view: CabinView): void { this.cableCabins?.setView(view); }
+  /** Pedir una cabina (#362): sale del Grillo en 3 s y la cámara encuadra de perfil la línea con las dos estaciones. */
+  callCableCabin(): boolean {
+    const cabins = this.cableCabins, layer = this.cableCar;
+    if (!cabins || !layer || !cabins.call()) return false;
+    // Toma la cámara, como subir: suelta el lugar elegido (#334).
+    this.cancelFocus();
+    const now = this.readCamera();
+    if (now) this.current = now;
+    const view = this.cableProfile(layer);
+    if (view) void this.flyTo(view, CALL_FLIGHT_MS);
+    return true;
+  }
+
+  /**
+   * Perfil de la línea del teleférico (#362): de lado y desde la ciudad, lo más cerca posible con las dos
+   * estaciones a la vista, entre el chip de arriba y la hoja de abajo. En pantallas angostas prueba
+   * también un poco al sesgo, que deja la cámara más cerca. Se mide con una cámara de prueba: la de la
+   * escena no se mueve.
+   */
+  private cableProfile(layer: CableCarLayer): SceneCamera | null {
+    const { camera } = this;
+    if (!camera) return null;
+    const probe = camera.clone();
+    probe.clearViewOffset();
+    const [g, b] = [layer.stations[0].position, layer.stations[1].position];
+    const bearing = (Math.atan2(b.x - g.x, -(b.z - g.z)) * 180) / Math.PI;
+    const mid = { x: (g.x + b.x) / 2, z: (g.z + b.z) / 2 };
+    const tilt = (CALL_TILT * Math.PI) / 180;
+    const fits = (x: number, z: number, heading: number, range: number) => {
+      const h = (heading * Math.PI) / 180, y = this.heightAt(x, z), horizontal = range * Math.sin(tilt);
+      probe.position.set(x - Math.sin(h) * horizontal, y + range * Math.cos(tilt), z + Math.cos(h) * horizontal);
+      probe.lookAt(x, y, z);
+      probe.updateMatrixWorld();
+      return [g, b].every((p) => {
+        const v = p.clone().project(probe);
+        return v.z < 1 && Math.abs(v.x) <= 0.88 && v.y >= -0.45 && v.y <= 0.6;
+      });
+    };
+    let best: { x: number; z: number; heading: number; range: number } | null = null;
+    // En celular (vertical) una línea de lado queda lejísimos: ahí se prueba más al sesgo.
+    const turns = camera.aspect < 1 ? [0, 30, -30, 50, -50, 65, -65] : [0, 30, -30];
+    for (const turn of turns) {
+      const heading = (bearing - 90 + turn + 360) % 360;
+      const h = (heading * Math.PI) / 180;
+      // Correr el centro hacia atrás de la línea la baja en pantalla: el cable va en alto.
+      for (let push = 0; push <= 300; push += 50) {
+        const x = mid.x + Math.sin(h) * push, z = mid.z - Math.cos(h) * push;
+        if (!fits(x, z, heading, MAP_RANGE_M.max)) continue;
+        let lo = 250;
+        let hi: number = MAP_RANGE_M.max;
+        for (let i = 0; i < 14; i++) {
+          const range = (lo + hi) / 2;
+          if (fits(x, z, heading, range)) hi = range;
+          else lo = range;
+        }
+        // De lado manda; al sesgo solo si deja la cámara bastante más cerca.
+        if (!best || hi < best.range * (turn === 0 ? 1 : 0.75)) best = { x, z, heading, range: hi };
+      }
+    }
+    if (!best) return null;
+    const { lat, lng } = toLatLng(best.x, best.z);
+    return { lat, lng, altitude: this.current?.altitude ?? 0, range: best.range, tilt: CALL_TILT, heading: best.heading };
+  }
 
   /** Costura para #246: disponible tras la carga opcional, null si no hay datos válidos. */
   getRailLayer(): RailLayer | null { return this.rail; }
