@@ -565,6 +565,23 @@ Un visitante reporta cuánta gente hay en un lugar o lo recomienda. Son dos señ
   - como son anónimos, cada recomendación cuenta como un visitante distinto;
   - `at` lo pone quien llama. Con visitantes reales lo pondría el servidor.
 
+### POST /api/py/feedback · GET /api/py/feedback  · mock · dueño: Claude Code (#98)
+Botón «¿Algo está mal?» debajo de cada respuesta del chat: manda la respuesta a revisión humana.
+```json
+{
+  "question": "¿A qué hora abre la Mina El Edén?",
+  "answer": "Abre de 10:00 a 18:00 todos los días.",
+  "sources": ["https://visitmexico.com/en/destino/2272/mina-el-eden"],
+  "reason": "wrong-data",
+  "comment": "El lunes estaba cerrada."
+}
+```
+→ 201 `{ "_mock": true, "id": "fb-3f2a9c1d7e4b" }`
+- `reason`: `wrong-data` (dato equivocado), `source-down` (fuente caída) u `other`. `comment` es opcional (hasta 1000 caracteres); `sources`, hasta 20.
+- **Sin datos personales:** no acepta otros campos (ni nombre, ni correo, ni id de cuenta; 422). Con `Authorization: Bearer <sesión>` se guarda solo `accountId`, un hash anónimo y estable de la cuenta; una sesión vencida no bloquea, se guarda como anónimo.
+- `GET /feedback` → `{ "_mock": true, "items": [{ "id", "question", "answer", "sources", "reason", "comment", "createdAt", "accountId" }] }`, del más nuevo al más viejo. `createdAt` en ISO 8601, hora de Zacatecas.
+- PROTO: se guardan en un archivo JSON local (`FEEDBACK_PATH`, por defecto `services/api/.data/feedback.json`, ignorado por git); en Render se pierden en cada despliegue. La lista es abierta: sin panel ni permisos de moderación todavía.
+
 ### GET /api/py/agent/suggestion?lat=&lng=&at=&visited=&dismissed=&planStops=&lang=  · mock · dueño: Claude Code (#277)
 Elige **una** sugerencia puntual para este momento y la dice en una línea, con **reglas simples y sin LLM**, para la tarjeta de la mascota (#112), el aviso de oportunidad cercana (#157) y el chat. Las frases siguen `docs/design/señales-del-agente.md` (#166).
 - `lat`, `lng`: obligatorios (mismos límites que `/nearby`; fuera de rango o `NaN` → 422).

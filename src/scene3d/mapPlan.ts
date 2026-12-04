@@ -13,6 +13,8 @@ export interface MapPlan {
   title: Localized;
   /** En orden de visita. Los ids que no existen se ignoran. */
   placeIds: string[];
+  /** Paradas que no están en el catálogo, p. ej. los puestos del plan del agente (#167). */
+  places?: PlanPlace[];
 }
 
 /** Lo que el plan necesita de un lugar (subconjunto de `Place`). */

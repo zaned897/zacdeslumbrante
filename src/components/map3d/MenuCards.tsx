@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { CableCar, RotateCcw, Trophy } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { CableCar, RotateCcw, Trophy, Zap } from 'lucide-react';
 import type { Language } from '../../types';
 import type { CabinState, SceneEngine } from '../../types/scene3d';
 import { TRANSLATIONS } from '../../data/i18n';
+import { DEFAULT_TELEFERICO_SCHEDULE, nextOpening } from '../../data/teleferico';
 
 interface LineData {
   lengthM: number;
@@ -12,7 +13,7 @@ interface LineData {
 let lineCache: LineData | null = null;
 
 /** Largo y duración de la línea desde `public/data/teleferico.json` (con fuente), una sola vez. */
-function useCableLine(): LineData | null {
+export function useCableLine(): LineData | null {
   const [line, setLine] = useState<LineData | null>(lineCache);
   useEffect(() => {
     if (lineCache) return;
@@ -34,7 +35,18 @@ function useCableLine(): LineData | null {
   return line;
 }
 
-/** Tarjeta del teleférico en el menú radial (#310): datos de la línea y «Subir». */
+const IDLE: CabinState = { status: 'unavailable', riding: false, heightM: null };
+
+/** Estado de la línea (propuesta R2): abierto o cerrado. */
+const TONES = { ok: 'bg-green-100/85 text-green-800', off: 'bg-stone-200/85 text-stone-600' } as const;
+const BUTTON =
+  'flex min-h-10 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-stone-400 disabled:bg-[#F5EFE6]/70 disabled:text-stone-600';
+
+/**
+ * Tarjeta del teleférico en el menú radial (#310, #362 propuesta R2): datos de la línea, si abre hoy
+ * (horario de `src/data/teleferico.ts`, hora de Zacatecas), «Que pase una cabina» y «Subir y recorrer».
+ * Fuera de horario o con movimiento reducido los dos se apagan y dicen por qué.
+ */
 export const CableRideCard: React.FC<{ engine: SceneEngine | null; language: Language; onDone: () => void }> = ({
   engine,
   language,
@@ -42,37 +54,62 @@ export const CableRideCard: React.FC<{ engine: SceneEngine | null; language: Lan
 }) => {
   const t = TRANSLATIONS[language];
   const line = useCableLine();
-  const [state, setState] = useState<CabinState>(
-    () => engine?.getCableCabinState?.() ?? { status: 'unavailable', riding: false, heightM: null },
-  );
+  const chipId = useId();
+  const read = () => ({ state: engine?.getCableCabinState?.() ?? IDLE, now: new Date() });
+  const [info, setInfo] = useState(read);
   useEffect(() => {
-    const read = () => setState(engine?.getCableCabinState?.() ?? { status: 'unavailable', riding: false, heightM: null });
-    const timer = window.setInterval(read, 500);
+    setInfo(read());
+    const timer = window.setInterval(() => setInfo(read()), 500);
     return () => window.clearInterval(timer);
   }, [engine]);
-  const canRide = state.status === 'running' || state.status === 'reduced';
-  const status =
-    state.status === 'closed' ? t.cabinClosed : state.status === 'reduced' ? t.cabinReduced : state.status === 'running' ? t.cabinRunning : t.menuCableUnavailable;
+  const { state, now } = info;
+  const running = state.status === 'running';
+  const calling = state.callIn !== null && state.callIn !== undefined;
+  const when = nextOpening(now).label[language];
+  const chip =
+    state.status === 'closed'
+      ? { text: t.cableClosedChip.replace('{when}', when.charAt(0).toLowerCase() + when.slice(1)), tone: 'off' as const }
+      : state.status === 'unavailable'
+        ? { text: t.menuCableUnavailable, tone: 'off' as const }
+        : { text: t.cableOpenToday.replace('{open}', DEFAULT_TELEFERICO_SCHEDULE.open).replace('{close}', DEFAULT_TELEFERICO_SCHEDULE.close), tone: 'ok' as const };
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 text-stone-900">
       <p className="text-[10px] font-bold uppercase tracking-wider text-[#7C2D12]">{t.menuCableLine}</p>
       {line && (
         <h3 className="font-serif text-sm font-bold">
           {t.menuCableFacts.replace('{m}', String(line.lengthM)).replace('{min}', String(Math.round(line.tripSeconds / 60)))}
         </h3>
       )}
-      <p className="text-[11px] text-stone-600">{status}</p>
+      <span id={chipId} className={`inline-flex items-center gap-1 self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold ${TONES[chip.tone]}`}>
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+        {chip.text}
+      </span>
+      {state.status === 'reduced' && <p className="text-[11px] text-stone-600">{t.cabinReduced}</p>}
       <button
         type="button"
-        disabled={!canRide}
+        disabled={!running || calling}
+        aria-describedby={chipId}
         onClick={() => {
+          if (engine?.callCableCabin?.()) onDone();
+        }}
+        className={`mt-1 ${BUTTON} border border-[#9A3412]/35 bg-white/70 text-[#7C2D12] hover:bg-white`}
+      >
+        {running && !calling && <Zap className="h-4 w-4" aria-hidden="true" />}
+        {calling ? t.cableCallLeaving : t.cableCall}
+      </button>
+      <button
+        type="button"
+        disabled={!running}
+        aria-describedby={chipId}
+        onClick={() => {
+          // PROTO #362: hasta #363 «Subir y recorrer» sube como hoy, con las vistas Perfil / Desde arriba.
           engine?.rideCableCabin?.(true);
           onDone();
         }}
-        className="mt-1 flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#9A3412] px-3 py-2 text-xs font-bold text-white hover:bg-[#78350F] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+        className={`${BUTTON} bg-[#9A3412] text-white hover:bg-[#78350F]`}
       >
-        <CableCar className="h-4 w-4" aria-hidden="true" />
-        {t.menuCableRide}
+        {running && <CableCar className="h-4 w-4" aria-hidden="true" />}
+        {t.cableRideTour}
       </button>
     </div>
   );

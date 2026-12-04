@@ -52,6 +52,8 @@ export interface RadialMenuProps {
   /** Textos ya traducidos. */
   labels: { open: string; close: string; menu: string; back: string };
   className?: string;
+  /** Avisa al abrir y cerrar (también al desmontarse abierto), p. ej. para guardar la tarjeta de la mascota (#112). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -59,7 +61,7 @@ export interface RadialMenuProps {
  * las acciones sueltas, con un segundo anillo y una tarjeta chica al final del camino.
  * Teclado: flechas para recorrer, Enter para elegir, Esc para cerrar; roles ARIA de menú.
  */
-export const RadialMenu: React.FC<RadialMenuProps> = ({ items, labels, className = '' }) => {
+export const RadialMenu: React.FC<RadialMenuProps> = ({ items, labels, className = '', onOpenChange }) => {
   const [open, setOpen] = useState(false);
   /** Camino elegido: ids desde el primer anillo. */
   const [path, setPath] = useState<string[]>([]);
@@ -79,6 +81,12 @@ export const RadialMenu: React.FC<RadialMenuProps> = ({ items, labels, className
     setPath([]);
     fabRef.current?.focus();
   };
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
+  // Si una acción del menú lo quita de la pantalla (p. ej. empieza un recorrido), queda cerrado.
+  useEffect(() => () => onOpenChange?.(false), [onOpenChange]);
 
   // Al abrir o cambiar de anillo, el foco va a su primera opción.
   useEffect(() => {
