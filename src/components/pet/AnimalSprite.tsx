@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Design, PetMood, Species } from '../../pet/petEngine';
 import type { UpgradeId } from '../../pet/resources';
+import type { SeasonId } from '../../data/seasons';
 
 // Dibujos de la propuesta A aprobada (#67): https://claude.ai/artifact/6hZzQuFhqKU9qJmpXsirzp
 // Mismo lienzo 100×100 y misma cara para todos; cambia el pelaje según el diseño.
@@ -151,6 +152,98 @@ function Markings({ species, f }: { species: Species; f: Fur }) {
   }
 }
 
+/**
+ * Disfraz de temporada (#159), encima de la cabeza (círculo de centro 50,56 y radio 30), así que
+ * les queda a todas las especies. Formas planas y gruesas para que se lean a 44 px.
+ * Morismas y los eventos sin temporada propia no llevan disfraz.
+ */
+function SeasonCostume({ season }: { season: SeasonId }) {
+  switch (season) {
+    case 'muertos':
+      // Corona de cempasúchil con una calaverita al centro.
+      return (
+        <g>
+          {[
+            [29, 34],
+            [38, 28],
+            [62, 28],
+            [71, 34],
+          ].map(([x, y]) => (
+            <g key={`${x}-${y}`}>
+              <circle cx={x} cy={y} r="5.5" fill="#F59E0B" stroke="#C2410C" strokeWidth="1.2" />
+              <circle cx={x} cy={y} r="2.2" fill="#EA580C" />
+            </g>
+          ))}
+          <path d="M43 25 Q43 17 50 17 Q57 17 57 25 L55 29 H45 Z" fill="#FFFFFF" stroke="#44403C" strokeWidth="1.4" strokeLinejoin="round" />
+          <circle cx="47.3" cy="23.5" r="1.9" fill="#1C1917" />
+          <circle cx="52.7" cy="23.5" r="1.9" fill="#1C1917" />
+          <path d="M47 27.4 h6 M49 26.4 v2 M51 26.4 v2" stroke="#1C1917" strokeWidth="0.9" />
+          <circle cx="50" cy="19.6" r="1.2" fill="#E4007C" />
+        </g>
+      );
+    case 'feria':
+      // Moño de listón y un cohete de feria.
+      return (
+        <g>
+          <path d="M26 30 L34 25 L34 35 Z M42 30 L34 25 L34 35 Z" fill="#E4007C" stroke="#9D174D" strokeWidth="1.2" strokeLinejoin="round" />
+          <circle cx="34" cy="30" r="2.6" fill="#FDE047" stroke="#9D174D" strokeWidth="1" />
+          <g transform="rotate(28 84 30)">
+            <path d="M84 40 V44" stroke="#78350F" strokeWidth="1.6" />
+            <path d="M80.5 40 V24 L84 16 L87.5 24 V40 Z" fill="#DC2626" stroke="#7F1D1D" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M80.5 31 H87.5" stroke="#FDE047" strokeWidth="2.2" />
+            <path d="M81.5 44 L84 52 L86.5 44 Z" fill="#F59E0B" />
+          </g>
+        </g>
+      );
+    case 'panamericana':
+      // Bandera a cuadros de la carrera.
+      return (
+        <g>
+          <path d="M80 82 V16" stroke="#44403C" strokeWidth="2.2" strokeLinecap="round" />
+          <rect x="81" y="16" width="16" height="12" fill="#FFFFFF" stroke="#1C1917" strokeWidth="1.2" />
+          <g fill="#1C1917">
+            <rect x="81" y="16" width="4" height="4" />
+            <rect x="89" y="16" width="4" height="4" />
+            <rect x="85" y="20" width="4" height="4" />
+            <rect x="93" y="20" width="4" height="4" />
+            <rect x="81" y="24" width="4" height="4" />
+            <rect x="89" y="24" width="4" height="4" />
+          </g>
+        </g>
+      );
+    case 'navidad':
+      // Gorro rojo con borde y pompón blancos.
+      return (
+        <g>
+          <path d="M30 34 Q40 10 64 10 Q78 12 82 22 Q72 18 68 22 L70 34 Z" fill="#DC2626" stroke="#7F1D1D" strokeWidth="1.2" strokeLinejoin="round" />
+          <rect x="27" y="31" width="46" height="8" rx="4" fill="#FFFFFF" stroke="#D6D3D1" strokeWidth="1" />
+          <circle cx="82" cy="23" r="5" fill="#FFFFFF" stroke="#D6D3D1" strokeWidth="1" />
+        </g>
+      );
+    case 'primavera':
+      // Flor de jacaranda en la cabeza.
+      return (
+        <g transform="translate(68 31)">
+          {[0, 72, 144, 216, 288].map((a) => (
+            <ellipse key={a} cx="0" cy="-5" rx="3.6" ry="5.2" fill="#A78BFA" stroke="#6D28D9" strokeWidth="1" transform={`rotate(${a})`} />
+          ))}
+          <circle r="2.8" fill="#FDE047" />
+        </g>
+      );
+    case 'lluvias':
+      // Paraguas amarillo.
+      return (
+        <g>
+          <path d="M80 26 V46 q0 4 -4 4" fill="none" stroke="#44403C" strokeWidth="2" strokeLinecap="round" />
+          <path d="M62 27 Q62 10 80 10 Q98 10 98 27 Q94 24 89 27 Q84.5 24 80 27 Q75.5 24 71 27 Q66 24 62 27 Z" fill="#FACC15" stroke="#A16207" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d="M80 10 V7" stroke="#44403C" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
 interface AnimalSpriteProps {
   species: Species;
   design: Design;
@@ -161,6 +254,8 @@ interface AnimalSpriteProps {
   size?: number;
   title?: string;
   animate?: boolean;
+  /** Temporada activa (`activeSeason`); sin temporada se ve como siempre (#159). */
+  season?: SeasonId | null;
 }
 
 export const AnimalSprite: React.FC<AnimalSpriteProps> = ({
@@ -173,6 +268,7 @@ export const AnimalSprite: React.FC<AnimalSpriteProps> = ({
   size = 120,
   title,
   animate = true,
+  season = null,
 }) => {
   const f = furOf(species, design);
   const ink = species === 'raton' || species === 'liebre' ? '#BE185D' : '#3B1D12';
@@ -237,6 +333,8 @@ export const AnimalSprite: React.FC<AnimalSpriteProps> = ({
         <path d="M50 62 l-3.5 -3 h7z" fill={ink} />
         <path d={MOUTH[mood]} fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round" />
         {mood === 'triste' && <path d="M68 58 q2.5 5 0 7.5 q-2.5 -2.5 0 -7.5" fill="#38BDF8" />}
+
+        {season && <SeasonCostume season={season} />}
 
         {/* mejoras: collar de cantera, cascabel de cobre, dije de plata, corona */}
         {has('collar') && <path d="M28 80 Q50 92 72 80" fill="none" stroke="#E8907A" strokeWidth="6" strokeLinecap="round" />}

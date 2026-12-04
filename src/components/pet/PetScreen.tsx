@@ -20,6 +20,7 @@ import {
 } from '../../pet/petEngine';
 import { RESOURCES, rankOf, resourceDef, type ResourceId } from '../../pet/resources';
 import { AnimalSprite, swatchOf } from './AnimalSprite';
+import { activeSeason } from '../../data/seasons';
 import { PetAdopt } from './PetAdopt';
 import { AccessoryIcon } from './AccessoryIcon';
 import { PLACE_PRIZES } from '../../data/placePrizes';
@@ -129,6 +130,8 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
   const walkTour = useMemo(() => (pet?.walk ? tours.find((x) => x.id === pet.walk?.tourId) : undefined), [pet?.walk, tours]);
 
   const prizes = usePrizes();
+  // La mascota se viste según la temporada (#159); `?temporada=` la fuerza para probar.
+  const season = useMemo(() => activeSeason(new Date())?.id ?? null, []);
 
   if (!pet) return <PetAdopt language={language} available={available} onAdopt={adopt} />;
 
@@ -196,6 +199,7 @@ export const PetScreen: React.FC<PetScreenProps> = ({ language, onGoExplore }) =
               upgrades={rank.unlocked}
               size={150}
               title={pet.name}
+              season={season}
             />
           </button>
           <div className="flex items-center justify-between gap-2">

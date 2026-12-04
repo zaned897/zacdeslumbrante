@@ -1,10 +1,11 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ArrowUp, Sparkles, Square } from 'lucide-react';
 import { ChatMessage, Language, Place, KnowledgeBaseURL } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ZACATECAS_PLACES } from '../data/places';
 import { AnimalSprite } from './pet/AnimalSprite';
+import { activeSeason } from '../data/seasons';
 import { moodOf, toPetState } from '../pet/petEngine';
 import { progress } from '../progress/progressStore';
 
@@ -38,6 +39,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   const [showAllTopics, setShowAllTopics] = useState(false);
   // La mascota adoptada saluda en el chat; sin mascota, el logo (#113).
   const [pet, setPet] = useState(() => toPetState(progress.read<unknown>('pet')));
+  const season = useMemo(() => activeSeason(new Date())?.id ?? null, []);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -128,7 +130,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             <div className="flex items-end gap-2.5 animate-sube">
               <span className="w-10 h-10 rounded-full bg-caliza grid place-items-center shrink-0 overflow-hidden" aria-hidden="true">
                 {pet ? (
-                  <AnimalSprite species={pet.species} design={pet.design} mood={moodOf(pet)} size={40} animate={false} />
+                  <AnimalSprite species={pet.species} design={pet.design} mood={moodOf(pet)} size={40} animate={false} season={season} />
                 ) : (
                   <span className="w-8 h-8 rounded-[10px] bg-cantera text-sobre-cantera grid place-items-center font-extrabold text-base leading-none">
                     Z
