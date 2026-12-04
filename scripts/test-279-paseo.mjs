@@ -15,7 +15,7 @@ import { encodePlan, planUrl } from '../src/data/planLink.ts';
 
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const SHOTS = process.env.SHOTS_DIR || '/tmp/paseo-279';
-/** Sábado a mediodía en Zacatecas, como test-167: con la Feria de la Virgen de Guadalupe vigente en los datos de prueba. */
+/** Sábado a mediodía en Zacatecas, como test-167: el plan sale igual en cada corrida. */
 const AT = '2026-12-05T12:30:00-06:00';
 const DAY = '2026-12-05';
 const PLAZA = { lat: 22.77617, lng: -102.5721 };
