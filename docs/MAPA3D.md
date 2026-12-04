@@ -126,6 +126,7 @@ Notas:
 2. Avatar en la escena, movido con teclado o pad táctil (hecho: `minero.glb` generado por `scripts/gen-avatar-glb.mjs`, `useAvatarControls`; sin animación de caminar hasta decidir motor).
 3. Posición por GPS, con modo simulado para probar desde casa (hecho: `usePlayerPosition`, `?sim=1#3d` lo fuerza; tocar el mapa mueve al jugador a mano).
 4. Descubrir lugares al entrar en un radio de 40 m y guardarlos en una colección local (hecho: `useCollection`, `localStorage` `zacatecas_collection_v1`).
+   - Mascota en la ciudad (#112): la tarjeta de abajo (`PetCard`) muestra su ánimo. «Sacar a pasear» abre los recorridos; «Salir» empieza el paseo como en la pestaña Mascota y entra a Explorar. La tarjeta lee la mascota sin correr el reloj de `usePet`, así la pestaña Mascota sigue avisando qué encontró en cada parada.
 5. Retos e insignias servidos desde FastAPI.
    - Vida de calle (hecho, #40): `streetLifeLayer` pinta en rosa mexicano puestos, artesanos y la callejoneada desde `GET /api/py/street-life`. Sin `placeId`, así que en Explorar no se ponen en gris ni cuentan para la colección.
    - Puntos del centro (hecho, #295): `centroPointsLayer` pinta el catálogo de `src/data/centroPoints.ts`. Todo `ScenePoi` con `tier` se dibuja por nivel (`poiTiers.ts`, `poiMarkers.ts`): nivel 1 pin con icono y nombre siempre, nivel 2 punto con nombre al acercarse, nivel 3 punto chico solo de cerca; los que se enciman se agrupan en el de más nivel (+N).
