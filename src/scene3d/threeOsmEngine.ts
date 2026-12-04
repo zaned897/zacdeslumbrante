@@ -230,6 +230,8 @@ const MAP_MAX_DISTANCE_M = MAP_RANGE_M.max;
 const MAP_MAX_POLAR = Math.PI / 2.1;
 /** Lo que tarda la cámara en girar al norte, inclinarse o acercar con los botones (#292). */
 const VIEW_ADJUST_MILLIS = 600;
+/** Distancia mínima del encuadre de un filtro (#296), aunque sus lugares quepan más cerca. */
+const FIT_MIN_RANGE_M = 700;
 // PROTO: avatar exagerado (estilo juego) para verse a la distancia de cámara habitual.
 const AVATAR_SCALE = 8;
 
@@ -1205,6 +1207,129 @@ export class ThreeOsmEngine implements SceneEngine {
   /** La tarjeta tapa `bottom` px abajo o `right` px a la derecha: el edificio elegido se centra en el resto. */
   setFocusInset(inset: { bottom: number; right: number }): void {
     this.focusInset = { bottom: Math.max(0, inset.bottom), right: Math.max(0, inset.right) };
+  }
+
+  /**
+   * Encuadre de un filtro (#296): la distancia más corta en la que los puntos caben, centrados, en lo
+   * que dejan libre la fila de filtros, la tarjeta y los controles (`inset`, px). Lo mide con una
+   * cámara de prueba, sin mover la de la escena. En celular (vertical) la vista es angosta y a veces
+   * no caben todos: entonces se dejan fuera los más alejados de los demás, probando el rumbo de ahora
+   * y girando un poco, y gana el que deja más a la vista. `inView`: cuántos quedan a la vista.
+   */
+  fitView(
+    points: Array<{ lat: number; lng: number }>,
+    inset: { top: number; right: number; bottom: number; left: number },
+  ): { camera: SceneCamera; inView: number } | null {
+    const { T, camera, container } = this;
+    if (!T || !camera || !container || !points.length) return null;
+    const w = container.clientWidth || 1;
+    const h = container.clientHeight || 1;
+    const box = { left: -1 + (2 * inset.left) / w, right: 1 - (2 * inset.right) / w, top: 1 - (2 * inset.top) / h, bottom: -1 + (2 * inset.bottom) / h };
+    const spots = points.map((p) => {
+      const { x, z } = toLocal(p.lat, p.lng);
+      return new T.Vector3(x, this.heightAt(x, z) + 2, z);
+    });
+    const now = this.readCamera();
+    const heading0 = now?.heading ?? 0;
+    const tilt = Math.min(Math.max(now?.tilt ?? 50, 35), 60);
+    const probe = camera.clone();
+    probe.clearViewOffset();
+    const v = new T.Vector3();
+    /** Pone la cámara de prueba mirando a (x, z) y devuelve dónde caen los puntos (NDC), o null si alguno queda detrás. */
+    const project = (set: THREE.Vector3[], x: number, z: number, heading: number, range: number) => {
+      const hr = (heading * Math.PI) / 180;
+      const t = (tilt * Math.PI) / 180;
+      const y = this.heightAt(x, z);
+      const horizontal = range * Math.sin(t);
+      probe.position.set(x - Math.sin(hr) * horizontal, y + range * Math.cos(t), z + Math.cos(hr) * horizontal);
+      probe.lookAt(x, y, z);
+      probe.updateMatrixWorld();
+      const out = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+      for (const s of set) {
+        v.copy(s).project(probe);
+        if (v.z >= 1) return null;
+        out.x0 = Math.min(out.x0, v.x);
+        out.x1 = Math.max(out.x1, v.x);
+        out.y0 = Math.min(out.y0, v.y);
+        out.y1 = Math.max(out.y1, v.y);
+      }
+      return out;
+    };
+    const fitsBox = (e: ReturnType<typeof project>) => !!e && e.x0 >= box.left && e.x1 <= box.right && e.y0 >= box.bottom && e.y1 <= box.top;
+    /**
+     * Centra los puntos en el hueco (corriendo el centro de lado y hacia la cámara o lejos) y busca la
+     * distancia más corta en la que caben; dos vueltas, porque al acercarse cambia el centrado.
+     */
+    const fit = (set: THREE.Vector3[], heading: number) => {
+      const hr = (heading * Math.PI) / 180;
+      const fwd = { x: Math.sin(hr), z: -Math.cos(hr) };
+      const side = { x: Math.cos(hr), z: Math.sin(hr) };
+      const xs = set.map((s) => s.x);
+      const zs = set.map((s) => s.z);
+      let x = (Math.min(...xs) + Math.max(...xs)) / 2;
+      let z = (Math.min(...zs) + Math.max(...zs)) / 2;
+      let range: number = MAP_MAX_DISTANCE_M;
+      const mid = { x: (box.left + box.right) / 2, y: (box.bottom + box.top) / 2 };
+      for (let round = 0; round < 2; round++) {
+        // Correr el centro hacia adelante baja los puntos en pantalla, y hacia la derecha los lleva a la
+        // izquierda: si quedan arriba (o a la derecha) del centro del hueco, se corre más.
+        for (const [dir, axis, target] of [[fwd, 'y', mid.y], [side, 'x', mid.x]] as const) {
+          let lo = -1200;
+          let hi = 1200;
+          for (let i = 0; i < 18; i++) {
+            const m = (lo + hi) / 2;
+            const e = project(set, x + dir.x * m, z + dir.z * m, heading, range);
+            const at = e ? (axis === 'y' ? (e.y0 + e.y1) / 2 : (e.x0 + e.x1) / 2) : 0;
+            if (at > target) lo = m;
+            else hi = m;
+          }
+          const m = (lo + hi) / 2;
+          x += dir.x * m;
+          z += dir.z * m;
+        }
+        if (!fitsBox(project(set, x, z, heading, MAP_MAX_DISTANCE_M))) return null;
+        let lo = 150;
+        let hi: number = MAP_MAX_DISTANCE_M;
+        for (let i = 0; i < 14; i++) {
+          const r = (lo + hi) / 2;
+          if (fitsBox(project(set, x, z, heading, r))) hi = r;
+          else lo = r;
+        }
+        range = hi;
+      }
+      return fitsBox(project(set, x, z, heading, range)) ? { x, z, range } : null;
+    };
+    let best: { x: number; z: number; range: number; heading: number; kept: number } | null = null;
+    for (const turn of [0, 45, -45, 90, -90]) {
+      const heading = (heading0 + turn + 360) % 360;
+      // Si no caben todos, fuera el más alejado del centro de los demás, hasta que el resto quepa.
+      let set = [...spots];
+      let at = fit(set, heading);
+      while (!at && set.length > 1) {
+        const cx = set.reduce((a, s) => a + s.x, 0) / set.length;
+        const cz = set.reduce((a, s) => a + s.z, 0) / set.length;
+        const far = set.reduce((a, s) => (Math.hypot(s.x - cx, s.z - cz) > Math.hypot(a.x - cx, a.z - cz) ? s : a));
+        set = set.filter((s) => s !== far);
+        at = fit(set, heading);
+      }
+      // Girar solo si deja más lugares a la vista.
+      if (at && (!best || set.length > best.kept)) best = { ...at, heading, kept: set.length };
+      if (best?.kept === spots.length) break;
+    }
+    if (!best) {
+      const { x, z } = spots[0];
+      best = { x, z, range: 600, heading: heading0, kept: 1 };
+    }
+    // Uno o dos lugares juntos cabrían a pocos metros: no más cerca que esto, para ver la calle alrededor.
+    const range = Math.max(best.range, FIT_MIN_RANGE_M);
+    // A la vista, con la cámara donde va a quedar (también los que se dejaron fuera y caen dentro).
+    project(spots, best.x, best.z, best.heading, range);
+    const inView = spots.filter((s) => {
+      v.copy(s).project(probe);
+      return v.z < 1 && v.x >= box.left && v.x <= box.right && v.y >= box.bottom && v.y <= box.top;
+    }).length;
+    const { lat, lng } = toLatLng(best.x, best.z);
+    return { camera: { lat, lng, altitude: this.current?.altitude ?? 0, range, tilt, heading: best.heading }, inView };
   }
 
   /** Corre la vista (no la cámara) hacia el hueco que deja la tarjeta, en unos 0.3 s; al soltar, regresa. */
