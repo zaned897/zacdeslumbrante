@@ -12,6 +12,17 @@
       "author": "Modelo de prueba de zacdeslumbrante",
       "poiId": "catedral-zacatecas",
       "focus": { "heading": 135, "tilt": 60, "range": 400 }
+    },
+    {
+      "id": "mausoleo-hombres-ilustres",
+      "buildingIds": [],
+      "model": "/models/monumentos/mausoleo-hombres-ilustres.glb",
+      "position": { "lat": 22.777072, "lng": -102.563998 },
+      "rotation": 193.7,
+      "scale": 1,
+      "license": "CC0 1.0; ubicación y contorno de OpenStreetMap way/292466777 (ODbL 1.0)",
+      "author": "arturojurardz-crypto con Claude Code (scripts/gen-maqueta-mausoleo.mjs)",
+      "focus": { "heading": 15, "tilt": 60, "range": 200 }
     }
   ]
 }
