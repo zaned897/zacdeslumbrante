@@ -68,6 +68,7 @@ export const CENTRO_POINTS: MapPoint[] = [
   // Monumentos y fuentes
   { id: 'indio-triste', name: 'Indio Triste', category: 'monument', tier: 3, lat: 22.77869, lng: -102.57156, source: `${OSM}/node/5321632581`, kind: 'reference' },
   { id: 'fuente-de-los-faroles', name: 'Fuente de los Faroles', category: 'monument', tier: 3, lat: 22.77326, lng: -102.5728, source: `${OSM}/node/2960113286`, kind: 'reference' },
+  { id: 'estatuas-ecuestres-bufa', name: 'Estatuas ecuestres de Villa, Ángeles y Natera', category: 'monument', tier: 2, lat: 22.77786, lng: -102.56526, source: `${OSM}/node/5977534769`, note: 'En OSM son tres nodos en la Plaza de la Revolución (#347): Francisco Villa (node/5977534769), Felipe Angeles (node/5115688162) y Panfilo Natera (node/5115688163). El punto es su centro.' },
   { id: 'fuente-de-los-conquistadores', name: 'Fuente de los Conquistadores', category: 'monument', tier: 3, lat: 22.78006, lng: -102.57123, source: `${OSM}/way/566153212`, kind: 'reference' },
 
   // Espacios culturales

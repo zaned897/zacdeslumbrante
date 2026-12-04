@@ -3,15 +3,45 @@
   "monuments": [
     {
       "id": "catedral",
-      "buildingIds": [8821, 8826, 8827],
+      "buildingIds": [
+        8821,
+        8826,
+        8827
+      ],
       "model": "/models/monumentos/catedral-prueba.glb",
-      "position": { "lat": 22.775586, "lng": -102.572145 },
+      "position": {
+        "lat": 22.775586,
+        "lng": -102.572145
+      },
       "rotation": 22.1,
       "scale": 1,
       "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
       "author": "Modelo de prueba de zacdeslumbrante",
       "poiId": "catedral-zacatecas",
-      "focus": { "heading": 135, "tilt": 60, "range": 400 }
+      "focus": {
+        "heading": 135,
+        "tilt": 60,
+        "range": 400
+      }
+    },
+    {
+      "id": "estatuas-ecuestres-bufa",
+      "buildingIds": [],
+      "model": "/models/monumentos/estatuas-ecuestres-bufa.glb",
+      "position": {
+        "lat": 22.777862,
+        "lng": -102.565255
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; ubicación de OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maqueta-estatuas-bufa.mjs (zacdeslumbrante)",
+      "poiId": "estatuas-ecuestres-bufa",
+      "focus": {
+        "heading": 90,
+        "tilt": 55,
+        "range": 220
+      }
     }
   ]
 }
