@@ -118,6 +118,7 @@ Elegir un edificio sin maqueta (#334) también vuela: su huella se resalta con u
 Notas:
 - Sin Git LFS mientras cada modelo respete el tope.
 - La Catedral de prueba es un bloque con dos torres y una cúpula del tamaño de sus huellas. Sus alturas van a ojo (`PROTO:`), la genera `scripts/gen-monumento-prueba.mjs` y la reemplaza #228.
+- Las maquetas de #335–#342 y #349–#352 las genera `scripts/gen-maquetas.mjs` a partir de sus huellas (`PROTO:` alturas y formas a ojo, sin compresión). Cada una se puede reemplazar por un modelo hecho a mano con el mismo `id` y nombre de archivo.
 - `PROTO:` de noche el modelo no recibe el alumbrado de las calles que pintan las huellas; lo ilumina la luz de luna de la escena.
 
 ## Mecánicas de juego (plan)

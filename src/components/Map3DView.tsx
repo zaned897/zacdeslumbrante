@@ -1701,7 +1701,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
                     </span>
                   )}
                   <span className="block text-[10px] text-stone-500">
-                    {t.view3dStopsCount.replace('{n}', String(x.stops.length))}
+                    {(x.stops.length === 1 ? t.view3dStopsCountOne : t.view3dStopsCount).replace('{n}', String(x.stops.length))}
                   </span>
                 </button>
               ))}

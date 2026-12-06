@@ -519,10 +519,20 @@ export default function App() {
   const handleSharePlan = async () => {
     if (!mapPlan) return;
     const t = TRANSLATIONS[language];
-    const url = planUrl(window.location.origin, { placeIds: mapPlan.plan.placeIds, params: mapPlan.params });
+    // La liga solo lleva lugares del catálogo: los puestos del agente se pierden al abrirla (#279).
+    // Sin ningún lugar sería una liga rota; con puestos, se avisa que no van.
+    const known = new Set(ZACATECAS_PLACES.map((p) => p.id));
+    const placeIds = mapPlan.plan.placeIds.filter((id) => known.has(id));
+    if (!placeIds.length) {
+      setPlanFlash({ text: t.planShareNoPlaces, at: Date.now() });
+      return;
+    }
+    const withoutStalls = placeIds.length < mapPlan.plan.placeIds.length;
+    const url = planUrl(window.location.origin, { placeIds, params: mapPlan.params });
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: t.planShareTitle, text: mapPlan.plan.title[language], url });
+        if (withoutStalls) setPlanFlash({ text: t.planShareNoStalls, at: Date.now() });
         return;
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -530,7 +540,7 @@ export default function App() {
     }
     try {
       await navigator.clipboard.writeText(url);
-      setPlanFlash({ text: t.planLinkCopied, at: Date.now() });
+      setPlanFlash({ text: withoutStalls ? t.planLinkCopiedNoStalls : t.planLinkCopied, at: Date.now() });
     } catch {
       setPlanFlash({ text: t.planLinkCopyFailed, at: Date.now() });
     }
