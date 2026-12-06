@@ -270,6 +270,27 @@
       }
     },
     {
+      "id": "santuario-patrocinio",
+      "buildingIds": [
+        11446
+      ],
+      "model": "/models/monumentos/santuario-patrocinio.glb",
+      "position": {
+        "lat": 22.778323,
+        "lng": -102.566226
+      },
+      "rotation": 219.1,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de la huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "arturojurardz-crypto con Claude Code (scripts/gen-maqueta-patrocinio.mjs)",
+      "poiId": "cerro-de-la-bufa",
+      "focus": {
+        "heading": 270,
+        "tilt": 62,
+        "range": 220
+      }
+    },
+    {
       "id": "mausoleo-hombres-ilustres",
       "buildingIds": [],
       "model": "/models/monumentos/mausoleo-hombres-ilustres.glb",
