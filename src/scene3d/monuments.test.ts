@@ -39,7 +39,9 @@ const file = (path: string) => new URL(`../../${path}`, import.meta.url);
 const json = <T,>(path: string): T => JSON.parse(readFileSync(file(path), 'utf8')) as T;
 const buildings = json<{ buildings: Footprint[] }>('public/data/centro-edificios.json').buildings;
 const registry = json<{ _mock: boolean; monuments: Array<MonumentEntry & Record<string, unknown>> }>('public/data/monumentos.json');
-const [catedral] = registry.monuments;
+const catedral = registry.monuments.find((m) => m.id === 'catedral') ?? registry.monuments[0];
+// Las pruebas de la capa usan solo la Catedral: así no se piden las maquetas vecinas (#226).
+const soloCatedral = { ...registry, monuments: [catedral] };
 
 // La misma proyección que threeOsmEngine.ts.
 const ORIGIN = { lat: 22.7754, lng: -102.5724 };
@@ -146,9 +148,13 @@ describe('registro de monumentos (#227)', () => {
     const entries = parseMonuments(registry, buildings.length);
     assert.equal(registry._mock, true);
     assert.deepEqual(
-      entries.map((m) => [m.id, m.buildingIds, m.poiId, m.focus]),
+      entries.filter((m) => m.id === 'catedral').map((m) => [m.id, m.buildingIds, m.poiId, m.focus]),
       [['catedral', [8821, 8826, 8827], 'catedral-zacatecas', { heading: 135, tilt: 60, range: 400 }]],
     );
+    // Todas las entradas del repo son válidas (ninguna se omite) y ninguna huella es de dos maquetas.
+    assert.equal(entries.length, registry.monuments.length);
+    const ids = entries.flatMap((m) => m.buildingIds);
+    assert.equal(new Set(ids).size, ids.length);
   });
 
   test('cada poiId del registro es un lugar del catálogo', () => {
@@ -223,7 +229,7 @@ describe('registro de monumentos (#227)', () => {
 
   test('el modelo llega al acercarse, alineado con sus huellas, y las cambia por él con un fundido', async () => {
     const glb = readFileSync(file(`public${catedral.model}`));
-    await withFetch({ [MONUMENTS_URL]: JSON.stringify(registry), [catedral.model]: glb }, async ({ calls, warnings }) => {
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral), [catedral.model]: glb }, async ({ calls, warnings }) => {
       const { layer, mesh, starts, original, scene, center } = await catedralLayer();
       // La cámara llega desde el suroeste y arriba, como en la vista inicial.
       const away = new THREE.Vector3(-0.6, 0.5, 0.6).normalize();
@@ -289,7 +295,7 @@ describe('registro de monumentos (#227)', () => {
 
   test('con «reducir movimiento» la huella cambia por el modelo sin fundido; con otro edificio elegido regresa', async () => {
     const glb = readFileSync(file(`public${catedral.model}`));
-    await withFetch({ [MONUMENTS_URL]: JSON.stringify(registry), [catedral.model]: glb }, async () => {
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral), [catedral.model]: glb }, async () => {
       const { layer, mesh, starts, original, scene, center } = await catedralLayer({ reducedMotion: true });
       const cam = camera(center.clone().add(new THREE.Vector3(-300, 250, 300)), center);
       layer.tick(cam, 1000);
@@ -392,7 +398,7 @@ describe('enfoque de un edificio (#334)', () => {
 
   test('criterio: elegida desde la vista de inicio, la Catedral saca su maqueta sin acercar la cámara', async () => {
     const glb = readFileSync(file(`public${catedral.model}`));
-    await withFetch({ [MONUMENTS_URL]: JSON.stringify(registry), [catedral.model]: glb }, async ({ calls }) => {
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral), [catedral.model]: glb }, async ({ calls }) => {
       const { layer, mesh, starts, original, scene, center } = await catedralLayer({ reducedMotion: true });
       // A 1.8 km y mirando a otro lado: sin elegirla, nada.
       const eye = center.clone().add(new THREE.Vector3(-1300, 800, 900));
@@ -423,7 +429,7 @@ describe('enfoque de un edificio (#334)', () => {
 
   test('si la maqueta elegida no carga, se queda su huella y la capa lo dice (modelFailed y onModelFailed)', async () => {
     // Sin el .glb en el servidor: responde 404.
-    await withFetch({ [MONUMENTS_URL]: JSON.stringify(registry) }, async ({ warnings }) => {
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral) }, async ({ warnings }) => {
       const failed: string[] = [];
       const { layer, mesh, starts, original, scene, center } = await catedralLayer({ reducedMotion: true, onModelFailed: (id) => failed.push(id) });
       const eye = center.clone().add(new THREE.Vector3(-1300, 800, 900));
