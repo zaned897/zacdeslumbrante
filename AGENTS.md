@@ -31,6 +31,7 @@ Cambio en zona ajena → `docs/HANDOFF.md`. Contribuidores externos: cualquier z
 
 ## Suite (`toolbox/`, `.agents/skills/`)
 - Feature nueva: `design-first` (si hay UI) → `orchestrate`. Varios PRs a la vez: `parallel-prs`. Nivel y límites: `prototype-scope`.
+- Experimentos: antes de una issue `poc` o `demo`, revisa `docs/experimentos/`; si la tarea prueba una opción, abre o cierra su ficha (`prototype-scope`).
 - Issues: `gh-issues`. PRs (sobre todo de forks): `pr-intake`.
 - ¿Falta una herramienta o la tarea toca algo `parked` en `toolbox/capabilities.json`? `scout`. Nunca instalar sin un sí del usuario.
 - Modelo/agente por tarea: `toolbox/models.md`; si tiene más de 30 días, `radar`.
