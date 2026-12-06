@@ -2045,6 +2045,229 @@ figure.wide .tag { margin: 0; }
     </div>
   </section>
 
+  <section class="nuevo" id="propuesta-s-tema">
+<style>
+/* Propuesta S · la mascota avisa de algo cerca durante el paseo (#157, solo diseño) */
+.ps-flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13.5px; color: var(--carbon-2); }
+.ps-flow span { border: 1px solid var(--linea); background: var(--papel); border-radius: 999px; padding: 4px 12px; font-weight: 600; color: var(--carbon); }
+.ps-flow span.on { border-color: var(--cantera); color: var(--cantera); }
+.ps-rules { margin: 4px 0 0; padding-left: 20px; font-size: 14.5px; color: var(--carbon-2); display: grid; gap: 4px; }
+.ps-ov { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+.ps-hud { position: absolute; top: 40px; left: 10px; right: 10px; z-index: 10; border-radius: 16px; padding: 7px 8px 7px 10px; display: flex; align-items: center; gap: 8px; font: 700 10.5px var(--f-body); color: #1C1917; }
+.ps-hud .ico { width: 14px; height: 14px; color: #D97706; }
+.ps-hud .bar { flex: 1; height: 4px; border-radius: 99px; background: rgba(28,25,23,.15); overflow: hidden; }
+.ps-hud .bar i { display: block; height: 100%; width: 23%; background: #9A3412; }
+.ps-hud .out { border-radius: 999px; padding: 4px 9px; background: #1C1917; color: #fff; font-size: 10px; }
+.ps-hud.dk { color: #fff; } .ps-hud.dk .bar { background: rgba(255,255,255,.25); } .ps-hud.dk .out { background: #F5EFE6; color: #1C1917; }
+.ps-walk { position: absolute; top: 88px; left: 10px; z-index: 10; border-radius: 999px; padding: 5px 11px 5px 7px; display: flex; gap: 6px; align-items: center; font: 700 10px var(--f-body); color: #1C1917; max-width: calc(100% - 20px); }
+.ps-walk .ico { width: 14px; height: 14px; color: #9A3412; }
+.ps-walk > span { white-space: nowrap; }
+.ps-walk small { min-width: 0; font-weight: 500; color: #44403C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-walk.dk { color: #fff; } .ps-walk.dk small { color: #E7E5E4; } .ps-walk.dk .ico { color: #FDBA74; }
+.ps-you { position: absolute; z-index: 6; width: 16px; height: 16px; border-radius: 50%; background: #2563EB; border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(37,99,235,.22), 0 2px 6px rgba(0,0,0,.35); transform: translate(-50%, -50%); }
+.ps-pet { position: absolute; left: 12px; bottom: 24px; z-index: 15; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: #FBE7DF; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 8px 18px -6px rgba(40,20,5,.5); }
+.ps-pet svg { width: 54px; height: 54px; }
+.ps-pad { position: absolute; right: 10px; bottom: 24px; z-index: 14; display: grid; grid-template-columns: repeat(3, 30px); gap: 4px; }
+.ps-pad span { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #1C1917; font: 800 12px var(--f-body); }
+.ps-pad span:first-child { grid-column: 2; }
+.ps-pad.dk span { color: #fff; }
+.ps-pin { position: absolute; z-index: 7; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+.ps-pin .b { background: #E4007C; color: #fff; font: 700 9.5px var(--f-body); padding: 3px 7px 3px 4px; border-radius: 8px; white-space: nowrap; display: flex; gap: 4px; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.ps-pin .s { width: 2px; height: 12px; background: #E4007C; }
+.ps-pin .d { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #E4007C; box-shadow: 0 0 0 4px rgba(228,0,124,.3); }
+.ps-pin.on .d::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 2px solid #E4007C; animation: ps-ping 1.6s ease-out infinite; }
+@keyframes ps-ping { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ps-pin.on .d::after { animation: none; opacity: .55; } }
+.ps-pin .n { width: 15px; height: 15px; border-radius: 50%; background: #fff; color: #9A3412; display: grid; place-items: center; font: 800 9px var(--f-body); }
+.ps-pin.stop .b, .ps-pin.stop .s, .ps-pin.stop .d { background: #9A3412; }
+.ps-pin.stop .d { box-shadow: 0 0 0 4px rgba(154,52,18,.3); }
+.ps-pin.stop.vendor .b { background: linear-gradient(90deg, #9A3412 60%, #E4007C); }
+.ps-pin .new { font: 800 8px var(--f-body); background: #FDE68A; color: #78350F; border-radius: 4px; padding: 0 4px; margin-left: 1px; }
+.ps-pin.quiet .b { background: rgba(255,255,255,.88); color: #9D174D; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.ps-pin.quiet .s, .ps-pin.quiet .d { background: #F472B6; } .ps-pin.quiet .d { box-shadow: none; }
+.ps-edge { position: absolute; z-index: 7; display: flex; gap: 4px; align-items: center; border-radius: 999px; padding: 3px 8px 3px 3px; font: 700 9.5px var(--f-body); color: #1C1917; }
+.ps-edge .n { width: 16px; height: 16px; border-radius: 50%; background: #9A3412; color: #fff; display: grid; place-items: center; font: 800 9px var(--f-body); }
+.ps-globo { position: absolute; left: 10px; right: 10px; bottom: 100px; z-index: 16; border-radius: 22px; padding: 11px 12px 10px; color: #1C1917; background: rgba(255,255,255,.84); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 12px 30px -12px rgba(40,20,5,.6); }
+.ps-globo::after { content: ""; position: absolute; left: 30px; bottom: -8px; width: 16px; height: 16px; transform: rotate(45deg); background: rgba(255,255,255,.84); border-right: 1px solid rgba(255,255,255,.75); border-bottom: 1px solid rgba(255,255,255,.75); border-bottom-right-radius: 4px; }
+.ps-globo .k { display: flex; gap: 5px; align-items: center; font: 700 9px var(--f-body); letter-spacing: .06em; text-transform: uppercase; color: #BE185D; }
+.ps-globo .k .ico { width: 12px; height: 12px; }
+.ps-globo .t { display: block; font: 800 13.5px/1.2 var(--f-display); margin-top: 3px; }
+.ps-globo .m { display: block; font-size: 10px; color: #57534E; margin-top: 1px; }
+.ps-why { list-style: none; margin: 7px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ps-why li { display: flex; gap: 6px; align-items: flex-start; font-size: 10.5px; line-height: 1.3; }
+.ps-why .ico { width: 13px; height: 13px; margin-top: 1px; color: #9A3412; }
+.ps-bts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.ps-bt { flex: 1 1 auto; display: flex; gap: 5px; align-items: center; justify-content: center; border-radius: 14px; padding: 8px; font: 700 10.5px var(--f-body); white-space: nowrap; background: rgba(255,255,255,.8); color: #9A3412; border: 1px solid rgba(154,52,18,.3); }
+.ps-bt.main { flex-basis: 100%; background: #9A3412; color: #fff; border-color: #9A3412; }
+.ps-bt .ico { width: 13px; height: 13px; }
+.ps-globo.dk { color: #fff; background: rgba(28,25,23,.8); border-color: rgba(255,255,255,.2); }
+.ps-globo.dk::after { background: rgba(28,25,23,.8); border-color: rgba(255,255,255,.2); }
+.ps-globo.dk .k { color: #F9A8D4; } .ps-globo.dk .m, .ps-globo.dk .ps-why li { color: #E7E5E4; } .ps-globo.dk .ps-why .ico { color: #FDBA74; }
+.ps-globo.dk .ps-bt { background: rgba(255,255,255,.1); color: #FDBA74; border-color: rgba(253,186,116,.4); }
+.ps-globo.dk .ps-bt.main { background: #F0936F; color: #1C1917; border-color: #F0936F; }
+.ps-say { position: absolute; left: 12px; bottom: 96px; z-index: 16; max-width: 200px; border-radius: 16px 16px 16px 4px; padding: 7px 10px; font: 700 10.5px/1.3 var(--f-body); color: #1C1917; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 8px 20px -10px rgba(40,20,5,.55); }
+.ps-say small { display: block; margin-top: 3px; font-weight: 700; color: #9A3412; text-decoration: underline; text-underline-offset: 2px; }
+.ps-ask { position: absolute; left: 0; right: 0; bottom: 0; top: 44%; z-index: 20; display: flex; flex-direction: column; background: #F9F7F3; color: #1C1917; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px -8px rgba(0,0,0,.35); }
+.ps-ask .grab { align-self: center; width: 34px; height: 4px; border-radius: 99px; background: #E0D8CC; margin-top: 7px; }
+.ps-ask .h { display: flex; gap: 8px; align-items: center; padding: 6px 14px 8px; border-bottom: 1px solid #E7E0D6; font: 600 10.5px var(--f-body); color: #57534E; }
+.ps-ask .h i { width: 18px; height: 18px; border-radius: 5px; background: #E4007C; flex: none; }
+.ps-ask .h .x { margin-left: auto; font: 700 12px var(--f-body); color: #78716C; }
+.ps-ask .body { flex: 1; display: flex; flex-direction: column; gap: 7px; padding: 10px 12px 0; overflow: hidden; }
+.ps-msg { font-size: 10.5px; line-height: 1.35; padding: 7px 10px; max-width: 86%; }
+.ps-msg.me { align-self: flex-end; background: #9A3412; color: #fff; border-radius: 14px 14px 4px 14px; }
+.ps-msg.ai { align-self: flex-start; background: #fff; border: 1px solid #E7E0D6; border-radius: 14px 14px 14px 4px; }
+.ps-msg.ai small { display: block; margin-top: 4px; color: #78716C; font-size: 9px; }
+.ps-sug { display: flex; flex-wrap: wrap; gap: 5px; }
+.ps-sug span { border: 1px solid #E7E0D6; background: #fff; color: #9A3412; border-radius: 999px; padding: 4px 8px; font: 600 9.5px var(--f-body); }
+.ps-ask .in { margin: 8px 10px 12px; border: 1px solid #E7E0D6; background: #fff; border-radius: 999px; padding: 5px 5px 5px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #A8A29E; }
+.ps-ask .in b { width: 24px; height: 24px; border-radius: 50%; background: #9A3412; color: #fff; display: grid; place-items: center; font-size: 12px; }
+.ps-hoy { position: absolute; left: 10px; right: 10px; bottom: 120px; z-index: 16; display: flex; gap: 9px; align-items: center; background: #FBF9F5; border: 2px solid #E4007C; border-radius: 12px; padding: 9px; box-shadow: 0 8px 18px -8px rgba(0,0,0,.45); }
+.ps-hoy .e { width: 34px; height: 34px; flex: none; border-radius: 50%; background: #FCE7F3; display: grid; place-items: center; font-size: 17px; }
+.ps-hoy b { display: block; font-size: 10.5px; }
+.ps-hoy i { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.3; color: #57534E; }
+.ps-hoy .v { flex: none; background: #E4007C; color: #fff; border-radius: 8px; padding: 5px 9px; font: 700 10px var(--f-body); }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ps-cat" viewBox="0 0 100 100"><polygon points="24,44 30,14 46,32" fill="#F6B26B"/><polygon points="76,44 70,14 54,32" fill="#F6B26B"/><polygon points="29,36 32,22 40,31" fill="#FBD3B0"/><polygon points="71,36 68,22 60,31" fill="#FBD3B0"/><circle cx="50" cy="56" r="30" fill="#F6B26B"/><path d="M38 30 l4 8 M50 27 v9 M62 30 l-4 8" stroke="#D9822B" stroke-width="3" stroke-linecap="round"/><path d="M22 60 h12 M22 66 h12 M66 60 h12 M66 66 h12" stroke="#7C4A1E" stroke-width="1.4" stroke-linecap="round"/><circle cx="39" cy="54" r="4.2" fill="#2A1A12"/><circle cx="61" cy="54" r="4.2" fill="#2A1A12"/><circle cx="40.4" cy="52.6" r="1.4" fill="#fff"/><circle cx="62.4" cy="52.6" r="1.4" fill="#fff"/><ellipse cx="31" cy="64" rx="5" ry="3" fill="#F472B6" opacity=".45"/><ellipse cx="69" cy="64" rx="5" ry="3" fill="#F472B6" opacity=".45"/><path d="M50 62 l-3.5 -3 h7z" fill="#3B1D12"/><path d="M44 66 Q47 70 50 66 Q53 70 56 66" fill="none" stroke="#3B1D12" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="ps-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/></symbol>
+  <symbol id="ps-thumb" viewBox="0 0 24 24"><path d="M7 11v10H3V11zM7 11l4-8a2.5 2.5 0 0 1 2.5 3L13 10h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 21H7"/></symbol>
+  <symbol id="ps-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ps-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-2.8 7-6.8 0-3.2-2-5.6-4-7.7-.3 2-1.2 3.3-2.6 4C12.7 8 11 5 8 2c.3 3.2-1.5 5.4-2.7 7.4C4.6 10.7 5 13 5 15.2 5 19.2 8 22 12 22z"/></symbol>
+  <symbol id="ps-cup" viewBox="0 0 24 24"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2c-.5 1 .5 2 0 3M12 2c-.5 1 .5 2 0 3"/></symbol>
+</svg>
+    <div class="section-head">
+      <span class="eyebrow" data-en="Proposal, waiting for the owner's approval">Propuesta, espera la aprobación del dueño</span>
+      <h2 data-en="Proposal S · Your pet points out something nearby during the walk: Ask, Add to the walk or Dismiss">Propuesta S · Tu mascota te avisa de algo cerca durante el paseo: Preguntar, Agregar al paseo o Descartar</h2>
+      <p class="lede" data-en="Today, when you walk near a street stand in Explore, a pink card says “Near you” with the stand's cry and a View button, and it disappears after 8 seconds. With this proposal, during a walk the pet speaks from its bubble, in the bottom-left corner: a balloon with the place's name, why it is worth it (a stand's promotion, how busy it usually is and the wait, what other visitors recommend) and three buttons. A marker pulses over the place in the city and a dotted line joins it to the balloon.">Hoy, al caminar en Explorar cerca de un puesto de la vida de calle, sale una tarjeta rosa «Cerca de ti» con el pregón del puesto y un botón Ver, y se va sola a los 8 segundos. Con esta propuesta, durante un paseo la mascota habla desde su burbuja, abajo a la izquierda: un globo con el nombre del lugar, por qué vale la pena (la promoción de un puesto, cuánta gente suele haber y la espera, qué recomiendan otros visitantes) y tres botones. Sobre el lugar late un marcador en la ciudad, unido al globo con una línea punteada.</p>
+      <div class="ps-flow"><span data-en="Walk (Go out or Start)">Paseo («Salir» o «Empezar»)</span>›<span data-en="Explore">Explorar</span>›<span class="on" data-en="Notice">Aviso</span>›<span data-en="Ask">Preguntar</span><span data-en="or">o</span><span class="on" data-en="Add to the walk">Agregar al paseo</span><span data-en="or">o</span><span data-en="Dismiss">Descartar</span></div>
+      <p class="lede" style="margin-top:14px" data-en="When it shows up:">Cuándo sale:</p>
+      <ul class="ps-rules">
+        <li data-en="Only during a walk with the pet and in Explore, with the places of GET /api/py/nearby around you (250 m), asked again every 100 m you walk.">Solo durante un paseo con la mascota y en Explorar, con los lugares de GET /api/py/nearby a tu alrededor (250 m), que se vuelven a pedir cada 100 m caminados.</li>
+        <li data-en="It offers a stand or a place that is open, is not in your walk and you did not dismiss, and that has something to tell: a promotion in force, a visitor's report from the last 45 minutes, 3 or more recommendations, or that it matches the walk's interests.">Ofrece un puesto o un lugar abierto, que no está en tu paseo ni descartaste, y que tiene algo que contar: una promoción vigente, el reporte de un visitante de los últimos 45 minutos, 3 recomendaciones o más, o que coincide con los intereses del paseo.</li>
+        <li data-en="How busy it usually is and the wait are told as information (“usually”), never as quality, as in the agent's rules (#166).">La gente que suele haber y la espera se dicen como información («suele»), nunca como calidad, como en las reglas del agente (#166).</li>
+        <li data-en="One at a time and at most one every 5 minutes. If you walk more than 250 m away without choosing, the balloon closes by itself and may come back later; only Dismiss takes it off the walk.">Uno a la vez y como mucho uno cada 5 minutos. Si te alejas más de 250 m sin elegir, el globo se cierra solo y puede volver a salir; solo «Descartar» lo quita del paseo.</li>
+      </ul>
+      <div class="chips"><span class="chip">#157</span><span class="chip">#167</span><span class="chip">#171</span><span class="chip">#168</span><span class="chip">#43</span><span class="chip">#51</span><span class="chip falta" data-en="#167 pending (PR #377)">#167 pendiente (PR #377)</span></div>
+    </div>
+
+    <!-- S1 · El aviso -->
+    <div class="block" id="propuesta-s1">
+      <div class="block-head">
+        <h3 data-en="S1 · The balloon over the pet">S1 · El globo sobre la mascota</h3>
+        <p data-en="The pet appears in its bubble (the same as the 3D city card, #112) and says what is nearby. The text comes from the API: distance, promotion, crowd and recommendations; nothing is invented on the phone. The marker over the place pulses while the balloon is open; with “reduce motion” it stays still.">La mascota aparece en su burbuja (la misma de la tarjeta de la ciudad 3D, #112) y dice qué hay cerca. El texto sale de la API: distancia, promoción, gente y recomendaciones; nada se inventa en el teléfono. El marcador sobre el lugar late mientras el globo está abierto; con «reducir movimiento» se queda quieto.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="12" data-zoom="1.5"></canvas><div class="notch"></div><div class="status"><span>12:30</span><span>5G ▮▮▮</span></div>
+          <div class="ps-hud po-glass"><svg class="ico"><use href="#i-trophy"/></svg><span data-en="Collection 3/13">Colección 3/13</span><span class="bar"><i></i></span><span class="out" data-en="Exit">Salir</span></div>
+          <span class="ps-you" style="left:46%;top:56%"></span>
+          <div class="ps-hoy"><span class="e">🔥</span><span><b data-en="Near you: Griddle gorditas">Cerca de ti: Gorditas de comal</b><i data-en="“Come on in! Pork rind, chile strips, beans or shredded beef, fresh off the griddle.”">«¡Pásele, güero! De chicharrón, rajas, frijol y deshebrada, recién salidas del comal.»</i></span><span class="v" data-en="View">Ver</span></div>
+          <div class="ps-pad"><span class="po-glass">▲</span><span class="po-glass">↺</span><span class="po-glass">▼</span><span class="po-glass">↻</span></div>
+        </div></div><span class="tag ill" data-en="Today · illustration">Hoy · ilustración</span><figcaption data-en="Today (#51): the notice only knows the street-life stands, it is not tied to the walk and it leaves after 8 s. Its only action is View.">Hoy (#51): el aviso solo conoce los puestos de la vida de calle, no sabe del paseo y se va a los 8 s. Su única acción es Ver.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="12" data-zoom="1.5"></canvas><div class="notch"></div><div class="status"><span>12:30</span><span>5G ▮▮▮</span></div>
+          <svg class="ps-ov" viewBox="0 0 282 612" preserveAspectRatio="none" aria-hidden="true"><path d="M186 226 L186 330" stroke="#E4007C" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/></svg>
+          <div class="ps-hud po-glass"><svg class="ico"><use href="#i-trophy"/></svg><span data-en="Collection 3/13">Colección 3/13</span><span class="bar"><i></i></span><span class="out" data-en="Exit">Salir</span></div>
+          <div class="ps-walk po-glass"><svg class="ico"><use href="#i-paw"/></svg><span data-en="Your walk">Tu paseo</span><small data-en="· next: Pedro Coronel Museum">· sigue: Museo Pedro Coronel</small></div>
+          <div class="ps-pin on" style="left:186px;top:226px"><span class="b"><svg class="ico" style="width:12px;height:12px"><use href="#ps-flame"/></svg>Gorditas La Imaginaria</span><span class="s"></span><span class="d"></span></div>
+          <span class="ps-you" style="left:33%;top:46%"></span>
+          <div class="ps-globo" style="bottom:100px">
+            <span class="k"><svg class="ico"><use href="#i-paw"/></svg><span data-en="Canterita says: look, right here!">Canterita: ¡mira, aquí cerca!</span></span>
+            <b class="t">Gorditas La Imaginaria</b>
+            <span class="m" data-en="Stand · 45 m away · open">Puesto · a 45 m · abierto</span>
+            <ul class="ps-why">
+              <li><svg class="ico"><use href="#ps-thumb"/></svg><span data-en="4 visitors recommend it: for a quick bite">4 visitantes lo recomiendan: para comer rápido</span></li>
+              <li><svg class="ico"><use href="#i-clock"/></svg><span data-en="It is usually somewhat busy at this time: about a 10 min wait">A esta hora suele haber algo de gente: unos 10 min de espera</span></li>
+            </ul>
+            <div class="ps-bts"><span class="ps-bt main"><svg class="ico"><use href="#ps-plus"/></svg><span data-en="Add to the walk">Agregar al paseo</span></span><span class="ps-bt"><svg class="ico"><use href="#i-chat"/></svg><span data-en="Ask">Preguntar</span></span><span class="ps-bt"><svg class="ico"><use href="#i-x"/></svg><span data-en="Dismiss">Descartar</span></span></div>
+          </div>
+          <div class="ps-pet"><svg aria-hidden="true"><use href="#ps-cat"/></svg></div>
+          <div class="ps-pad"><span class="po-glass">▲</span><span class="po-glass">↺</span><span class="po-glass">▼</span><span class="po-glass">↻</span></div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="Saturday 12:30, on a museums walk. The data is the API's test data (_mock) for that time: 45 m, 4 recommendations “for a quick bite”, usually somewhat busy with a 10 min wait. “Add to the walk” goes first because it is what the notice is for; the balloon does not cover the movement pad.">Sábado 12:30, en un paseo de museos. Los datos son los de prueba de la API (_mock) para esa hora: 45 m, 4 recomendaciones «para comer rápido», suele haber algo de gente con 10 min de espera. «Agregar al paseo» va primero porque es para lo que sirve el aviso; el globo no tapa el control de movimiento.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="noche" data-seed="12" data-zoom="1.5"></canvas><div class="notch"></div><div class="status light"><span>17:40</span><span>5G ▮▮▮</span></div>
+          <svg class="ps-ov" viewBox="0 0 282 612" preserveAspectRatio="none" aria-hidden="true"><path d="M206 196 L206 330" stroke="#F9A8D4" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/></svg>
+          <div class="ps-hud po-glass dk"><svg class="ico"><use href="#i-trophy"/></svg><span data-en="Collection 3/13">Colección 3/13</span><span class="bar"><i></i></span><span class="out" data-en="Exit">Salir</span></div>
+          <div class="ps-walk po-glass dk"><svg class="ico"><use href="#i-paw"/></svg><span data-en="Your walk">Tu paseo</span><small data-en="· next: Calderón Theater">· sigue: Teatro Calderón</small></div>
+          <div class="ps-pin on" style="left:206px;top:196px"><span class="b"><svg class="ico" style="width:12px;height:12px"><use href="#ps-cup"/></svg>Café Ejemplo de Tacuba</span><span class="s"></span><span class="d"></span></div>
+          <span class="ps-you" style="left:30%;top:42%"></span>
+          <div class="ps-globo dk" style="bottom:100px">
+            <span class="k"><svg class="ico"><use href="#i-paw"/></svg><span data-en="Canterita says: there's a promotion!">Canterita: ¡hay promoción!</span></span>
+            <b class="t">Café Ejemplo de Tacuba</b>
+            <span class="m" data-en="Stand · 236 m away · open">Puesto · a 236 m · abierto</span>
+            <ul class="ps-why">
+              <li><svg class="ico"><use href="#ps-tag"/></svg><span data-en="Stand's promotion: café de olla with pan de nata, 17:00 to 19:00 (until Dec 31)">Promoción del puesto: café de olla con pan de nata, de 17:00 a 19:00 (hasta el 31 dic)</span></li>
+              <li><svg class="ico"><use href="#i-clock"/></svg><span data-en="It is usually very busy at this time: about a 15 min wait">A esta hora suele haber mucha gente: unos 15 min de espera</span></li>
+            </ul>
+            <div class="ps-bts"><span class="ps-bt main"><svg class="ico"><use href="#ps-plus"/></svg><span data-en="Add to the walk">Agregar al paseo</span></span><span class="ps-bt"><svg class="ico"><use href="#i-chat"/></svg><span data-en="Ask">Preguntar</span></span><span class="ps-bt"><svg class="ico"><use href="#i-x"/></svg><span data-en="Dismiss">Descartar</span></span></div>
+          </div>
+          <div class="ps-pet"><svg aria-hidden="true"><use href="#ps-cat"/></svg></div>
+          <div class="ps-pad dk"><span class="po-glass dk">▲</span><span class="po-glass dk">↺</span><span class="po-glass dk">▼</span><span class="po-glass dk">↻</span></div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="Saturday 17:40, in dark mode. A promotion in force and a busy time, the two examples of the issue. The promotion is the stand's own data and is shown as information, not as a coupon (docs/API.md).">Sábado 17:40, en modo oscuro. Una promoción vigente y una hora de mucha gente, los dos ejemplos de la issue. La promoción es dato del puesto y se muestra como información, no como cupón (docs/API.md).</figcaption></figure>
+      </div>
+    </div>
+
+    <!-- S2 · Agregar al paseo -->
+    <div class="block" id="propuesta-s2">
+      <div class="block-head">
+        <h3 data-en="S2 · Add to the walk: the route redraws">S2 · Agregar al paseo: la ruta se vuelve a dibujar</h3>
+        <p data-en="The place becomes the next stop of the walk, because it is a few steps away; the other stops move one down. Today Explore does not draw the walk's route, so this proposal adds it: the same line as the plan on the map (#168), from you through the remaining stops. A stop that goes off screen waits at the edge with its number.">El lugar entra como siguiente parada del paseo, porque está a unos pasos; las demás se recorren. Hoy Explorar no dibuja la ruta del paseo, así que esta propuesta la agrega: la misma línea del plan en el mapa (#168), de ti a las paradas que faltan. Una parada que queda fuera de la pantalla espera en la orilla con su número.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="12" data-zoom="1.5"></canvas><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <svg class="ps-ov" viewBox="0 0 282 612" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M93 282 L186 226 L120 175 L8 205" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+            <path d="M93 282 L186 226 L120 175 L8 205" fill="none" stroke="#9A3412" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="ps-hud po-glass"><svg class="ico"><use href="#i-trophy"/></svg><span data-en="Collection 3/13">Colección 3/13</span><span class="bar"><i></i></span><span class="out" data-en="Exit">Salir</span></div>
+          <div class="ps-walk po-glass"><svg class="ico"><use href="#i-paw"/></svg><span data-en="Your walk · 3 stops">Tu paseo · 3 paradas</span><small data-en="· next: Gorditas La Imaginaria, 45 m">· sigue: Gorditas La Imaginaria, 45 m</small></div>
+          <div class="ps-pin stop vendor" style="left:186px;top:226px"><span class="b"><span class="n">1</span>Gorditas La Imaginaria<span class="new" data-en="New">Nueva</span></span><span class="s"></span><span class="d"></span></div>
+          <div class="ps-pin stop" style="left:120px;top:175px"><span class="b"><span class="n">2</span><span data-en="Pedro Coronel Museum">Museo Pedro Coronel</span></span><span class="s"></span><span class="d"></span></div>
+          <div class="ps-edge po-glass" style="left:10px;top:212px"><span class="n">3</span><span data-en="← Felguérez Museum">← Museo Felguérez</span></div>
+          <span class="ps-you" style="left:33%;top:46%"></span>
+          <div class="ps-say"><span data-en="Done! I added it to your walk.">¡Listo! La sumé a tu paseo.</span><small data-en="Undo">Deshacer</small></div>
+          <div class="ps-pet"><svg aria-hidden="true"><use href="#ps-cat"/></svg></div>
+          <div class="ps-pad"><span class="po-glass">▲</span><span class="po-glass">↺</span><span class="po-glass">▼</span><span class="po-glass">↻</span></div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="After “Add to the walk”: the chip says 3 stops and which one is next, the route goes from you to the stand and then to the two museums, and the pet confirms for 4 s with an Undo. Stands show on the route and are checked off when you pass within 40 m, but, as with Start (#167), the pet only counts catalog places for its resources.">Después de «Agregar al paseo»: el chip dice 3 paradas y cuál sigue, la ruta va de ti al puesto y luego a los dos museos, y la mascota lo confirma 4 s con un «Deshacer». Los puestos se ven en la ruta y se marcan al pasar a menos de 40 m, pero, como en «Empezar» (#167), la mascota solo cuenta los lugares del catálogo para sus recursos.</figcaption></figure>
+      </div>
+    </div>
+
+    <!-- S3 · Preguntar y Descartar -->
+    <div class="block" id="propuesta-s3">
+      <div class="block-head">
+        <h3 data-en="S3 · Ask and Dismiss">S3 · Preguntar y Descartar</h3>
+        <p data-en="Ask opens the assistant inside the map (#43), already about that place: you stay in Explore and the walk goes on. Dismiss closes the balloon and that place is not offered again on this walk.">«Preguntar» abre el asistente dentro del mapa (#43), ya sobre ese lugar: sigues en Explorar y el paseo sigue. «Descartar» cierra el globo y ese lugar no se vuelve a ofrecer en este paseo.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="12" data-zoom="1.5"></canvas><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <div class="ps-hud po-glass"><svg class="ico"><use href="#i-trophy"/></svg><span data-en="Collection 3/13">Colección 3/13</span><span class="bar"><i></i></span><span class="out" data-en="Exit">Salir</span></div>
+          <div class="ps-pin on" style="left:186px;top:226px"><span class="b"><svg class="ico" style="width:12px;height:12px"><use href="#ps-flame"/></svg>Gorditas La Imaginaria</span><span class="s"></span><span class="d"></span></div>
+          <span class="ps-you" style="left:33%;top:38%"></span>
+          <div class="ps-ask">
+            <span class="grab"></span>
+            <div class="h"><i></i><span data-en="Asking about Gorditas La Imaginaria">Preguntando sobre Gorditas La Imaginaria</span><span class="x">✕</span></div>
+            <div class="body">
+              <div class="ps-sug"><span data-en="What do you recommend?">¿Qué me recomiendas?</span><span data-en="Is there a long line?">¿Hay mucha fila?</span><span data-en="Until what time?">¿Hasta qué hora?</span></div>
+              <div class="ps-msg me" data-en="What do you recommend?">¿Qué me recomiendas?</div>
+              <div class="ps-msg ai"><span data-en="4 visitors recommend it for a quick bite. At this time it is usually somewhat busy, with about a 10 min wait.">4 visitantes lo recomiendan para comer rápido. A esta hora suele haber algo de gente, con unos 10 min de espera.</span><small data-en="Test data (_mock) · pattern for this time">Datos de prueba (_mock) · lo que suele pasar a esta hora</small></div>
+            </div>
+            <div class="in"><span data-en="Ask about Gorditas La Imaginaria…">Pregunta sobre Gorditas La Imaginaria…</span><b>↑</b></div>
+          </div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="Ask: the in-map assistant sheet of #43, with suggestions for a stand instead of the ones for a monument. The answer can only use what the API says about the place. Closing the sheet brings the balloon back.">Preguntar: la hoja del asistente dentro del mapa de #43, con sugerencias para un puesto en lugar de las de un monumento. La respuesta solo usa lo que la API dice del lugar. Al cerrar la hoja, el globo vuelve.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="12" data-zoom="1.5"></canvas><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <div class="ps-hud po-glass"><svg class="ico"><use href="#i-trophy"/></svg><span data-en="Collection 3/13">Colección 3/13</span><span class="bar"><i></i></span><span class="out" data-en="Exit">Salir</span></div>
+          <div class="ps-walk po-glass"><svg class="ico"><use href="#i-paw"/></svg><span data-en="Your walk">Tu paseo</span><small data-en="· next: Pedro Coronel Museum">· sigue: Museo Pedro Coronel</small></div>
+          <div class="ps-pin quiet" style="left:186px;top:226px"><span class="b">Gorditas La Imaginaria</span><span class="s"></span><span class="d"></span></div>
+          <span class="ps-you" style="left:33%;top:46%"></span>
+          <div class="ps-say"><span data-en="OK. I won't offer it again on this walk.">Va. No te lo vuelvo a ofrecer en este paseo.</span><small data-en="Undo">Deshacer</small></div>
+          <div class="ps-pet"><svg aria-hidden="true"><use href="#ps-cat"/></svg></div>
+          <div class="ps-pad"><span class="po-glass">▲</span><span class="po-glass">↺</span><span class="po-glass">▼</span><span class="po-glass">↻</span></div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="Dismiss: the marker goes back to a normal stand and the pet confirms for 4 s with an Undo. The dismissed places are kept only for the walk in progress; a new walk can offer them again.">Descartar: el marcador vuelve a ser un puesto normal y la mascota lo confirma 4 s con un «Deshacer». Los descartados se guardan solo para el paseo en curso; un paseo nuevo puede volver a ofrecerlos.</figcaption></figure>
+      </div>
+      <p class="fine" data-en="Out of this proposal: changing the agent's rules (#164) and notices outside a walk. When this is approved, #157 is updated with these rules and a criterion for the walk's route in Explore.">Fuera de esta propuesta: cambiar las reglas del agente (#164) y los avisos fuera de un paseo. Al aprobarse, #157 se actualiza con estas reglas y un criterio para la ruta del paseo en Explorar.</p>
+    </div>
+  </section>
+
   <section id="que-falta">
     <div class="section-head">
       <span class="eyebrow" data-en="What is missing">Qué falta</span>
