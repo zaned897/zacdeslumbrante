@@ -526,6 +526,7 @@ export const TRANSLATIONS = {
     view3dMeteorFoundBody: 'Tu mascota lo guarda como recurso legendario. Aparece uno por día durante la fiesta.',
     view3dStopOf: 'Parada {i} de {n}',
     view3dStopsCount: '{n} paradas',
+    view3dStopsCountOne: '1 parada',
     // Plan en el mapa (#168)
     view3dPlanTag: 'Tu plan',
     view3dPlanExit: 'Salir del plan',
@@ -536,6 +537,10 @@ export const TRANSLATIONS = {
     planShareTitle: 'Mi paseo por Zacatecas',
     planLinkCopied: 'Liga copiada',
     planLinkCopyFailed: 'No se pudo copiar la liga',
+    // La liga solo lleva lugares del catálogo; los puestos todavía no (#279).
+    planShareNoPlaces: 'Este paseo solo tiene puestos y la liga todavía no puede llevarlos.',
+    planLinkCopiedNoStalls: 'Liga copiada, sin los puestos: todavía no viajan en la liga.',
+    planShareNoStalls: 'La liga va sin los puestos: todavía no viajan en ella.',
     planLinkBroken: 'Esa liga de plan ya no sirve. Te dejamos la ciudad.',
     planSharedTitle: 'Plan compartido',
     noticeLastPlan: 'Tu último plan',
@@ -1276,6 +1281,7 @@ export const TRANSLATIONS = {
     view3dMeteorFoundBody: 'Your pet keeps it as a legendary resource. One shows up per day during the festival.',
     view3dStopOf: 'Stop {i} of {n}',
     view3dStopsCount: '{n} stops',
+    view3dStopsCountOne: '1 stop',
     // Map plan (#168)
     view3dPlanTag: 'Your plan',
     view3dPlanExit: 'Exit plan',
@@ -1286,6 +1292,9 @@ export const TRANSLATIONS = {
     planShareTitle: 'My walk around Zacatecas',
     planLinkCopied: 'Link copied',
     planLinkCopyFailed: 'Could not copy the link',
+    planShareNoPlaces: 'This walk only has stalls, and links can’t carry them yet.',
+    planLinkCopiedNoStalls: 'Link copied, without the stalls: links can’t carry them yet.',
+    planShareNoStalls: 'The link leaves out the stalls: links can’t carry them yet.',
     planLinkBroken: 'That plan link no longer works. Here is the city.',
     planSharedTitle: 'Shared plan',
     noticeLastPlan: 'Your last plan',

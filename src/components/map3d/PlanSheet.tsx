@@ -31,7 +31,7 @@ export const PlanSheet: React.FC<PlanSheetProps> = ({ language, title, stops, on
         <div className="min-w-0">
           <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#9A3412]">
             <MapPin className="w-3 h-3" />
-            {t.view3dPlanTag} · {t.view3dStopsCount.replace('{n}', String(stops.length))}
+            {t.view3dPlanTag} · {(stops.length === 1 ? t.view3dStopsCountOne : t.view3dStopsCount).replace('{n}', String(stops.length))}
           </p>
           <p className="mt-0.5 text-sm font-bold leading-tight text-stone-900 truncate">{title[language]}</p>
         </div>

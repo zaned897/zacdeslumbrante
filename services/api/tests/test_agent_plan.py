@@ -120,8 +120,10 @@ def test_avoid_recalculates_without_that_stop() -> None:
 def test_long_wait_offers_another_option() -> None:
     body = ask(hungry=True, at=NOON)
     long_wait = next(s for s in body["stops"] if (s["waitMin"] or 0) >= 15)
-    note = next(n for n in body["notes"] if long_wait["placeId"] in n["es"])
+    note = next(n for n in body["notes"] if n["es"].startswith(long_wait["name"]["es"]))
     assert "¿Te propongo otra opción cerca?" in note["es"]
+    # Lo lee el visitante: nada de la API (#279).
+    assert "avoid" not in note["es"] and "avoid" not in note["en"]
 
 
 def test_budget_leaves_out_what_costs_more() -> None:

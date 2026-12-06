@@ -445,10 +445,11 @@ def _notes(
     for s in long_waits:
         notes.append(
             LocalizedText(
+                # Lo lee el visitante en la hoja (#279): sin detalles de la API como `avoid`.
                 es=f"{s.name.es}: hay espera larga (unos {s.wait_min} min). "
-                f'¿Te propongo otra opción cerca? Pide el plan con avoid: ["{s.place_id}"].',
+                "¿Te propongo otra opción cerca? Toca «Otra opción» en esa parada.",
                 en=f"{s.name.en}: long wait (about {s.wait_min} min). "
-                f'Want another option nearby? Ask again with avoid: ["{s.place_id}"].',
+                "Want another option nearby? Tap “Another option” on that stop.",
             )
         )
     if request.mobility != "a-pie":
