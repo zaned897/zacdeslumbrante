@@ -3,26 +3,289 @@
   "monuments": [
     {
       "id": "catedral",
-      "buildingIds": [8821, 8826, 8827],
+      "buildingIds": [
+        8821,
+        8826,
+        8827
+      ],
       "model": "/models/monumentos/catedral-prueba.glb",
-      "position": { "lat": 22.775586, "lng": -102.572145 },
+      "position": {
+        "lat": 22.775586,
+        "lng": -102.572145
+      },
       "rotation": 22.1,
       "scale": 1,
       "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
       "author": "Modelo de prueba de zacdeslumbrante",
       "poiId": "catedral-zacatecas",
-      "focus": { "heading": 135, "tilt": 60, "range": 400 }
+      "focus": {
+        "heading": 135,
+        "tilt": 60,
+        "range": 400
+      }
+    },
+    {
+      "id": "palacio-de-gobierno",
+      "buildingIds": [
+        8714
+      ],
+      "model": "/models/monumentos/palacio-de-gobierno.glb",
+      "position": {
+        "lat": 22.776051,
+        "lng": -102.571708
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "plaza-armas",
+      "focus": {
+        "heading": 250,
+        "tilt": 58,
+        "range": 320
+      }
+    },
+    {
+      "id": "mercado-gonzalez-ortega",
+      "buildingIds": [
+        8897
+      ],
+      "model": "/models/monumentos/mercado-gonzalez-ortega.glb",
+      "position": {
+        "lat": 22.775047,
+        "lng": -102.572695
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "mercado-gonzalez-ortega",
+      "focus": {
+        "heading": 135,
+        "tilt": 58,
+        "range": 320
+      }
+    },
+    {
+      "id": "teatro-calderon",
+      "buildingIds": [
+        7077
+      ],
+      "model": "/models/monumentos/teatro-calderon.glb",
+      "position": {
+        "lat": 22.77512,
+        "lng": -102.57343
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "teatro-calderon",
+      "focus": {
+        "heading": 60,
+        "tilt": 58,
+        "range": 320
+      }
+    },
+    {
+      "id": "santo-domingo",
+      "buildingIds": [
+        8878
+      ],
+      "model": "/models/monumentos/santo-domingo.glb",
+      "position": {
+        "lat": 22.77651,
+        "lng": -102.573223
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "parroquia-santo-domingo",
+      "focus": {
+        "heading": 210,
+        "tilt": 58,
+        "range": 320
+      }
+    },
+    {
+      "id": "museo-pedro-coronel",
+      "buildingIds": [
+        7107
+      ],
+      "model": "/models/monumentos/museo-pedro-coronel.glb",
+      "position": {
+        "lat": 22.776316,
+        "lng": -102.57372
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "museo-pedro-coronel",
+      "focus": {
+        "heading": 135,
+        "tilt": 58,
+        "range": 340
+      }
+    },
+    {
+      "id": "san-agustin",
+      "buildingIds": [
+        7033
+      ],
+      "model": "/models/monumentos/san-agustin.glb",
+      "position": {
+        "lat": 22.774393,
+        "lng": -102.574328
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "ex-templo-de-san-agustin",
+      "focus": {
+        "heading": 135,
+        "tilt": 58,
+        "range": 320
+      }
+    },
+    {
+      "id": "museo-rafael-coronel",
+      "buildingIds": [],
+      "model": "/models/monumentos/museo-rafael-coronel.glb",
+      "position": {
+        "lat": 22.78209,
+        "lng": -102.57034
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "museo-rafael-coronel",
+      "focus": {
+        "heading": 135,
+        "tilt": 58,
+        "range": 300
+      }
+    },
+    {
+      "id": "acueducto-el-cubo",
+      "buildingIds": [],
+      "model": "/models/monumentos/acueducto-el-cubo.glb",
+      "position": {
+        "lat": 22.768801,
+        "lng": -102.576075
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "acueducto-el-cubo",
+      "focus": {
+        "heading": 100,
+        "tilt": 62,
+        "range": 300
+      }
+    },
+    {
+      "id": "parroquia-fatima",
+      "buildingIds": [
+        5795
+      ],
+      "model": "/models/monumentos/parroquia-fatima.glb",
+      "position": {
+        "lat": 22.770373,
+        "lng": -102.57864
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "parroquia-fatima",
+      "focus": {
+        "heading": 135,
+        "tilt": 58,
+        "range": 320
+      }
+    },
+    {
+      "id": "plaza-toros-san-pedro",
+      "buildingIds": [
+        6661
+      ],
+      "model": "/models/monumentos/plaza-toros-san-pedro.glb",
+      "position": {
+        "lat": 22.768774,
+        "lng": -102.575778
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "focus": {
+        "heading": 315,
+        "tilt": 62,
+        "range": 340
+      }
+    },
+    {
+      "id": "museo-francisco-goitia",
+      "buildingIds": [
+        5766
+      ],
+      "model": "/models/monumentos/museo-francisco-goitia.glb",
+      "position": {
+        "lat": 22.770422,
+        "lng": -102.577618
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "museo-francisco-goitia",
+      "focus": {
+        "heading": 135,
+        "tilt": 58,
+        "range": 300
+      }
+    },
+    {
+      "id": "mina-el-eden",
+      "buildingIds": [],
+      "model": "/models/monumentos/mina-el-eden.glb",
+      "position": {
+        "lat": 22.7778,
+        "lng": -102.5794
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "poiId": "mina-el-eden",
+      "focus": {
+        "heading": 90,
+        "tilt": 55,
+        "range": 280
+      }
     },
     {
       "id": "mausoleo-hombres-ilustres",
       "buildingIds": [],
       "model": "/models/monumentos/mausoleo-hombres-ilustres.glb",
-      "position": { "lat": 22.777072, "lng": -102.563998 },
+      "position": {
+        "lat": 22.777072,
+        "lng": -102.563998
+      },
       "rotation": 193.7,
       "scale": 1,
       "license": "CC0 1.0; ubicación y contorno de OpenStreetMap way/292466777 (ODbL 1.0)",
       "author": "arturojurardz-crypto con Claude Code (scripts/gen-maqueta-mausoleo.mjs)",
-      "focus": { "heading": 15, "tilt": 60, "range": 200 }
+      "focus": {
+        "heading": 15,
+        "tilt": 60,
+        "range": 200
+      }
     }
   ]
 }

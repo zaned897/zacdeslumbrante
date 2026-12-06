@@ -56,8 +56,8 @@
    "totalMin": 53,
    "notes": [
     {
-     "es": "Gorditas La Imaginaria: hay espera larga (unos 20 min). ¿Te propongo otra opción cerca? Pide el plan con avoid: [\"gorditas-la-imaginaria\"].",
-     "en": "Gorditas La Imaginaria: long wait (about 20 min). Want another option nearby? Ask again with avoid: [\"gorditas-la-imaginaria\"]."
+     "es": "Gorditas La Imaginaria: hay espera larga (unos 20 min). ¿Te propongo otra opción cerca? Toca «Otra opción» en esa parada.",
+     "en": "Gorditas La Imaginaria: long wait (about 20 min). Want another option nearby? Tap “Another option” on that stop."
     }
    ],
    "_mock": true
@@ -222,8 +222,8 @@
    "totalMin": 73,
    "notes": [
     {
-     "es": "Nieves de Prueba: hay espera larga (unos 15 min). ¿Te propongo otra opción cerca? Pide el plan con avoid: [\"nieves-de-prueba\"].",
-     "en": "Nieves de Prueba: long wait (about 15 min). Want another option nearby? Ask again with avoid: [\"nieves-de-prueba\"]."
+     "es": "Nieves de Prueba: hay espera larga (unos 15 min). ¿Te propongo otra opción cerca? Toca «Otra opción» en esa parada.",
+     "en": "Nieves de Prueba: long wait (about 15 min). Want another option nearby? Tap “Another option” on that stop."
     },
     {
      "es": "Te quedan unos 17 min libres.",

@@ -444,7 +444,7 @@ El agente arma el paseo con **reglas simples, sin LLM**. Las reglas son las de `
     }
   ],
   "totalMin": 54,
-  "notes": [{ "es": "Gorditas La Imaginaria: hay espera larga (unos 20 min). ¿Te propongo otra opción cerca? Pide el plan con avoid: [\"gorditas-la-imaginaria\"].", "en": "…" }]
+  "notes": [{ "es": "Gorditas La Imaginaria: hay espera larga (unos 20 min). ¿Te propongo otra opción cerca? Toca «Otra opción» en esa parada.", "en": "…" }]
 }
 ```
 - **Candidatos:**
