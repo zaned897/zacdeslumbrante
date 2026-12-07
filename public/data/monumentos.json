@@ -328,6 +328,25 @@
         "tilt": 58,
         "range": 300
       }
+    },
+    {
+      "id": "estatuas-ecuestres-bufa",
+      "buildingIds": [],
+      "model": "/models/monumentos/estatuas-ecuestres-bufa.glb",
+      "position": {
+        "lat": 22.777862,
+        "lng": -102.565255
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; ubicación de OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maqueta-estatuas-bufa.mjs (zacdeslumbrante)",
+      "poiId": "estatuas-ecuestres-bufa",
+      "focus": {
+        "heading": 90,
+        "tilt": 55,
+        "range": 220
+      }
     }
   ]
 }
