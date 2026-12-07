@@ -89,6 +89,8 @@ import { CableRideCard, CollectionCard } from './map3d/MenuCards';
 import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
 import { IntentFilterCard, IntentFilterChips } from './map3d/IntentFilters';
+import { TodayChip, TodaySheet } from './map3d/TodaySheet';
+import { loadAgenda, type Agenda, type PlanWanted } from '../data/todayAgenda';
 import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
 import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
 import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
@@ -166,7 +168,7 @@ interface Map3DViewProps {
   /** Abre la hoja de la cuenta desde el encabezado (#112); sin él no hay botón. */
   onOpenAccount?: () => void;
   /** «Arma tu paseo» (#167) desde la tarjeta de la mascota; `start`, el jugador si lo hay. */
-  onBuildPlan?: (start: { lat: number; lng: number } | null) => void;
+  onBuildPlan?: (start: { lat: number; lng: number } | null, wanted?: PlanWanted) => void;
   /** «Empezar» de «Arma tu paseo»: entrar a Explorar en cuanto la ciudad esté lista (y avisar con `onExploreHandled`). */
   exploreRequest?: boolean;
   onExploreHandled?: () => void;
@@ -270,6 +272,16 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [filterInView, setFilterInView] = useState<number | null>(null);
   /** Eventos de hoy que mandó la API al arrancar; null sin API, y entonces «Hoy» no sale. */
   const todayEvents = useMemo(() => backendEvents(), []);
+  /** «Hoy en Zacatecas» (#163): hoy y el fin de semana; null sin API, y entonces no hay chip. */
+  const [agenda, setAgenda] = useState<Agenda | null>(null);
+  const [todayOpen, setTodayOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadAgenda().then((a) => live && setAgenda(a));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [pickingSpot, setPickingSpot] = useState(false);
   const [vendorDraft, setVendorDraft] = useState<VendorDraft>(readDraft);
   const updateVendorDraft = useCallback((draft: VendorDraft) => {
@@ -1196,7 +1208,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       {showFilters && (
         <IntentFilterChips
           language={language}
-          filters={todayEvents ? INTENT_FILTERS : INTENT_FILTERS.filter((f) => f !== 'hoy')}
+          // «Hoy» ya no es un filtro: es el chip de la hoja «Hoy en Zacatecas» (#163, propuesta M), al inicio.
+          filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
+          leading={<TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />}
           active={activeIntent}
           onChange={(next) => {
             // La tarjeta del filtro toma el lugar de la del lugar elegido.
@@ -1218,6 +1232,33 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           inView={filterInView}
           todayEvents={(todayEvents ?? []).map((e) => e.name[language])}
           className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
+        />
+      )}
+
+      {agenda && (
+        <TodaySheet
+          open={todayOpen && showFilters}
+          onClose={() => setTodayOpen(false)}
+          language={language}
+          agenda={agenda}
+          now={new Date()}
+          canSeeOnMap={(placeId) => scenePois.some((p) => p.kind === 'place' && p.placeId === placeId && inCity3d(p))}
+          onSeeOnMap={(placeId) => {
+            const poi = scenePois.find((p) => p.kind === 'place' && p.placeId === placeId);
+            setTodayOpen(false);
+            if (!poi) return;
+            setIntent(null);
+            setAskPlace(null);
+            void selectPoi(poi);
+          }}
+          onAddToWalk={
+            onBuildPlan
+              ? (item) => {
+                  setTodayOpen(false);
+                  onBuildPlan(null, { placeId: item.event.placeId as string, name: item.event.name, townId: item.event.townId ?? null });
+                }
+              : undefined
+          }
         />
       )}
 

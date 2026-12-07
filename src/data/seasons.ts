@@ -216,6 +216,12 @@ export interface BackendEvent {
   provisional: boolean;
   sourceUrl: string | null;
   sourceNote: string | null;
+  /** Pueblo (#160); null = la capital o todo el estado. */
+  townId?: string | null;
+  /** AAAA-MM-DD de la última revisión de la fuente. */
+  reviewedAt?: string | null;
+  /** La API solo manda publicados; los automáticos de #162 llegan `pending` y no se muestran. */
+  status?: 'published' | 'pending';
   _mock: boolean;
 }
 

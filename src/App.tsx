@@ -23,6 +23,7 @@ import type { MapPlan } from './scene3d/mapPlan';
 import { PLAN_LINK_PARAM, decodePlan, planUrl, type PlanParams } from './data/planLink';
 import { readLastPlan, saveLastPlan, type LastPlan } from './progress/lastPlan';
 import { PlanBuilderSheet } from './components/app/PlanBuilderSheet';
+import type { PlanWanted } from './data/todayAgenda';
 import { usePrivacyGate } from './components/app/PrivacySheet';
 import { AGENT_WALK_ID, type AgentPlan } from './data/agentPlan';
 import { startWalkNow } from './pet/walkNow';
@@ -122,7 +123,8 @@ export default function App() {
   const [isItineraryModalOpen, setIsItineraryModalOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   // «Arma tu paseo» (#167): abierta desde la tarjeta de la mascota o desde Planes; `start` solo si hay jugador.
-  const [planBuilder, setPlanBuilder] = useState<{ start: { lat: number; lng: number } | null } | null>(null);
+  // `wanted`: el evento de «Hoy en Zacatecas» que se quiere en el paseo (#163).
+  const [planBuilder, setPlanBuilder] = useState<{ start: { lat: number; lng: number } | null; wanted?: PlanWanted } | null>(null);
   // «Empezar»: al llegar a la ciudad se entra a Explorar, como «Salir» de la mascota.
   const [exploreRequest, setExploreRequest] = useState(false);
   const privacy = usePrivacyGate(language);
@@ -587,7 +589,7 @@ export default function App() {
               language={language}
               onToggleLanguage={toggleLanguage}
               onOpenAccount={() => setIsAccountOpen(true)}
-              onBuildPlan={(start) => setPlanBuilder({ start })}
+              onBuildPlan={(start, wanted) => setPlanBuilder({ start, wanted })}
               exploreRequest={exploreRequest}
               onExploreHandled={() => setExploreRequest(false)}
               plan={mapPlan?.plan ?? null}
@@ -697,6 +699,7 @@ export default function App() {
         onClose={() => setPlanBuilder(null)}
         language={language}
         start={planBuilder?.start ?? null}
+        wanted={planBuilder?.wanted ?? null}
         onShowOnMap={handleShowAgentPlan}
         onStart={handleStartAgentPlan}
       />
