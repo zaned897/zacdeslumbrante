@@ -22,5 +22,10 @@ Este repo produce **prototipos**, no producto. Cada issue, rama y PR declara un 
 - **Nada de secretos ni datos personales**, en ningún nivel.
 - **Tests:** sketch y mock → ninguno obligatorio; demo → 1 smoke test del flujo; PoC → el script o test que produce la evidencia.
 
+## Experimentos
+- **Al empezar** una issue `poc` o `demo`, o al elegir «para probar» entre varias opciones: revisa el índice de `docs/experimentos/README.md`. Si ya se probó, parte de su decisión.
+- **Si la tarea prueba algo:** abre su ficha `docs/experimentos/NNN-tema.md` con la plantilla del README, con el criterio de éxito y el de «cuándo cambiar», y agrégala al índice como `en curso`.
+- **Al cerrar:** llena «Resultado» y «Decisión» con evidencia y actualiza su estado en el índice. Una ficha sin resultado no cierra la issue.
+
 ## Al cerrar
 En el PR: nivel, cómo verlo/correrlo (comando o URL), evidencia (captura, gif o números), lista de `PROTO:` añadidos, y qué issue sería el siguiente nivel (propónla, no la implementes).
