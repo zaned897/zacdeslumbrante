@@ -330,6 +330,7 @@ export const TRANSLATIONS = {
     // «Hoy en Zacatecas» (#163, propuesta M): el chip de la ciudad 3D y su hoja.
     todayChip: 'Hoy',
     todayChipLabel: 'Hoy en Zacatecas: {n} eventos',
+    todayChipLabelOne: 'Hoy en Zacatecas: 1 evento',
     todayTitle: 'Hoy en Zacatecas',
     todaySubtitle: '{date} · y el fin de semana',
     todaySubtitleSunday: '{date}',
@@ -346,6 +347,7 @@ export const TRANSLATIONS = {
     todayAddToWalk: 'Agregar al paseo',
     todayAddOnlyToday: 'Se puede agregar al paseo el día del evento.',
     planWantedMissing: '«{name}» no entró en este paseo: no cupo en el tiempo o ya no está abierto a esa hora. Prueba con más tiempo.',
+    planWantedForm: 'Con «{name}», si cabe en el paseo.',
     planWantedOtherTown: '«{name}» es en {town}: el paseo solo suma los eventos del pueblo donde empieza.',
     menuAttractions: 'Atracciones',
     menuSky: 'Cielo',
@@ -1105,6 +1107,7 @@ export const TRANSLATIONS = {
     // “Today in Zacatecas” (#163, proposal M): the 3D city chip and its sheet.
     todayChip: 'Today',
     todayChipLabel: 'Today in Zacatecas: {n} events',
+    todayChipLabelOne: 'Today in Zacatecas: 1 event',
     todayTitle: 'Today in Zacatecas',
     todaySubtitle: '{date} · and the weekend',
     todaySubtitleSunday: '{date}',
@@ -1121,6 +1124,7 @@ export const TRANSLATIONS = {
     todayAddToWalk: 'Add to walk',
     todayAddOnlyToday: 'You can add it to a walk on the day of the event.',
     planWantedMissing: '“{name}” didn’t make it into this walk: it didn’t fit in the time or isn’t open at that hour. Try with more time.',
+    planWantedForm: 'With “{name}”, if it fits in the walk.',
     planWantedOtherTown: '“{name}” is in {town}: the walk only adds events from the town where it starts.',
     menuAttractions: 'Attractions',
     menuSky: 'Sky',

@@ -21,6 +21,11 @@ Quedaron fuera:
 - Las dos llamadas hacen notar la espera o duplican eventos que el `id` no alcanza a juntar.
 - Otra pantalla (por ejemplo el plan del agente) también necesita los eventos de varios pueblos.
 
-**Resultado:** pendiente.
+**Resultado:** primera medición en la preview del PR #388 (7 dic 2026):
+- La feria aparece una sola vez en «Hoy», con «Fecha por confirmar»: la capital no trajo eventos ese día y `town=guadalupe` trajo `feria-virgen-guadalupe`.
+- Tiempo: las dos llamadas en paralelo tardaron ~814 ms en total, lo mismo que cada una sola (814 y 813 ms). No suma espera.
+- La hoja pide hoy, sábado y domingo, así que entre semana son 6 llamadas en paralelo, no 2.
+- Con una llamada caída se muestra lo que llegó (prueba `todayAgenda.test.ts`).
+- Hallazgo: «Agregar al paseo» de la feria no la suma, porque el paseo parte de la Plaza de Armas y el agente solo usa eventos del pueblo donde empieza. La hoja lo explica («es en Guadalupe…»). Si el dueño quiere que sí entre, eso apunta a la opción 2 o a decidir el punto de partida.
 
 **Decisión:** pendiente.

@@ -28,7 +28,7 @@ export const TodayChip: React.FC<ChipProps> = ({ language, agenda, onOpen }) => 
     <button
       type="button"
       onClick={onOpen}
-      aria-label={t.todayChipLabel.replace('{n}', String(n))}
+      aria-label={n === 1 ? t.todayChipLabelOne : t.todayChipLabel.replace('{n}', String(n))}
       className="jelly flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-[#9A3412] bg-white px-3 py-1.5 text-[13px] font-bold text-[#9A3412] shadow-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412]"
     >
       <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />

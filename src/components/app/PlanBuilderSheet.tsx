@@ -257,6 +257,7 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
             })}
           </Section>
           {startNote}
+          {wanted && <p className="text-xs font-semibold text-carbon">{t.planWantedForm.replace('{name}', wanted.name[language])}</p>}
         </div>
       ) : phase === 'error' ? (
         <div role="alert" className="space-y-1 rounded-2xl border border-linea bg-caliza p-4">
