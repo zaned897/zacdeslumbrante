@@ -1,0 +1,405 @@
+{
+  "_mock": true,
+  "_note": "Banco de acertijos y trivias del centro (#224). Cada dato sale de src/data/places.ts (campo indicado en sourceNote) y su sourceUrl es la fuente oficial que ese lugar cita. Las respuestas se comparan sin mayúsculas, acentos ni signos (normalize_answer en app/models/riddles.py).",
+  "riddles": [
+    {
+      "id": "acertijo-catedral",
+      "placeId": "catedral-zacatecas",
+      "kind": "riddle",
+      "question": {
+        "es": "Me labraron en cantera rosa entre 1730 y 1760 y mi fachada parece un retablo de piedra. ¿Quién soy?",
+        "en": "I was carved in pink cantera stone between 1730 and 1760, and my façade looks like a stone altarpiece. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Catedral",
+          "Catedral de Zacatecas",
+          "Catedral Basílica",
+          "Catedral Basílica de Zacatecas"
+        ],
+        "en": [
+          "Cathedral",
+          "Zacatecas Cathedral",
+          "Cathedral Basilica",
+          "Cathedral Basilica of Zacatecas"
+        ]
+      },
+      "hint": {
+        "es": "Estoy en la Avenida Hidalgo, junto a la Plaza de Armas.",
+        "en": "I stand on Avenida Hidalgo, next to the Plaza de Armas."
+      },
+      "sourceUrl": "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+      "sourceNote": "places.ts · catedral-zacatecas · descriptionEs y address"
+    },
+    {
+      "id": "acertijo-bufa",
+      "placeId": "cerro-de-la-bufa",
+      "kind": "riddle",
+      "question": {
+        "es": "Desde mi cima, a 2,610 metros, se ve toda la ciudad, y en 1914 fui escenario de la batalla de Francisco Villa. ¿Quién soy?",
+        "en": "From my summit, 2,610 metres up, you can see the whole city, and in 1914 I was the stage of Pancho Villa's battle. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Cerro de la Bufa",
+          "La Bufa",
+          "Bufa"
+        ],
+        "en": [
+          "Cerro de la Bufa",
+          "La Bufa",
+          "Bufa",
+          "Bufa Hill"
+        ]
+      },
+      "hint": {
+        "es": "Llegas caminando o en teleférico.",
+        "en": "You can walk up or take the cable car."
+      },
+      "sourceUrl": "https://www.zacatecastravel.com/actividades",
+      "sourceNote": "places.ts · cerro-de-la-bufa · descriptionEs y highlights"
+    },
+    {
+      "id": "acertijo-mina",
+      "placeId": "mina-el-eden",
+      "kind": "riddle",
+      "question": {
+        "es": "Me explotaron desde 1586 en el auge de la plata. Hoy me recorres en un tren subterráneo. ¿Quién soy?",
+        "en": "I was worked from 1586 during the silver boom. Today you ride through me on an underground train. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Mina El Edén",
+          "Mina del Edén",
+          "El Edén",
+          "Mina Eden"
+        ],
+        "en": [
+          "El Eden Mine",
+          "El Edén Silver Mine",
+          "Eden Mine",
+          "El Eden"
+        ]
+      },
+      "hint": {
+        "es": "Tengo un acceso junto a la estación del teleférico en el Cerro del Grillo.",
+        "en": "One of my entrances is next to the cable car station on Cerro del Grillo."
+      },
+      "sourceUrl": "https://www.zacatecastravel.com/actividades",
+      "sourceNote": "places.ts · mina-el-eden · descriptionEs y highlights"
+    },
+    {
+      "id": "acertijo-teleferico",
+      "placeId": "teleferico-zacatecas",
+      "kind": "riddle",
+      "question": {
+        "es": "Uno el Cerro del Grillo con el Cerro de la Bufa en unos 2 minutos, colgado sobre los callejones. ¿Quién soy?",
+        "en": "I link Cerro del Grillo and Cerro de la Bufa in about 2 minutes, hanging above the alleys. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Teleférico",
+          "Teleférico de Zacatecas"
+        ],
+        "en": [
+          "Cable car",
+          "Zacatecas Cable Car",
+          "Teleferico"
+        ]
+      },
+      "hint": {
+        "es": "Fui el primer teleférico turístico de México.",
+        "en": "I was Mexico's first tourist cable car."
+      },
+      "sourceUrl": "https://www.zacatecastravel.com/actividades",
+      "sourceNote": "places.ts · teleferico-zacatecas · descriptionEs y highlights"
+    },
+    {
+      "id": "acertijo-rafael-coronel",
+      "placeId": "museo-rafael-coronel",
+      "kind": "riddle",
+      "question": {
+        "es": "Vivo en las ruinas de un convento franciscano del siglo XVI y guardo más de 10,000 máscaras. ¿Quién soy?",
+        "en": "I live in the ruins of a 16th-century Franciscan convent and keep more than 10,000 masks. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Museo Rafael Coronel",
+          "Rafael Coronel",
+          "Museo de las Máscaras"
+        ],
+        "en": [
+          "Rafael Coronel Museum",
+          "Rafael Coronel",
+          "Museo Rafael Coronel"
+        ]
+      },
+      "hint": {
+        "es": "Estoy en el Callejón de San Francisco, en el barrio del mismo nombre.",
+        "en": "I'm on Callejón de San Francisco, in the neighbourhood of the same name."
+      },
+      "sourceUrl": "https://culturazac.gob.mx/museos/",
+      "sourceNote": "places.ts · museo-rafael-coronel · descriptionEs y highlights"
+    },
+    {
+      "id": "acertijo-felguerez",
+      "placeId": "museo-felguerez",
+      "kind": "riddle",
+      "question": {
+        "es": "Fui seminario y luego penal en el siglo XIX; hoy guardo arte abstracto y los Murales de Osaka. ¿Quién soy?",
+        "en": "I was a seminary and then a 19th-century prison; today I hold abstract art and the Osaka Murals. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Museo Felguérez",
+          "Museo de Arte Abstracto Manuel Felguérez",
+          "Manuel Felguérez",
+          "Felguérez"
+        ],
+        "en": [
+          "Felguerez Museum",
+          "Manuel Felguérez Museum of Abstract Art",
+          "Manuel Felguerez",
+          "Felguerez"
+        ]
+      },
+      "hint": {
+        "es": "Estoy en la calle Colón, esquina con Seminario.",
+        "en": "I'm on Calle Colón at the corner of Seminario."
+      },
+      "sourceUrl": "https://maamf.com.mx/",
+      "sourceNote": "places.ts · museo-felguerez · descriptionEs, highlights y address"
+    },
+    {
+      "id": "acertijo-teatro",
+      "placeId": "teatro-calderon",
+      "kind": "riddle",
+      "question": {
+        "es": "Soy una joya porfiriana de estilo neorrenacentista, con palcos en herradura y espejos franceses. ¿Quién soy?",
+        "en": "I'm a Porfirian jewel in Renaissance Revival style, with horseshoe boxes and French mirrors. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Teatro Fernando Calderón",
+          "Teatro Calderón",
+          "Teatro Calderon"
+        ],
+        "en": [
+          "Fernando Calderón Theater",
+          "Calderon Theater",
+          "Teatro Calderón"
+        ]
+      },
+      "hint": {
+        "es": "Me administra la Universidad Autónoma de Zacatecas y estoy en la Avenida Hidalgo.",
+        "en": "The Autonomous University of Zacatecas runs me, on Avenida Hidalgo."
+      },
+      "sourceUrl": "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+      "sourceNote": "places.ts · teatro-calderon · descriptionEs, highlights y address"
+    },
+    {
+      "id": "acertijo-acueducto",
+      "placeId": "acueducto-el-cubo",
+      "kind": "riddle",
+      "question": {
+        "es": "Mis arcos de cantera rosa llevaban agua hasta una fuente de la ciudad; hoy bordeo el parque Sierra de Álica. ¿Quién soy?",
+        "en": "My pink stone arches carried water to a city fountain; today I border Sierra de Álica park. Who am I?"
+      },
+      "answers": {
+        "es": [
+          "Acueducto El Cubo",
+          "Acueducto del Cubo",
+          "El Acueducto",
+          "Acueducto"
+        ],
+        "en": [
+          "El Cubo Aqueduct",
+          "Aqueduct",
+          "Acueducto El Cubo"
+        ]
+      },
+      "hint": {
+        "es": "Me levantaron a finales del siglo XVIII.",
+        "en": "I was built at the end of the 18th century."
+      },
+      "sourceUrl": "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+      "sourceNote": "places.ts · acueducto-el-cubo · descriptionEs y highlights"
+    },
+    {
+      "id": "trivia-catedral-unesco",
+      "placeId": "catedral-zacatecas",
+      "kind": "trivia",
+      "question": {
+        "es": "¿En qué año la UNESCO declaró Patrimonio de la Humanidad al centro donde está la Catedral?",
+        "en": "In what year did UNESCO list the historic centre where the Cathedral stands as World Heritage?"
+      },
+      "answers": {
+        "es": [
+          "1993"
+        ],
+        "en": [
+          "1993"
+        ]
+      },
+      "hint": {
+        "es": "Fue en la década de los noventa.",
+        "en": "It was in the 1990s."
+      },
+      "sourceUrl": "https://whc.unesco.org/en/list/676/",
+      "sourceNote": "places.ts · catedral-zacatecas · highlights; knowledgeBase.ts · unesco-whc-676"
+    },
+    {
+      "id": "trivia-bufa-santuario",
+      "placeId": "cerro-de-la-bufa",
+      "kind": "trivia",
+      "question": {
+        "es": "¿A qué virgen está dedicado el santuario de 1548 en la cima de La Bufa?",
+        "en": "Which Virgin is the 1548 sanctuary at the top of La Bufa dedicated to?"
+      },
+      "answers": {
+        "es": [
+          "Patrocinio",
+          "Virgen del Patrocinio",
+          "Nuestra Señora del Patrocinio"
+        ],
+        "en": [
+          "Patrocinio",
+          "Our Lady of Patrocinio",
+          "Virgen del Patrocinio"
+        ]
+      },
+      "hint": {
+        "es": "Está en la cima del cerro, junto al mirador y al Museo de la Toma de Zacatecas.",
+        "en": "It's at the top of the hill, by the lookout and the Museum of the Taking of Zacatecas."
+      },
+      "sourceUrl": "https://www.zacatecastravel.com/actividades",
+      "sourceNote": "places.ts · cerro-de-la-bufa · highlights"
+    },
+    {
+      "id": "trivia-teleferico-ano",
+      "placeId": "teleferico-zacatecas",
+      "kind": "trivia",
+      "question": {
+        "es": "¿En qué año empezó a funcionar el primer teleférico turístico de México, el de Zacatecas?",
+        "en": "In what year did Mexico's first tourist cable car, in Zacatecas, start running?"
+      },
+      "answers": {
+        "es": [
+          "1979"
+        ],
+        "en": [
+          "1979"
+        ]
+      },
+      "hint": {
+        "es": "Fue a finales de los setenta.",
+        "en": "It was in the late seventies."
+      },
+      "sourceUrl": "https://www.zacatecastravel.com/actividades",
+      "sourceNote": "places.ts · teleferico-zacatecas · highlights"
+    },
+    {
+      "id": "trivia-pedro-coronel-edificio",
+      "placeId": "museo-pedro-coronel",
+      "kind": "trivia",
+      "question": {
+        "es": "Antes de ser el Museo Pedro Coronel, ¿qué fue su edificio?",
+        "en": "Before it became the Pedro Coronel Museum, what was its building?"
+      },
+      "answers": {
+        "es": [
+          "Colegio jesuita",
+          "Colegio de San Luis Gonzaga",
+          "Ex Colegio Jesuita de San Luis Gonzaga",
+          "Colegio de los jesuitas"
+        ],
+        "en": [
+          "Jesuit college",
+          "Jesuit College of San Luis Gonzaga",
+          "College of San Luis Gonzaga"
+        ]
+      },
+      "hint": {
+        "es": "Fue una escuela de una orden religiosa.",
+        "en": "It was a school run by a religious order."
+      },
+      "sourceUrl": "https://culturazac.gob.mx/museos/",
+      "sourceNote": "places.ts · museo-pedro-coronel · descriptionEs"
+    },
+    {
+      "id": "trivia-goitia-obra",
+      "placeId": "museo-francisco-goitia",
+      "kind": "trivia",
+      "question": {
+        "es": "¿Qué pintor zacatecano da nombre al museo de la antigua mansión de gobernadores, autor de «Tata Jesucristo»?",
+        "en": "Which Zacatecan painter, author of «Tata Jesucristo», gives his name to the museum in the former governors' mansion?"
+      },
+      "answers": {
+        "es": [
+          "Francisco Goitia",
+          "Goitia"
+        ],
+        "en": [
+          "Francisco Goitia",
+          "Goitia"
+        ]
+      },
+      "hint": {
+        "es": "El museo está junto a los jardines de Sierra de Álica.",
+        "en": "The museum sits by the Sierra de Álica gardens."
+      },
+      "sourceUrl": "https://culturazac.gob.mx/museos/",
+      "sourceNote": "places.ts · museo-francisco-goitia · highlights y descriptionEs"
+    },
+    {
+      "id": "trivia-teatro-arquitecto",
+      "placeId": "teatro-calderon",
+      "kind": "trivia",
+      "question": {
+        "es": "¿En qué año diseñó Jesús Gómez Velasco el Teatro Fernando Calderón?",
+        "en": "In what year did Jesús Gómez Velasco design the Fernando Calderón Theater?"
+      },
+      "answers": {
+        "es": [
+          "1897"
+        ],
+        "en": [
+          "1897"
+        ]
+      },
+      "hint": {
+        "es": "Fue a finales del siglo XIX, durante el Porfiriato.",
+        "en": "It was at the end of the 19th century, during the Porfiriato."
+      },
+      "sourceUrl": "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+      "sourceNote": "places.ts · teatro-calderon · highlights"
+    },
+    {
+      "id": "trivia-plaza-festival",
+      "placeId": "plaza-armas",
+      "kind": "trivia",
+      "question": {
+        "es": "¿Qué festival tiene sede en la Plaza de Armas durante Semana Santa?",
+        "en": "Which festival is held at the Plaza de Armas during Holy Week?"
+      },
+      "answers": {
+        "es": [
+          "Festival Cultural Zacatecas",
+          "Festival Cultural",
+          "Festival Cultural de Zacatecas"
+        ],
+        "en": [
+          "Zacatecas Cultural Festival",
+          "Festival Cultural Zacatecas",
+          "Cultural Festival"
+        ]
+      },
+      "hint": {
+        "es": "Lo organiza el Instituto Zacatecano de Cultura.",
+        "en": "The Zacatecas Institute of Culture organises it."
+      },
+      "sourceUrl": "https://culturazac.gob.mx/",
+      "sourceNote": "places.ts · plaza-armas · highlights; knowledgeBase.ts · cultura-zac-gob"
+    }
+  ]
+}
