@@ -24,7 +24,9 @@ const centro = { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs)
 const rel = poly.map((p) => ({ x: p.x - centro.x, z: p.z - centro.z }));
 const punto = { x: PUNTO.x - centro.x, z: PUNTO.z - centro.z };
 
-const ALTO = 4.2; // una planta
+// Una planta (~4 m) más ~3 m que el terreno sube dentro de la huella: la capa asienta la maqueta en la
+// esquina más baja (monuments.ts), y el campus está en ladera.
+const ALTO = 7;
 const m = new Maqueta();
 m.prism('caliza', rel, 0, ALTO, 'caliza');
 m.prism('cantera', rel, ALTO, ALTO + 0.4, 'caliza'); // pretil
@@ -53,7 +55,8 @@ const anillo = (r, y, k) => {
   return [c.x + r * Math.cos(t), y, c.z + r * Math.sin(t)];
 };
 for (let k = 0; k < SEG; k++) {
-  m.quad('cantera', anillo(R, Y0, k), anillo(R, Y0, k + 1), anillo(R, Y1, k + 1), anillo(R, Y1, k));
+  // Mismo sentido que `prism`: las caras miran hacia afuera.
+  m.quad('cantera', anillo(R, Y0, k), anillo(R, Y1, k), anillo(R, Y1, k + 1), anillo(R, Y0, k + 1));
 }
 const RANURA = new Set([0, 1]); // dos gajos oscuros: la compuerta por donde mira el telescopio
 for (let j = 0; j < ANILLOS; j++) {
@@ -62,8 +65,8 @@ for (let j = 0; j < ANILLOS; j++) {
   for (let k = 0; k < SEG; k++) {
     const mat = RANURA.has(k) ? 'carbon' : 'caliza';
     const p = (f, kk) => anillo(R * Math.cos(f), Y1 + R * Math.sin(f), kk);
-    if (j === ANILLOS - 1) m.tri(mat, p(f0, k), p(f0, k + 1), [c.x, Y1 + R, c.z]);
-    else m.quad(mat, p(f0, k), p(f0, k + 1), p(f1, k + 1), p(f1, k));
+    if (j === ANILLOS - 1) m.tri(mat, p(f0, k), [c.x, Y1 + R, c.z], p(f0, k + 1));
+    else m.quad(mat, p(f0, k), p(f1, k), p(f1, k + 1), p(f0, k + 1));
   }
 }
 
