@@ -85,7 +85,8 @@ console.log(
       scale: 1,
       license: 'CC0 1.0; huella de Overture Maps (ODbL 1.0); ubicación de un colaborador (visita, dic 2026)',
       author: 'Maqueta generada con scripts/gen-maqueta-observatorio-uaz.mjs (zacdeslumbrante)',
-      focus: { heading: 200, tilt: 55, range: 160 },
+      // Casi desde arriba: los edificios del campus que la rodean son más altos y la tapan de lado.
+      focus: { heading: 330, tilt: 20, range: 80 },
     },
     null,
     2,
