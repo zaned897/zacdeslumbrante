@@ -9,11 +9,13 @@ interface ChipsProps {
   active: IntentFilterId | null;
   /** null quita el filtro: se toca el chip encendido otra vez. */
   onChange: (filter: IntentFilterId | null) => void;
+  /** Va antes de los filtros: el chip «Hoy» de la hoja «Hoy en Zacatecas» (#163). */
+  leading?: React.ReactNode;
   className?: string;
 }
 
 /** Fila de filtros por intención (#296, Propuesta N): Comer, Museos, Miradores, Templos y Hoy. */
-export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, active, onChange, className = '' }) => {
+export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, active, onChange, leading, className = '' }) => {
   const t = TRANSLATIONS[language];
   return (
     <div
@@ -22,6 +24,7 @@ export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, act
       // Mide lo que sus chips, así no tapa el mapa a su lado; en celular se desliza de lado.
       className={`flex w-max max-w-[calc(100%_-_1.5rem)] gap-2 overflow-x-auto p-0.5 [scrollbar-width:none] ${className}`}
     >
+      {leading}
       {filters.map((id) => {
         const on = active === id;
         return (

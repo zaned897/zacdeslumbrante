@@ -16,6 +16,7 @@ import {
   type AgentPlanStop,
 } from '../../data/agentPlan';
 import type { PlanParams } from '../../data/planLink';
+import { townLabel, type PlanWanted } from '../../data/todayAgenda';
 import { Sheet } from './Sheet';
 
 interface PlanBuilderSheetProps {
@@ -28,6 +29,11 @@ interface PlanBuilderSheetProps {
   onShowOnMap: (plan: AgentPlan, params: PlanParams) => void;
   /** «Empezar»: el paseo de la mascota, como «Salir» (#112). */
   onStart: (plan: AgentPlan) => void;
+  /**
+   * «Agregar al paseo» desde «Hoy en Zacatecas» (#163): el agente ya suma los eventos de hoy con lugar
+   * (#164); si este no entra, la hoja dice por qué.
+   */
+  wanted?: PlanWanted | null;
 }
 
 type Phase = 'form' | 'loading' | 'result' | 'error';
@@ -49,7 +55,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title
  * paradas; luego «Otra opción» por parada, «Ver en la ciudad» y «Empezar». Sin la API, un aviso y
  * reintentar: nunca un plan inventado.
  */
-export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClose, language, start = null, onShowOnMap, onStart }) => {
+export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClose, language, start = null, onShowOnMap, onStart, wanted = null }) => {
   const t = TRANSLATIONS[language];
   const [params, setParams] = useState<PlanParams>({ minutes: DEFAULT_MINUTES });
   const [phase, setPhase] = useState<Phase>('form');
@@ -134,6 +140,15 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
     </p>
   );
   const showResult = phase === 'result' && plan;
+  // El evento pedido que no quedó en el plan: en otro pueblo (el paseo solo suma los del pueblo donde
+  // empieza) o no cupo.
+  const wantedMissing = plan && wanted && !plan.stops.some((s) => s.placeId === wanted.placeId) ? wanted : null;
+  const wantedNote = wantedMissing
+    ? (wantedMissing.townId ? t.planWantedOtherTown.replace('{town}', townLabel(wantedMissing.townId)) : t.planWantedMissing).replace(
+        '{name}',
+        wantedMissing.name[language],
+      )
+    : null;
 
   const footer =
     phase === 'result' && plan ? (
@@ -242,6 +257,7 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
             })}
           </Section>
           {startNote}
+          {wanted && <p className="text-xs font-semibold text-carbon">{t.planWantedForm.replace('{name}', wanted.name[language])}</p>}
         </div>
       ) : phase === 'error' ? (
         <div role="alert" className="space-y-1 rounded-2xl border border-linea bg-caliza p-4">
@@ -256,8 +272,9 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
               {t.planBuildChange}
             </button>
           </div>
-          {(plan.notes.length > 0 || dropped.length > 0 || removed || anotherFailed) && (
+          {(plan.notes.length > 0 || dropped.length > 0 || removed || anotherFailed || wantedNote) && (
             <ul className="space-y-1 rounded-2xl bg-caliza px-3.5 py-2.5 text-xs leading-snug text-carbon" aria-live="polite">
+              {wantedNote && <li className="font-semibold">{wantedNote}</li>}
               {anotherFailed && <li className="font-semibold">{t.planAnotherError}</li>}
               {removed && <li className="font-semibold">{t.planNoAlternative.replace('{name}', removed.name[language])}</li>}
               {dropped.length > 0 && <li className="font-semibold">{t.planDropped.replace('{names}', dropped.map((s) => s.name[language]).join(', '))}</li>}
