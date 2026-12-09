@@ -347,6 +347,26 @@
         "tilt": 55,
         "range": 220
       }
+    },
+    {
+      "id": "observatorio-ingenieria-uaz",
+      "buildingIds": [
+        11137
+      ],
+      "model": "/models/monumentos/observatorio-ingenieria-uaz.glb",
+      "position": {
+        "lat": 22.76944,
+        "lng": -102.564595
+      },
+      "rotation": 0,
+      "scale": 1,
+      "license": "CC0 1.0; huella de Overture Maps (ODbL 1.0); ubicación de un colaborador (visita, dic 2026)",
+      "author": "Maqueta generada con scripts/gen-maqueta-observatorio-uaz.mjs (zacdeslumbrante)",
+      "focus": {
+        "heading": 200,
+        "tilt": 55,
+        "range": 160
+      }
     }
   ]
 }
