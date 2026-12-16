@@ -221,12 +221,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [enabledLayers, setEnabledLayers] = useState<Set<string>>(DEFAULT_LAYERS);
   const [layerPois, setLayerPois] = useState<Record<string, ScenePoi[]>>({});
   const [selected, setSelected] = useState<ScenePoi | null>(null);
-  const [catedralDetailsOpen, setCatedralDetailsOpen] = useState(false);
-  const [catedralDetailsMounted, setCatedralDetailsMounted] = useState(false);
-  const catedralDetailsId = useId();
+  const [placeDetailsOpen, setPlaceDetailsOpen] = useState(false);
+  const [placeDetailsMounted, setPlaceDetailsMounted] = useState(false);
+  const placeDetailsId = useId();
   useEffect(() => {
-    setCatedralDetailsOpen(false);
-    setCatedralDetailsMounted(false);
+    setPlaceDetailsOpen(false);
+    setPlaceDetailsMounted(false);
   }, [selected]);
   // Lugar elegido: la cámara voló a él; si es edificio (#334), la ciudad está atenuada y `model` trae el crédito
   // de su maqueta; si es un punto (#293), solo se corre la vista para que la tarjeta no lo tape.
@@ -638,10 +638,11 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   // Piloto #228: en móvil, el primer toque deja la maqueta a la vista.
   const catedralSheet = isPhone && engineId === 'three' && selectedPlaceId === 'catedral-zacatecas' &&
     !isExploring && !isTouring && !cabinRiding;
-  const catedralSheetCompact = catedralSheet && !catedralDetailsOpen;
+  const placeSheetCompact = !placeDetailsOpen;
   // Mantener el panel montado tras la primera apertura permite animar ambos sentidos.
   // Antes del primer toque no se montan ni descargan la portada ni los detalles.
-  const catedralRows = `grid min-h-0 motion-reduce:transition-none motion-safe:transition-[grid-template-rows] motion-safe:duration-[320ms] motion-safe:ease-in-out ${catedralDetailsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`;
+  const placeSheetTiming = 'motion-safe:duration-[400ms] motion-safe:ease-in-out';
+  const placeSheetRows = `grid min-h-0 motion-reduce:transition-none motion-safe:transition-[grid-template-rows] ${placeSheetTiming} ${placeDetailsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`;
   const showFilters =
     engineId === 'three' && status === 'ready' && !plan && !isExploring && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding;
   const activeIntent = showFilters ? intent : null;
@@ -1141,7 +1142,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         setAskPlace(selectedPlace);
         setSelected(null);
       }}
-      className={`${catedralSheet ? 'mt-1.5 min-h-11 shrink-0 focus-visible:outline-2' : 'mt-3'} flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer`}
+      className="mt-1.5 min-h-11 shrink-0 focus-visible:outline-2 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer"
     >
       <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
       {t.view3dAsk}
@@ -1176,7 +1177,6 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               {selectedPlace.schedule}
             </p>
           )}
-          {!catedralSheet && placeAskButton}
           {/* Reportar afluencia y recomendar (#174) */}
           <PlaceReport place={selectedPlace} language={language} />
         </>
@@ -1566,35 +1566,39 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <div
           ref={cardRef}
           data-testid="map3d-place-sheet"
-          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : catedralSheet ? 'bottom-8' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 glass-sheet glass-tinted ${catedralSheet ? '@container flex max-h-[42dvh] flex-col overflow-hidden p-2.5' : 'max-h-[62dvh] overflow-y-auto p-4'} ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
+          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : catedralSheet ? 'bottom-8' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 glass-sheet glass-tinted @container flex flex-col overflow-hidden p-2.5 max-h-[42dvh] md:max-h-[62dvh] ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
         >
-          {catedralSheet && (
-            <div className="flex shrink-0 items-center justify-between gap-1 px-1">
+          <div className="flex shrink-0 items-center justify-between gap-1 px-1">
               <div className="min-w-0 flex-1 py-1.5">
-                {selectedPlace?.categoryLabel && (
-                  <div className={catedralRows} aria-hidden={catedralSheetCompact || undefined}>
+                {(selectedPlace?.categoryLabel || selected.subtitle || selected.kind === 'recommendation') && (
+                  <div className={placeSheetRows} aria-hidden={placeSheetCompact || undefined}>
                     <div className="min-h-0 overflow-hidden">
-                      <p className="text-[11px] font-bold tracking-wide text-[#7C2D12]">{selectedPlace.categoryLabel[language]}</p>
+                      <p className={`text-[11px] font-bold tracking-wide ${selected.kind === 'vendor' ? 'text-[#A21A63]' : 'text-[#7C2D12]'}`}>
+                        {selected.subtitle?.[language] ?? selectedPlace?.categoryLabel?.[language] ?? t.view3dRecommended}
+                      </p>
                     </div>
                   </div>
                 )}
-                <h3 className="font-serif text-lg leading-tight text-stone-900">{selected.title[language]}</h3>
+                <h3 className="font-serif text-lg leading-tight text-stone-900">
+                  {selected.icon && !catedralSheet && <span className="mr-1">{selected.icon}</span>}
+                  {selected.title[language]}
+                </h3>
               </div>
               <button
                 type="button"
-                aria-label={catedralDetailsOpen ? t.view3dBackToModel : t.view3dOpenDetails}
-                aria-expanded={catedralDetailsOpen}
-                aria-controls={catedralDetailsId}
+                aria-label={placeDetailsOpen ? (catedralSheet ? t.view3dBackToModel : t.view3dCollapseDetails) : t.view3dOpenDetails}
+                aria-expanded={placeDetailsOpen}
+                aria-controls={placeDetailsId}
                 onClick={() => {
-                  setCatedralDetailsMounted(true);
-                  setCatedralDetailsOpen((open) => !open);
+                  setPlaceDetailsMounted(true);
+                  setPlaceDetailsOpen((open) => !open);
                 }}
                 className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-stone-300/80 text-[#7C2D12] focus-visible:outline-2"
               >
                 <ArrowUp
-                  data-testid="catedral-details-arrow"
-                  className="size-4 motion-reduce:transition-none motion-safe:transition-[transform] motion-safe:duration-[320ms] motion-safe:ease-in-out"
-                  style={{ transform: `rotate(${catedralDetailsOpen ? 180 : 0}deg)` }}
+                  data-testid="place-details-arrow"
+                  className={`size-4 motion-reduce:transition-none motion-safe:transition-[transform] ${placeSheetTiming}`}
+                  style={{ transform: `rotate(${placeDetailsOpen ? 180 : 0}deg)` }}
                   aria-hidden="true"
                 />
               </button>
@@ -1606,19 +1610,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
-            </div>
-          )}
-          <div
-            id={catedralSheet ? catedralDetailsId : undefined}
-            className={catedralSheet ? catedralRows : undefined}
-            aria-hidden={catedralSheetCompact || undefined}
-            inert={catedralSheetCompact || undefined}
-          >
-            <div className={catedralSheet ? 'flex min-h-0 flex-col overflow-hidden' : undefined}>
-              <div className={catedralSheet ? 'min-h-0 overflow-y-auto overscroll-contain' : undefined}>
-                {(!catedralSheet || catedralDetailsMounted) && <>
+          </div>
+          <div id={placeDetailsId} className={placeSheetRows} aria-hidden={placeSheetCompact || undefined} inert={placeSheetCompact || undefined}>
+            <div className="flex min-h-0 flex-col overflow-hidden">
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-1">
+                {placeDetailsMounted && <>
           {catedralSheet && (
-            <div className="px-1">
+            <div>
               {selectedPlaceId && catedralCover && catedralCoverSrc && (
                 <button
                   type="button"
@@ -1663,8 +1661,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             </div>
           )}
           {!catedralSheet && photo && (
-            <figure className="-mx-4 -mt-4 mb-3">
-              <div className="relative aspect-video overflow-hidden rounded-t-xl bg-stone-200">
+            <figure className="mb-2">
+              <div className="relative aspect-video overflow-hidden rounded-lg bg-stone-200">
                 <button
                   type="button"
                   onClick={() => selected.placeId && setViewer({ placeId: selected.placeId, photos, index: photoIndex })}
@@ -1707,7 +1705,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
                   </>
                 )}
               </div>
-              <figcaption className="px-4 pt-1.5 text-[10px] leading-snug text-stone-500">
+              <figcaption className="pt-1.5 text-[10px] leading-snug text-stone-500">
                 {photo.caption[language]} ·{' '}
                 <a href={photo.sourceUrl} target="_blank" rel="noreferrer" className="underline hover:text-stone-800">
                   {t.view3dPhotoBy.replace('{author}', photo.author).replace('{license}', photo.license)}
@@ -1716,32 +1714,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               </figcaption>
             </figure>
           )}
-          {!catedralSheet && (selected.subtitle || selected.kind === 'recommendation') && (
-            <p className={`text-[10px] font-bold uppercase tracking-wider ${selected.kind === 'vendor' ? 'text-[#E4007C]' : 'text-[#7C3AED]'}`}>
-              {selected.subtitle?.[language] ?? t.view3dRecommended}
-            </p>
+          {!catedralSheet && selected.placeId && collection[selected.placeId] && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+              <Check className="size-3" aria-hidden="true" />
+              {t.view3dFound}
+            </span>
           )}
-          {!catedralSheet && <div className="flex items-start justify-between gap-2">
-            <h3 className="font-serif font-bold text-base leading-snug text-stone-900">
-              {selected.icon && <span className="mr-1">{selected.icon}</span>}
-              {selected.title[language]}
-            </h3>
-            <div className="flex items-center gap-1 shrink-0">
-              {selected.placeId && collection[selected.placeId] && (
-                <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-green-700 bg-green-100 rounded-full whitespace-nowrap">
-                  <Check className="w-3 h-3" />
-                  {t.view3dFound}
-                </span>
-              )}
-              <button
-                onClick={() => setSelected(null)}
-                className="p-1 text-stone-500 hover:text-stone-900 cursor-pointer"
-                aria-label={t.view3dClose}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>}
           {catedralSheet ? (
             <details className="mt-2 border-t border-stone-200 px-1">
               <summary className="min-h-11 cursor-pointer py-3 text-xs font-bold text-[#7C2D12] focus-visible:outline-2">
@@ -1752,7 +1730,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           ) : placeSheetExtra}
                 </>}
               </div>
-              {catedralSheet && catedralDetailsMounted && placeAskButton}
+              {placeDetailsMounted && placeAskButton}
             </div>
           </div>
         </div>
@@ -1913,7 +1891,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           engine={engineRef.current}
           onCenter={goHome}
           t={t}
-          className={`${rideHide} ${(selected && !catedralSheetCompact) || askPlace ? 'max-md:hidden' : ''}`}
+          className={`${rideHide} ${(selected && !placeSheetCompact) || askPlace ? 'max-md:hidden' : ''}`}
         />
       )}
 

@@ -154,12 +154,13 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       assert.equal(center, 'CANVAS', 'el centro de la maqueta sigue disponible para gestos');
 
       assert.equal(await sheet.getByTestId('catedral-photo-cover').count(), 0);
-      const arrow = sheet.getByTestId('catedral-details-arrow');
+      const arrow = sheet.getByTestId('place-details-arrow');
       const detailsId = await details.getAttribute('aria-controls');
       const panel = sheet.locator(`[id="${detailsId}"]`);
       assert.equal(await panel.evaluate((el) => el.inert), true);
       assert.equal((await panel.boundingBox()).height, 0);
       assert.match(await arrow.getAttribute('style'), /rotate\(0deg\)/);
+      assert.equal(await arrow.evaluate((el) => getComputedStyle(el).transitionDuration), '0.4s');
 
       await details.evaluate((button) => {
         const panel = document.getElementById(button.getAttribute('aria-controls'));
@@ -177,7 +178,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       assert.match(await arrow.getAttribute('style'), /rotate\(180deg\)/);
       await page.waitForFunction((id) => {
         const panel = document.getElementById(id);
-        const arrow = document.querySelector('[data-testid="catedral-details-arrow"]');
+        const arrow = document.querySelector('[data-testid="place-details-arrow"]');
         return panel.dataset.runs === '1' && arrow.dataset.runs === '1';
       }, detailsId);
       const cover = sheet.getByTestId('catedral-photo-cover');
@@ -218,7 +219,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       await collapse.click();
       await page.waitForFunction((id) => {
         const panel = document.getElementById(id);
-        const arrow = document.querySelector('[data-testid="catedral-details-arrow"]');
+        const arrow = document.querySelector('[data-testid="place-details-arrow"]');
         return panel.dataset.runs === '2' && arrow.dataset.runs === '2' && panel.getBoundingClientRect().height === 0;
       }, detailsId);
       assert.ok((await sheet.boundingBox()).height < heightOpen, 'plegar reduce la altura real, no solo la opacidad');
@@ -262,7 +263,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           await sheet.getByRole('button', { name: 'Ver ficha' }).click();
           const panel = sheet.locator('div[id]').first();
           assert.equal(await panel.evaluate((el) => getComputedStyle(el).transitionProperty), 'none');
-          assert.equal(await sheet.getByTestId('catedral-details-arrow').evaluate((el) => getComputedStyle(el).transitionProperty), 'none');
+          assert.equal(await sheet.getByTestId('place-details-arrow').evaluate((el) => getComputedStyle(el).transitionProperty), 'none');
           const cover = sheet.getByTestId('catedral-photo-cover');
           if (photos.length) {
             await cover.waitFor();
@@ -289,4 +290,49 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
     }
   });
 
+  test('Ciudad 3D: la Mina comparte el plegado de 400 ms sin perder contenido móvil o de escritorio', async () => {
+    ({ chromium } = await loadPlaywright());
+    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+      for (const mobile of [375, false]) {
+        const { page, context } = await openCity(browser, undefined, mobile);
+        try {
+          await page.getByRole('button', { name: 'Abrir menú de acciones' }).click();
+          await page.getByRole('menuitem', { name: 'Atracciones', exact: true }).click();
+          await page.getByRole('menuitem', { name: 'Mina El Edén', exact: true }).click();
+          const sheet = page.getByTestId('map3d-place-sheet');
+          const open = sheet.getByRole('button', { name: 'Ver ficha' });
+          await open.waitFor();
+          assert.match(await sheet.locator('h3').innerText(), /Mina El Edén/);
+          const id = await open.getAttribute('aria-controls');
+          const panel = sheet.locator(`[id="${id}"]`);
+          assert.equal(await panel.evaluate((el) => el.inert), true);
+          const arrow = sheet.getByTestId('place-details-arrow');
+          assert.equal(await arrow.evaluate((el) => getComputedStyle(el).transitionDuration), '0.4s');
+          await open.click();
+          const fold = sheet.getByRole('button', { name: 'Plegar ficha' });
+          await fold.waitFor();
+          await page.waitForFunction((id) => {
+            const p = document.getElementById(id);
+            return p.getBoundingClientRect().height > 90 && p.getAnimations().every((a) => a.playState !== 'running');
+          }, id);
+          assert.equal(await panel.evaluate((el) => el.inert), false);
+          assert.match(await arrow.getAttribute('style'), /rotate\(180deg\)/);
+          assert.match(await sheet.innerText(), /Diario 10:00/);
+          assert.equal(await sheet.getByRole('button', { name: 'Preguntar al asistente' }).count(), 1);
+          assert.equal(await sheet.getByTestId('catedral-photo-cover').count(), 0);
+          await fold.click();
+          await page.waitForFunction((id) => document.getElementById(id).getBoundingClientRect().height === 0, id);
+          assert.equal(await panel.evaluate((el) => el.inert), true);
+          assert.match(await arrow.getAttribute('style'), /rotate\(0deg\)/);
+          await sheet.getByRole('button', { name: 'Cerrar', exact: true }).click();
+          await sheet.waitFor({ state: 'hidden' });
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+  });
 });
