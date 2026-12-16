@@ -1120,9 +1120,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const stepPhoto = (delta: number) =>
     setPhotoIndex((i) => (i + delta + photos.length) % photos.length);
 
-  // La portada solo descarga la miniatura. El visor conserva el original y sus créditos.
+  // Portada optimizada por separado: no estira la miniatura ni descarga la foto del visor.
   const catedralCover = photos[0];
-  const [failedCover, setFailedCover] = useState<string>();
+  const hasEditorialCover = catedralCover?.id === 'catedral-zacatecas-1' &&
+    catedralCover.sourceUrl === 'https://commons.wikimedia.org/wiki/File:Fachada_Frontal_de_la_Catedral_de_Zacatecas,_Zac.jpg';
+  const [failedCovers, setFailedCovers] = useState<string[]>([]);
+  const catedralCoverSrc = [hasEditorialCover ? '/photos/places/catedral-zacatecas-1-cover.webp' : '', catedralCover?.thumbUrl]
+    .find((src): src is string => !!src && !failedCovers.includes(src));
   const placeAskButton = selectedPlace ? (
     <button
       type="button"
@@ -1597,7 +1601,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             {!catedralSheetCompact && <>
           {catedralSheet && (
             <div className="px-1">
-              {selectedPlaceId && catedralCover?.thumbUrl && failedCover !== catedralCover.thumbUrl && (
+              {selectedPlaceId && catedralCover && catedralCoverSrc && (
                 <button
                   type="button"
                   aria-label={t.view3dViewerOpen}
@@ -1606,13 +1610,15 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
                   className="relative mb-2 block h-[min(24cqw,96px)] min-h-16 w-full cursor-zoom-in overflow-hidden rounded-lg bg-stone-200 focus-visible:outline-2 focus-visible:outline-[#7C2D12]"
                 >
                   <img
-                    src={catedralCover.thumbUrl}
+                    key={catedralCoverSrc}
+                    src={catedralCoverSrc}
                     alt={catedralCover.caption[language]}
                     loading="lazy"
                     decoding="async"
                     referrerPolicy="no-referrer"
-                    onError={() => setFailedCover(catedralCover.thumbUrl)}
+                    onError={() => setFailedCovers((failed) => [...failed, catedralCoverSrc])}
                     className="h-full w-full object-cover"
+                    style={hasEditorialCover ? { objectPosition: '50% 30%' } : undefined}
                   />
                   <span className="absolute bottom-1.5 right-1.5 rounded bg-stone-950/85 px-1.5 py-0.5 text-[11px] font-medium text-white">
                     {photos.length === 1 ? t.view3dCoverPhotoOne : t.view3dCoverPhotoMany.replace('{count}', String(photos.length))}

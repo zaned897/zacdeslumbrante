@@ -131,9 +131,11 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
     try {
       const thumbUrl = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       const photos = ['Fachada', 'Cúpula'].map((caption, i) => ({
-        id: `qa-${i}`, placeId: 'catedral-zacatecas', lat: 22.775586, lng: -102.572145,
+        id: i === 0 ? 'catedral-zacatecas-1' : 'qa-1', placeId: 'catedral-zacatecas', lat: 22.775586, lng: -102.572145,
         url: `/qa-foto-completa-${i}.jpg`, thumbUrl, thumbWidth: 1, thumbHeight: 1,
-        author: 'QA', license: 'CC0', sourceUrl: 'https://example.com/', caption: { es: caption, en: caption },
+        author: 'QA', license: 'CC0',
+        sourceUrl: i === 0 ? 'https://commons.wikimedia.org/wiki/File:Fachada_Frontal_de_la_Catedral_de_Zacatecas,_Zac.jpg' : 'https://example.com/',
+        caption: { es: caption, en: caption },
       }));
       const { page, requests } = await openCity(browser, undefined, true, photos);
       const marker = page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first();
@@ -161,7 +163,14 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       const cover = sheet.getByTestId('catedral-photo-cover');
       await cover.waitFor();
       assert.equal(await cover.innerText(), '2 fotos');
-      assert.equal(await cover.locator('img').getAttribute('alt'), 'Fachada');
+      const coverImage = cover.locator('img');
+      assert.equal(await coverImage.getAttribute('alt'), 'Fachada');
+      assert.equal(await coverImage.getAttribute('src'), '/photos/places/catedral-zacatecas-1-cover.webp');
+      const rendition = await coverImage.evaluate(async (image) => {
+        await image.decode();
+        return { width: image.naturalWidth, height: image.naturalHeight, position: getComputedStyle(image).objectPosition };
+      });
+      assert.deepEqual(rendition, { width: 800, height: 534, position: '50% 30%' });
       assert.ok((await sheet.boundingBox()).height <= 0.42 * 740 + 1, '42% de alto como máximo');
       assert.ok((await cover.boundingBox()).height <= 96, 'la portada no crece más de 96 px');
       assert.equal(requests.some((url) => url.includes('qa-foto-completa')), false, 'no baja la foto completa antes del visor');
@@ -226,6 +235,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           if (photos.length) {
             await cover.waitFor();
             assert.equal(await cover.innerText(), '1 foto');
+            assert.equal(await cover.locator('img').getAttribute('src'), samplePhoto.thumbUrl);
           } else {
             assert.equal(await cover.count(), 0);
           }
