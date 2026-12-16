@@ -39,6 +39,8 @@ export interface MonumentEntry {
   focus?: BuildingFocus;
   /** Id del lugar en el catálogo (places.ts o centroPoints.ts) cuyo marcador lo elige (#334). */
   poiId?: string;
+  /** Solo pide y dibuja el GLB al elegir su punto o huella; sin esto se usa distancia. */
+  loadOnSelect?: boolean;
 }
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -86,6 +88,10 @@ export function parseMonuments(data: unknown, buildingCount: number): MonumentEn
     if (m.poiId !== undefined) {
       if (isText(m.poiId)) entry.poiId = m.poiId;
       else console.warn(`[monumentos] «poiId» inválido en «${id}»; se omite.`, m.poiId);
+    }
+    if (m.loadOnSelect === true && entry.poiId) entry.loadOnSelect = true;
+    else if ((m.loadOnSelect !== undefined && typeof m.loadOnSelect !== 'boolean') || m.loadOnSelect === true) {
+      console.warn(`[monumentos] «loadOnSelect» inválido en «${id}»; se usa la regla de distancia.`);
     }
     entries.push(entry);
   }
@@ -198,11 +204,11 @@ class Monuments implements MonumentsLayer {
     this.stepFades(now);
     if (now - this.lastCheck < CHECK_MS) return;
     this.lastCheck = now;
-    this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    if (!this.alone) this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const m of this.items) {
       const forced = m.entry.id === this.forced;
-      const byDistance = !this.alone;
-      const distance = camera.position.distanceTo(m.center);
+      const byDistance = !this.alone && !m.entry.loadOnSelect;
+      const distance = byDistance ? camera.position.distanceTo(m.center) : Infinity;
       if (m.state === 'idle' && (forced || (byDistance && shouldLoad(distance, this.frustum.intersectsSphere(m.sphere))))) void this.load(m);
       if (!m.object) continue;
       const show = forced || (byDistance && showModel(distance, m.showing));
