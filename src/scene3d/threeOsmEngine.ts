@@ -486,6 +486,7 @@ export class ThreeOsmEngine implements SceneEngine {
   private controls: OrbitControls | null = null;
   private container: HTMLElement | null = null;
   private attribution: HTMLElement | null = null;
+  private attributionMode: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private ground: THREE.Mesh | null = null;
   private terrain: Terrain | null = null;
@@ -795,10 +796,43 @@ export class ThreeOsmEngine implements SceneEngine {
     const fullAttribution = document.createElement('div');
     fullAttribution.className = 'city-map-attribution-full';
     fullAttribution.textContent = `© colaboradores de OpenStreetMap · Overture Maps · ${data.license.split(' (')[0]}${terrain ? ' · Relieve: Mapzen/SRTM' : ''}`;
-    const credits = document.createElement('details');
-    credits.className = 'city-map-attribution-compact';
-    const creditsSummary = document.createElement('summary');
-    creditsSummary.textContent = '© OpenStreetMap · Overture Maps · ⓘ';
+    const creditsButton = document.createElement('button');
+    creditsButton.type = 'button';
+    creditsButton.className = 'city-map-attribution-compact';
+    creditsButton.textContent = '© OpenStreetMap · Overture Maps · ⓘ';
+    creditsButton.setAttribute('aria-haspopup', 'dialog');
+    const creditsDialog = document.createElement('dialog');
+    creditsDialog.className = 'city-map-attribution-dialog';
+    const creditsTitle = document.createElement('h2');
+    const closeCredits = document.createElement('button');
+    closeCredits.type = 'button';
+    closeCredits.autofocus = true;
+    const creditsHeader = document.createElement('header');
+    creditsHeader.append(creditsTitle, closeCredits);
+    creditsButton.onclick = () => {
+      if (creditsDialog.open) return;
+      const spanish = document.documentElement.lang !== 'en';
+      creditsTitle.textContent = spanish ? 'Créditos del mapa' : 'Map credits';
+      closeCredits.textContent = spanish ? 'Cerrar' : 'Close';
+      creditsDialog.setAttribute('aria-label', creditsTitle.textContent);
+      creditsDialog.showModal();
+    };
+    closeCredits.onclick = () => creditsDialog.close();
+    creditsDialog.addEventListener('close', () => {
+      if (container.hasAttribute('data-mobile-map-credits')) creditsButton.focus({ preventScroll: true });
+    });
+    // El diálogo vive en la capa superior. Un toque fuera lo cierra sin pasar al mapa.
+    creditsDialog.addEventListener('click', (event) => {
+      if (event.target !== creditsDialog) return;
+      const { left, top, right, bottom } = creditsDialog.getBoundingClientRect();
+      if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+        creditsDialog.close();
+      }
+    });
+    this.attributionMode = new MutationObserver(() => {
+      if (creditsDialog.open && !container.hasAttribute('data-mobile-map-credits')) creditsDialog.close();
+    });
+    this.attributionMode.observe(container, { attributes: true, attributeFilter: ['data-mobile-map-credits'] });
     const creditsDetails = document.createElement('div');
     creditsDetails.className = 'city-map-attribution-links';
     const link = (name: string, url: string) => {
@@ -815,8 +849,8 @@ export class ThreeOsmEngine implements SceneEngine {
     );
     if (terrain) creditsDetails.append(document.createElement('br'), 'Relieve: ',
       link('Mapzen / Tilezen', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'), ' · SRTM (NASA)');
-    credits.append(creditsSummary, creditsDetails);
-    attribution.append(fullAttribution, credits);
+    creditsDialog.append(creditsHeader, creditsDetails);
+    attribution.append(fullAttribution, creditsButton, creditsDialog);
     container.appendChild(attribution);
     this.attribution = attribution;
 
@@ -1702,6 +1736,8 @@ export class ThreeOsmEngine implements SceneEngine {
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
     this.labels?.domElement.remove();
+    this.attributionMode?.disconnect();
+    this.attributionMode = null;
     this.attribution?.remove();
     this.renderer = null;
     this.scene = null;

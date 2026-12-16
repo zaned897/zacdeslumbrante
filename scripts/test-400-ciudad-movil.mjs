@@ -19,7 +19,7 @@ test('Ciudad móvil: filtros anclados, controles estables y créditos accesibles
   });
   const url = `${BASE}/?engine=three&sinbienvenida&hora=dia#3d`;
   const openCity = async (viewport, reducedMotion = 'no-preference') => {
-    const page = await browser.newPage({ viewport, reducedMotion, isMobile: viewport.width === 390, hasTouch: viewport.width === 390 });
+    const page = await browser.newPage({ viewport, reducedMotion, isMobile: viewport.width < 640, hasTouch: viewport.width < 640 });
     await page.addInitScript(() => {
       localStorage.setItem('zacatecas_onboarded_v1', '1');
       localStorage.setItem('zacatecas_lang', 'es');
@@ -63,16 +63,30 @@ test('Ciudad móvil: filtros anclados, controles estables y créditos accesibles
     assert.equal(await filters.getAttribute('aria-expanded'), 'false');
     assert.equal(await filters.evaluate((el) => el === document.activeElement), true);
     assert.equal(await projection(), cameraBefore, 'solo cerrar no debe mover la cámara');
-    const credits = page.locator('summary').filter({ hasText: '© OpenStreetMap · Overture Maps · ⓘ' });
+    const credits = page.getByRole('button', { name: '© OpenStreetMap · Overture Maps · ⓘ' });
+    const creditsDialog = page.getByRole('dialog', { name: 'Créditos del mapa' });
     assert.equal(await page.locator('.city-map-attribution-full').isVisible(), false);
-    await credits.click();
+    await credits.tap();
+    await creditsDialog.waitFor();
+    assert.equal(await creditsDialog.evaluate((dialog) => dialog.matches(':modal')), true);
+    assert.equal(await creditsDialog.getByRole('button', { name: 'Cerrar' }).evaluate((el) => el === document.activeElement), true);
+    const navBlocked = await page.getByRole('navigation', { name: 'Secciones' }).evaluate((navigation) => {
+      const button = navigation.querySelector('button');
+      const box = button.getBoundingClientRect();
+      button.focus();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return !navigation.contains(document.activeElement) && !navigation.contains(hit);
+    });
+    assert.equal(navBlocked, true, 'la barra no debe recibir foco ni toques mientras el diálogo está abierto');
     assert.equal(await page.getByRole('link', { name: '© OpenStreetMap', exact: true }).getAttribute('href'), 'https://www.openstreetmap.org/copyright');
     assert.equal(await page.getByRole('link', { name: 'Overture Maps', exact: true }).getAttribute('href'), 'https://docs.overturemaps.org/attribution/');
     assert.equal(await page.getByRole('link', { name: 'ODbL 1.0', exact: true }).isVisible(), true);
     assert.equal(await page.getByRole('link', { name: 'Mapzen / Tilezen' }).isVisible(), true);
     await page.locator('.city-map-attribution-links').getByText('Vías: © OpenStreetMap vía Overture (ODbL)', { exact: true }).waitFor({ timeout: 30_000 });
-    if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/Zacdes-Ciudad-401-Creditos.png` });
-    await credits.click();
+    if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/Zacdes-Ciudad-401-Creditos-Modal-390.png` });
+    await page.keyboard.press('Escape');
+    await creditsDialog.waitFor({ state: 'hidden' });
+    assert.equal(await credits.evaluate((el) => el === document.activeElement), true);
     await filters.click();
     await chips.getByRole('button', { name: 'Museos' }).click();
     await page.getByRole('region', { name: 'Museos' }).waitFor();
@@ -85,15 +99,34 @@ test('Ciudad móvil: filtros anclados, controles estables y créditos accesibles
     await page.locator('h3', { hasText: 'Catedral Basílica de Zacatecas' }).waitFor({ timeout: 15_000 });
     assert.equal(await credits.isVisible(), true, 'la ficha conserva el crédito breve visible');
     assert.equal(await page.locator('.city-map-attribution-full').isVisible(), false);
-    await credits.click();
-    assert.equal(await page.getByRole('link', { name: '© OpenStreetMap', exact: true }).isVisible(), true);
+    await credits.tap();
+    assert.equal(await creditsDialog.getByRole('link', { name: '© OpenStreetMap', exact: true }).isVisible(), true);
+    await creditsDialog.getByRole('button', { name: 'Cerrar' }).tap();
+    await creditsDialog.waitFor({ state: 'hidden' });
+    assert.equal(await credits.evaluate((el) => el === document.activeElement), true);
     if (SCREENSHOTS) {
-      await credits.click();
       await page.screenshot({ path: `${SCREENSHOTS}/Zacdes-Ciudad-401-Seleccion.png` });
     }
     await page.goto(`${BASE}/?sinbienvenida#equipo`);
     await page.getByRole('heading', { name: 'Colaboradores' }).waitFor({ timeout: 10_000 });
     await page.close();
+    const narrow = await openCity({ width: 320, height: 640 });
+    const narrowCredits = narrow.getByRole('button', { name: '© OpenStreetMap · Overture Maps · ⓘ' });
+    const narrowDialog = narrow.getByRole('dialog', { name: 'Créditos del mapa' });
+    await narrowCredits.tap();
+    const sheetBounds = await narrowDialog.boundingBox();
+    assert.ok(sheetBounds.x >= 8 && sheetBounds.x + sheetBounds.width <= 312);
+    assert.ok(sheetBounds.y > 0 && sheetBounds.y + sheetBounds.height < 640);
+    assert.equal(await narrowDialog.getByRole('link', { name: 'Overture Maps', exact: true }).isVisible(), true);
+    if (SCREENSHOTS) await narrow.screenshot({ path: `${SCREENSHOTS}/Zacdes-Ciudad-401-Creditos-Modal-320.png` });
+    await narrow.touchscreen.tap(5, 5);
+    await narrowDialog.waitFor({ state: 'hidden' });
+    assert.equal(await narrowCredits.evaluate((el) => el === document.activeElement), true);
+    await narrowCredits.tap();
+    await narrow.setViewportSize({ width: 900, height: 680 });
+    await narrowDialog.waitFor({ state: 'hidden' });
+    assert.equal(await narrow.locator('dialog:modal').count(), 0, 'al pasar a escritorio no debe quedar el mapa inerte');
+    await narrow.close();
     const desktop = await openCity({ width: 1024, height: 800 });
     assert.equal(await team(desktop).count(), 1);
     assert.equal(await tilt(desktop).count(), 1);
