@@ -28,6 +28,7 @@ import {
   FOCUS_FLIGHT_MS,
   MAP_RANGE_M,
   catalogId,
+  compactBuildingCamera,
   findFootprint,
   focusCamera,
   footprintCenter,
@@ -127,6 +128,7 @@ interface PoiLabel {
   dy: number;
   /** Id del punto: con un edificio elegido (#334) solo se ve el suyo. */
   poiId: string;
+  kind: ScenePoiKind;
   /** #295, #312: punto con clase. `el` es el marcador entero; `name`, su nombre; `badge`, el «+N». */
   cls?: MarkerClass;
   name?: HTMLElement;
@@ -512,6 +514,7 @@ export class ThreeOsmEngine implements SceneEngine {
   private userMoves = 0;
   private poiGroup: THREE.Group | null = null;
   private poiLabels: PoiLabel[] = [];
+  private compactPlaceLabels = false;
   private labelPoint: THREE.Vector3 | null = null;
   private route: THREE.Mesh | null = null;
   private player: THREE.Object3D | null = null;
@@ -994,6 +997,12 @@ export class ThreeOsmEngine implements SceneEngine {
     return this.readyPromise;
   }
 
+  setCompactPlaceLabels(compact: boolean): void {
+    if (this.compactPlaceLabels === compact) return;
+    this.compactPlaceLabels = compact;
+    this.labelsAt = -Infinity;
+  }
+
   setPois(pois: ScenePoi[], language: Language): void {
     this.language = language;
     this.poiList = pois;
@@ -1129,7 +1138,7 @@ export class ThreeOsmEngine implements SceneEngine {
    * llegar, sin atenuar nada (#293). Si el usuario corta el vuelo, devuelve null y la ciudad no se
    * atenúa; si lo corta otro modo, `{ cancelled: true }`.
    */
-  async focusPlace(poi: ScenePoi | null): Promise<SceneFocus | null> {
+  async focusPlace(poi: ScenePoi | null, options?: { compactBuilding?: boolean }): Promise<SceneFocus | null> {
     const token = ++this.focusToken;
     const moves = this.userMoves;
     this.releaseFocus();
@@ -1153,7 +1162,8 @@ export class ThreeOsmEngine implements SceneEngine {
     const view = this.readCamera();
     if (view) this.current = view;
     const target = entry ? entry.position : footprintCenter(this.footprints[footprint].p);
-    const landed = this.flyTo(focusCamera(target, entry?.focus, view?.heading ?? 0, view?.altitude ?? 0), this.reducedMotion ? 0 : FOCUS_FLIGHT_MS);
+    const camera = focusCamera(target, entry?.focus, view?.heading ?? 0, view?.altitude ?? 0);
+    const landed = this.flyTo(options?.compactBuilding ? compactBuildingCamera(camera) : camera, this.reducedMotion ? 0 : FOCUS_FLIGHT_MS);
     // Si se suelta antes de aterrizar, su vuelo se detiene ahí mismo.
     const flight = this.animation;
     focused.flight = flight;
@@ -2420,9 +2430,13 @@ export class ThreeOsmEngine implements SceneEngine {
     const groups = clusterMarkers(markers.map((c) => ({ cls: c.label.cls ?? 3, x: c.x, y: c.y, order: c.label.order })), CLUSTER_PX);
     const markerCount = new Map<PoiLabel, number>();
     markers.forEach((c, i) => { if (groups[i].keep) markerCount.set(c.label, groups[i].count); });
-    const named = candidates.filter((c) => !c.label.cls || (markerCount.has(c.label) && nameVisible(c.label.cls, c.dist)));
+    const compact = this.compactPlaceLabels && !this.focused;
+    const cathedral = 'place:catedral-zacatecas';
+    const named = candidates.filter((c) => (!compact || !c.label.cls || c.label.kind === 'place') &&
+      (!c.label.cls || (markerCount.has(c.label) && nameVisible(c.label.cls, c.dist))));
     const place = LABEL_RANK.place;
-    named.sort((a, b) => b.label.rank - a.label.rank || (a.label.rank === place ? a.label.order - b.label.order : a.dist - b.dist));
+    named.sort((a, b) => (compact ? Number(b.label.poiId === cathedral) - Number(a.label.poiId === cathedral) : 0) ||
+      b.label.rank - a.label.rank || (a.label.rank === place ? a.label.order - b.label.order : a.dist - b.dist));
     // Los marcadores que se ven también cuentan como ocupados: ningún nombre los tapa.
     const placed: { l: number; r: number; t: number; b: number; owner?: PoiLabel }[] = markers
       .filter((c) => markerCount.has(c.label))
@@ -2445,8 +2459,10 @@ export class ThreeOsmEngine implements SceneEngine {
     const offsets = new Map<PoiLabel, number>();
     // Presupuesto de nombres por tamaño de pantalla (#309): ya ordenados, gana el de más nivel.
     const budget = labelBudget(w);
+    let shownPlaceName = false;
     for (const { label, x, y: anchorY } of named) {
       if (visible.size >= budget) break;
+      if (compact && label.kind === 'place' && shownPlaceName) continue;
       // El nombre de un punto con nivel va sobre su marcador y no se mueve.
       const y = label.cls ? anchorY - (label.lift ?? 0) : anchorY;
       // En su lugar; si choca, un poco más arriba o más abajo; si sigue chocando, se oculta.
@@ -2459,6 +2475,7 @@ export class ThreeOsmEngine implements SceneEngine {
         if (clash) continue;
         placed.push(box);
         visible.add(label);
+        if (label.kind === 'place') shownPlaceName = true;
         offsets.set(label, dy);
         break;
       }
@@ -2586,7 +2603,7 @@ export class ThreeOsmEngine implements SceneEngine {
         marker.name.style.visibility = 'hidden';
         this.poiLabels.push({
           el: marker.root, obj, rank: cls === 1 ? LABEL_RANK.place : cls <= 3 ? LABEL_RANK.place - cls / 8 : LABEL_RANK[poi.kind] ?? 0, w: 0, h: 0,
-          shown: false, order, dy: 0, poiId: poi.id, cls, name: marker.name, dot: marker.dot, badge: marker.badge, markerShown: false, count: 0,
+          shown: false, order, dy: 0, poiId: poi.id, kind: poi.kind, cls, name: marker.name, dot: marker.dot, badge: marker.badge, markerShown: false, count: 0,
         });
         continue;
       }
@@ -2626,7 +2643,7 @@ export class ThreeOsmEngine implements SceneEngine {
       // Oculta hasta el primer acomodo, para que no parpadee encimada.
       el.style.visibility = 'hidden';
       el.style.pointerEvents = 'none';
-      this.poiLabels.push({ el, obj: label, rank: LABEL_RANK[poi.kind] ?? 0, w: 0, h: 0, shown: false, order, dy: 0, poiId: poi.id });
+      this.poiLabels.push({ el, obj: label, rank: LABEL_RANK[poi.kind] ?? 0, w: 0, h: 0, shown: false, order, dy: 0, poiId: poi.id, kind: poi.kind });
     }
     if (this.focused?.dim) this.showPins(this.focused.poiId);
   }

@@ -25,6 +25,7 @@ import {
   RotateCcw,
   RotateCw,
   Route,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Store,
@@ -95,6 +96,7 @@ import { loadAgenda, type Agenda, type PlanWanted } from '../data/todayAgenda';
 import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
 import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
 import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
+import { cityHomeCamera } from '../scene3d/buildingFocus';
 
 
 /** Recorridos que tocan hoy: los de temporada solo en su temporada, y primero. */
@@ -260,6 +262,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   /** Fotos de los lugares cerca y en cuadro (#309): en celular se cuentan en el chip «N fotos cerca». */
   const [nearbyPhotoIds, setNearbyPhotoIds] = useState<string[]>([]);
   const isPhone = useIsPhone();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const mobileFiltersId = useId();
+  const mobileControlOptionsId = useId();
+  const mobileFiltersButtonRef = useRef<HTMLButtonElement>(null);
   /** Premio recién ganado (#313): aviso arriba si es menor, momento a pantalla completa si es mayor. */
   const [prize, setPrize] = useState<PlacedPrize | null>(null);
   const [askPlace, setAskPlace] = useState<Place | null>(null);
@@ -309,6 +315,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     () => engineFallback ?? selectedEngineId(Boolean(apiKey)),
     [apiKey, engineFallback],
   );
+  const mobileCity = isPhone && engineId === 'three';
   const showStats = useMemo(isStatsEnabled, []);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -340,7 +347,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     const run = ++focusRunRef.current;
     const busy = isExploring || isTouring || cabinRiding;
     pendingRef.current = !busy;
-    const found = busy ? null : ((await engineRef.current?.focusPlace?.(poi)) ?? null);
+    const found = busy ? null : ((await engineRef.current?.focusPlace?.(poi, { compactBuilding: mobileCity && !plan && !isStargazing && !pickingSpot && !vendorOpen })) ?? null);
     if (run !== focusRunRef.current) return;
     pendingRef.current = false;
     // Otro modo tomó la cámara a medio vuelo (p. ej. subir al teleférico): la tarjeta ya no sale.
@@ -534,7 +541,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     const startedAt = performance.now();
 
     engine
-      .mount(container, ZACATECAS_3D_HOME)
+      .mount(container, cityHomeCamera(ZACATECAS_3D_HOME, mobileCity && !plan))
       .then(() => {
         if (cancelled) return;
         setTimings((prev) => ({ ...prev, mountMs: performance.now() - startedAt }));
@@ -647,8 +654,25 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     engineId === 'three' && status === 'ready' && !plan && !isExploring && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding;
   const activeIntent = showFilters ? intent : null;
   useEffect(() => {
+    if (status !== 'ready') return;
+    engineRef.current?.setCompactPlaceLabels?.(mobileCity && showFilters && !activeIntent && !selected && !askPlace);
+  }, [status, engineId, mobileCity, showFilters, activeIntent, selected, askPlace]);
+
+  const changeIntent = (next: IntentFilterId | null) => {
+    // La tarjeta del filtro toma el lugar de la del lugar elegido.
+    if (next) {
+      dropFocus();
+      setSelected(null);
+      setAskPlace(null);
+    }
+    setIntent(next);
+  };
+  useEffect(() => {
     if (!showFilters) setIntent(null);
   }, [showFilters]);
+  useEffect(() => {
+    if (!mobileCity || !showFilters || selected || askPlace) setMobileFiltersOpen(false);
+  }, [mobileCity, showFilters, selected, askPlace]);
   const todayPlaceIds = useMemo(() => (todayEvents ?? []).flatMap((e) => (e.placeId ? [e.placeId] : [])), [todayEvents]);
   const filtered = useMemo(
     () => (activeIntent ? applyIntentFilter(scenePois, activeIntent, todayPlaceIds) : null),
@@ -968,7 +992,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     setStargazing(false);
     setIsExploring(false);
     stopTour();
-    void engineRef.current?.flyTo(ZACATECAS_3D_HOME, 2500);
+    void engineRef.current?.flyTo(cityHomeCamera(ZACATECAS_3D_HOME, mobileCity), 2500);
   };
 
   const selectedPlace = selected?.placeId
@@ -1245,13 +1269,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           closeLabel={t.view3dClose}
           // Con la tarjeta de la mascota (#112): encima de ella en celular y a su lado en pantallas anchas.
           className={
-            isExploring ? 'bottom-52 md:bottom-24' : showPetCard ? 'max-md:bottom-[calc(var(--pet-card-h)_+_2.75rem)] md:left-[24rem]' : ''
+            isExploring ? 'bottom-52 md:bottom-24' : showPetCard && !mobileCity ? 'max-md:bottom-[calc(var(--pet-card-h)_+_2.75rem)] md:left-[24rem]' : ''
           }
         />
       )}
 
       {/* Tarjeta de la mascota (#112): deja libres el botón de la rueda (#310) y los controles de #292. */}
-      {showPetCard && (
+      {showPetCard && !mobileCity && (
         <PetCard
           language={language}
           tours={tours}
@@ -1293,26 +1317,70 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         </div>
       </div>
 
-      {/* Filtros por intención (#296): bajo el encabezado; tocar el encendido otra vez quita el filtro. */}
-      {showFilters && !catedralSheet && (
+      {/* En móvil el panel se abre bajo demanda; escritorio conserva la fila completa. */}
+      {showFilters && !catedralSheet && (mobileCity ? (
+        <div
+          className="absolute left-3 right-3 top-14 z-10 flex flex-col items-start gap-1.5 pointer-events-none"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !mobileFiltersOpen) return;
+            event.preventDefault();
+            setMobileFiltersOpen(false);
+            mobileFiltersButtonRef.current?.focus();
+          }}
+        >
+          <div className="flex max-w-full flex-wrap items-center gap-1.5">
+            <button
+              ref={mobileFiltersButtonRef}
+              type="button"
+              aria-controls={`${mobileFiltersId} ${mobileControlOptionsId}`}
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((open) => !open)}
+              className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-bold focus-visible:outline-2 ${activeIntent ? 'bg-[#9A3412] text-white' : 'glass text-stone-900'}`}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              {t.filterMenu}{activeIntent && ` · ${t[`filter_${activeIntent}`]}`}
+            </button>
+            {showPetCard && onBuildPlan && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => { setMobileFiltersOpen(false); onBuildPlan(null); }}
+                className="pointer-events-auto flex min-h-11 items-center gap-1.5 glass rounded-full px-3 text-xs font-bold text-stone-900 focus-visible:outline-2"
+              >
+                <Route className="size-4" aria-hidden="true" />
+                {t.view3dWalksShort}
+              </button>
+            )}
+            <div className="pointer-events-auto">
+              <TodayChip language={language} agenda={agenda} onOpen={() => { setMobileFiltersOpen(false); setTodayOpen(true); }} />
+            </div>
+          </div>
+          <div id={mobileFiltersId} hidden={!mobileFiltersOpen} className="max-w-full pointer-events-auto">
+            {mobileFiltersOpen && (
+              <IntentFilterChips
+                language={language}
+                filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
+                active={activeIntent}
+                onChange={(next) => {
+                  changeIntent(next);
+                  setMobileFiltersOpen(false);
+                  mobileFiltersButtonRef.current?.focus();
+                }}
+                className="!max-w-full flex-wrap"
+              />
+            )}
+          </div>
+        </div>
+      ) : (
         <IntentFilterChips
           language={language}
-          // «Hoy» ya no es un filtro: es el chip de la hoja «Hoy en Zacatecas» (#163, propuesta M), al inicio.
           filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
           leading={<TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />}
           active={activeIntent}
-          onChange={(next) => {
-            // La tarjeta del filtro toma el lugar de la del lugar elegido.
-            if (next) {
-              dropFocus();
-              setSelected(null);
-              setAskPlace(null);
-            }
-            setIntent(next);
-          }}
+          onChange={changeIntent}
           className="absolute left-3 top-14 z-10 md:left-4 md:top-[4.25rem]"
         />
-      )}
+      ))}
       {activeIntent && filtered && !selected && !askPlace && (
         <IntentFilterCard
           language={language}
@@ -1891,6 +1959,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           engine={engineRef.current}
           onCenter={goHome}
           t={t}
+          compact={mobileCity && !plan && !askPlace && !cabinRiding && !vendorOpen}
+          optionsOpen={mobileFiltersOpen && showFilters && !catedralSheet}
+          optionsId={mobileControlOptionsId}
           className={`${rideHide} ${(selected && !placeSheetCompact) || askPlace ? 'max-md:hidden' : ''}`}
         />
       )}
@@ -1980,7 +2051,10 @@ const MapControls: React.FC<{
   onCenter: () => void;
   t: (typeof TRANSLATIONS)[Language];
   className: string;
-}> = ({ engine, onCenter, t, className }) => {
+  compact?: boolean;
+  optionsOpen?: boolean;
+  optionsId?: string;
+}> = ({ engine, onCenter, t, className, compact, optionsOpen, optionsId }) => {
   const [heading, setHeading] = useState(0);
   const [tilted, setTilted] = useState(true);
   useEffect(() => {
@@ -1994,6 +2068,34 @@ const MapControls: React.FC<{
   const adjust = engine.adjustView?.bind(engine);
   const button =
     'w-10 h-10 flex items-center justify-center rounded-2xl glass jelly text-stone-800 hover:bg-white/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9A3412]';
+  const compass = adjust && (
+    <button className={button} onClick={() => void adjust({ heading: 0 })} aria-label={t.view3dCompass} title={t.view3dCompass}>
+      <Navigation2
+        className="w-5 h-5 text-[#9A3412] fill-[#9A3412] transition-transform duration-75"
+        style={{ transform: `rotate(${-heading}deg)` }}
+        aria-hidden="true"
+      />
+    </button>
+  );
+  const zoomAndTilt = adjust && (
+    <>
+      <button
+        className={`${button} text-xs font-extrabold ${tilted ? '!bg-[#9A3412] !text-white !border-[#9A3412]' : ''}`}
+        onClick={() => void adjust({ tilt: tilted ? TOP_VIEW_DEG : TILTED_VIEW_DEG })}
+        aria-pressed={tilted}
+        aria-label={t.view3dTilt}
+        title={t.view3dTilt}
+      >
+        3D
+      </button>
+      <button className={button} onClick={() => void adjust({ rangeFactor: ZOOM_STEP })} aria-label={t.view3dZoomIn} title={t.view3dZoomIn}>
+        <Plus className="w-5 h-5" aria-hidden="true" />
+      </button>
+      <button className={button} onClick={() => void adjust({ rangeFactor: 1 / ZOOM_STEP })} aria-label={t.view3dZoomOut} title={t.view3dZoomOut}>
+        <Minus className="w-5 h-5" aria-hidden="true" />
+      </button>
+    </>
+  );
   return (
     <div
       role="toolbar"
@@ -2001,38 +2103,16 @@ const MapControls: React.FC<{
       aria-label={t.view3dMapControls}
       className={`absolute right-3 md:right-4 top-1/2 -translate-y-1/2 z-10 flex flex-col gap-1.5 select-none ${className}`}
     >
-      {adjust && (
-        <button className={button} onClick={() => void adjust({ heading: 0 })} aria-label={t.view3dCompass} title={t.view3dCompass}>
-          {/* La aguja apunta al norte: gira al revés que la cámara. */}
-          <Navigation2
-            className="w-5 h-5 text-[#9A3412] fill-[#9A3412] transition-transform duration-75"
-            style={{ transform: `rotate(${-heading}deg)` }}
-            aria-hidden="true"
-          />
-        </button>
-      )}
-      <button className={button} onClick={onCenter} aria-label={t.view3dCenter} title={t.view3dCenter}>
+      {!compact && compass}
+      <button type="button" className={button} onClick={onCenter} aria-label={t.view3dCenter} title={t.view3dCenter}>
         <LocateFixed className="w-5 h-5" aria-hidden="true" />
       </button>
-      {adjust && (
-        <>
-          <button
-            className={`${button} text-xs font-extrabold ${tilted ? '!bg-[#9A3412] !text-white !border-[#9A3412]' : ''}`}
-            onClick={() => void adjust({ tilt: tilted ? TOP_VIEW_DEG : TILTED_VIEW_DEG })}
-            aria-pressed={tilted}
-            aria-label={t.view3dTilt}
-            title={t.view3dTilt}
-          >
-            3D
-          </button>
-          <button className={button} onClick={() => void adjust({ rangeFactor: ZOOM_STEP })} aria-label={t.view3dZoomIn} title={t.view3dZoomIn}>
-            <Plus className="w-5 h-5" aria-hidden="true" />
-          </button>
-          <button className={button} onClick={() => void adjust({ rangeFactor: 1 / ZOOM_STEP })} aria-label={t.view3dZoomOut} title={t.view3dZoomOut}>
-            <Minus className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </>
-      )}
+      {compact ? (
+        <div id={optionsId} hidden={!optionsOpen} className={optionsOpen ? 'flex flex-col gap-1.5' : undefined}>
+          {compass}
+          {zoomAndTilt}
+        </div>
+      ) : zoomAndTilt}
     </div>
   );
 };
