@@ -40,11 +40,14 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
   }
 
   /** Abre la ciudad con `registry` (texto, o null para 404) y devuelve la página y lo que pidió. */
-  async function openCity(browser, registryBody) {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  async function openCity(browser, registryBody, mobile = false) {
+    const context = await browser.newContext(mobile
+      ? { viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
+      : { viewport: { width: 1440, height: 900 } });
     await context.addInitScript(() => {
       localStorage.setItem('zacatecas_onboarded_v1', '1');
       localStorage.setItem('zacatecas_lang', 'es');
+      localStorage.setItem('zacatecas_gestos_vistos_v1', '1');
     });
     const page = await context.newPage();
     const requests = [];
@@ -111,6 +114,43 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       assert.ok(full.requests.some((u) => /meshopt/i.test(u)));
       assert.deepEqual(full.problems, []);
       for (const run of [empty, missing]) assert.deepEqual(run.requests.filter((u) => MONUMENT_REQUEST.test(u)), []);
+    } finally {
+      await browser.close();
+    }
+  });
+  test('Catedral en móvil: detalle 3D visible antes de abrir la ficha', async () => {
+    ({ chromium } = await loadPlaywright());
+    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+      const { page, requests } = await openCity(browser, undefined, true);
+      const marker = page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first();
+      const model = page.waitForResponse((r) => new URL(r.url()).pathname === catedral.model && r.ok());
+      await marker.tap();
+      await model;
+      const sheet = page.getByTestId('map3d-place-sheet');
+      const details = sheet.getByRole('button', { name: 'Ver ficha' });
+      await details.waitFor();
+      assert.equal(await details.getAttribute('aria-expanded'), 'false');
+      const box = await sheet.boundingBox();
+      assert.ok(box && box.height < 120, 'la ficha inicial no ocupa más de 120 px');
+      assert.equal(await sheet.getByTestId('model-credit').isVisible(), false);
+      assert.equal(await page.getByRole('toolbar', { name: 'Controles del mapa' }).isVisible(), true);
+      const center = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.tagName);
+      assert.equal(center, 'CANVAS', 'el centro de la maqueta sigue disponible para gestos');
+
+      await details.tap();
+      const collapse = sheet.getByRole('button', { name: 'Volver a la maqueta' });
+      assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
+      assert.equal(await sheet.getByTestId('model-credit').count(), 1);
+      await collapse.tap();
+      assert.equal(await details.getAttribute('aria-expanded'), 'false');
+      assert.equal(requests.filter((u) => u === catedral.model).length, 1, 'plegar la ficha no recarga la maqueta');
+      await sheet.getByRole('button', { name: 'Cerrar', exact: true }).tap();
+      await sheet.waitFor({ state: 'hidden' });
+      await marker.tap();
+      await details.waitFor();
+      assert.equal(await details.getAttribute('aria-expanded'), 'false');
+      assert.equal(requests.filter((u) => u === catedral.model).length, 1);
     } finally {
       await browser.close();
     }
