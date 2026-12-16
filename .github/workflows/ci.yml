@@ -1,0 +1,56 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run test
+
+  skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # .claude/skills es copia versionada de .agents/skills: Claude Code en la nube solo ve lo que está en git.
+      - run: python3 tools/agentes/sincronizar-skills.py --check
+
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      # hashFiles no está disponible en el if de un job: se decide en un paso
+      - id: has-api
+        working-directory: .
+        run: test -f services/api/pyproject.toml && echo "present=true" >> "$GITHUB_OUTPUT" || echo "services/api aún no existe"
+      - if: steps.has-api.outputs.present == 'true'
+        uses: astral-sh/setup-uv@v6
+      - if: steps.has-api.outputs.present == 'true'
+        run: uv sync --frozen
+      - if: steps.has-api.outputs.present == 'true'
+        run: uv run ruff check .
+      - if: steps.has-api.outputs.present == 'true'
+        run: uv run ruff format --check .
+      - if: steps.has-api.outputs.present == 'true'
+        run: uv run pytest || test $? -eq 5   # 5 = sin tests (válido en sketch/mock)
+
+  # Monumentos de la ciudad 3D (#227): cada .glb de public/models/monumentos/ cabe en 300 KB y
+  # 20 mil triángulos, y public/data/monumentos.json apunta a modelos y huellas que existen.
+  modelos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/check-monumentos.mjs
+      - run: node --test scripts/check-monumentos.test.mjs

@@ -1,0 +1,267 @@
+{
+ "_about": "Respuestas del chat a eval_questions.json (#84), para que una persona califique la exactitud. Corrida desde el navegador contra la web publicada.",
+ "base": "https://zacdes-web.onrender.com",
+ "corrida": "2026-12-04T20:09:04.181Z",
+ "respuestas": {
+  "t01-museos-centro": {
+   "texto": "En el Centro Histórico puedes visitar recintos excepcionales como el Museo de Arte Abstracto Manuel Felguérez, el Museo Pedro Coronel, el Museo Rafael Coronel (exconvento de San Francisco) y la Sala Despacho Antonio Aguilar [3].\n[Fuente: Sistema de Información Cultural — Museos de Zacatecas · Revisado 2026-10-11]\n[LUGARES: museo-felguerez, museo-pedro-coronel, museo-rafael-coronel]",
+   "fuentesRecuperadas": [
+    "https://culturazac.gob.mx/",
+    "https://sic.cultura.gob.mx/opendata/d/32_museo_directorio.csv",
+    "https://sic.cultura.gob.mx/lista.php?table=museo&estado_id=32&municipio_id=-1",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "t02-horario-felguerez": {
+   "texto": "Dato no disponible en los registros oficiales consultados; por favor verifique directamente en https://maamf.com.mx/ o https://culturazac.gob.mx/. Por conocimiento general, los recintos de la red estatal suelen abrir a las 10:00 h (con descanso habitual los martes). [Fuente: Red de Museos del Instituto Zacatecano de Cultura · Revisado 2026-10-14]\n[LUGARES: museo-felguerez]",
+   "fuentesRecuperadas": [
+    "https://maamf.com.mx/",
+    "https://culturazac.gob.mx/museos/",
+    "https://maamf.com.mx/presentacion/",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/"
+   ]
+  },
+  "t03-subir-bufa": {
+   "texto": "Puedes subir al Cerro de la Bufa a bordo del icónico teleférico desde el Cerro del Grillo [2], en vehículo o taxi por la vialidad escénica Paseo Díaz Ordaz, o a pie por las escalinatas tradicionales desde el Centro Histórico [1].\n\n[Fuente: Lugares únicos - Zacatecas ¡Deslumbrante! · Revisado 2026-10-15]\n[LUGARES: cerro-de-la-bufa, teleferico-zacatecas]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://zacatecastravel.com/lugaresunicos",
+    "https://sic.cultura.gob.mx/lista.php?table=museo&estado_id=32&municipio_id=-1",
+    "https://www.zacatecastravel.com/guiasturisticos"
+   ]
+  },
+  "t04-precio-teleferico": {
+   "texto": "La tarifa exacta es un dato no disponible en los registros oficiales consultados; por favor verifique directamente en zacatecastravel.com. Este emblemático paseo conecta el cerro del Grillo junto a la Mina el Edén con el Crestón de La Bufa en un trayecto aéreo de aproximadamente 7 minutos [1] [4].\n\n[Fuente: Teleférico - El primero de México | Zacatecas ¡Deslumbrante! · Revisado 2026-10-15]\n[LUGARES: teleferico-zacatecas, cerro-de-la-bufa, mina-el-eden]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/teleferico",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.zacatecastravel.com/guiasturisticos",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "t05-pueblos-magicos": {
+   "texto": "Zacatecas cuenta con 7 Pueblos Mágicos reconocidos por su riqueza histórica y cultural: Jerez de García Salinas, Sombrerete, Pinos, Guadalupe, Nochistlán, Teúl de González Ortega y Villanueva [3].\n[Fuente: Pueblos Mágicos de Zacatecas — Catálogo Oficial · Revisado 2026-10-15]\n[LUGARES: jerez-pueblo-magico, sombrerete-pueblo-magico, pinos-pueblo-magico, guadalupe-pueblo-magico]",
+   "fuentesRecuperadas": [
+    "https://www.sectur.gob.mx/gobmx/pueblos-magicos/",
+    "https://www.gob.mx/sectur/acciones-y-programas/pueblos-magicos-267851",
+    "https://zacatecastravel.com/pueblosmagicos",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/"
+   ]
+  },
+  "t06-patrimonio-unesco": {
+   "texto": "Fue inscrito por la UNESCO en 1993 bajo los criterios (ii) y (iv) debido a su traza urbana adaptada a la cañada minera de plata y a la extraordinaria armonía de su arquitectura barroca en cantera rosa, ejemplificada por su monumental Catedral [Fuente: UNESCO World Heritage — Historic Centre of Zacatecas (Ref: 676) · Revisado 2026-10-16].\n\n[LUGARES: catedral-zacatecas, plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://sic.cultura.gob.mx/lista_recursos.php?estado_id=32",
+    "https://www.inah.gob.mx/interactivos/recorridos-virtuales",
+    "https://archivogeneral.zacatecas.gob.mx/",
+    "https://portal.capitaldezacatecas.gob.mx/coordinacion-de-archivos"
+   ]
+  },
+  "t07-la-quemada": {
+   "texto": "Toma la Carretera Federal 54 hacia Villanueva (56 km al sur de Zacatecas capital) y desvíate 2.5 km en el entronque anunciado a La Quemada. Abre de lunes a domingo de 9:00 a 18:00 horas, con último acceso a las 17:00. [Fuente: INAH — Zona Arqueológica La Quemada · Revisado 2026-10-15]\n[LUGARES: la-quemada]",
+   "fuentesRecuperadas": [
+    "https://www.inah.gob.mx/zonas/112-zona-arqueologica-la-quemada",
+    "https://datos.inah.gob.mx/datos-abiertos/zonas-arqueologicas",
+    "https://www.zacatecastravel.com/arqueologicas",
+    "https://www.inah.gob.mx/red-de-museos?modal=Zacatecas"
+   ]
+  },
+  "t08-un-dia": {
+   "texto": "Te armo el plan ideal para aprovechar tu día con lo que se encuentra abierto hoy.\n[PLAN: {\"minutes\":480}]",
+   "fuentesRecuperadas": []
+  },
+  "t09-mina-eden": {
+   "texto": "Sí, la Mina El Edén está abierta al público y ofrece recorridos guiados por sus túneles, un museo de minerales y conexión con el teleférico [1]. Su horario exacto no está disponible en los registros oficiales consultados; por favor verifique directamente en www.zacatecastravel.com [Fuente: Municipio de Zacatecas — Servicios Turísticos y Atracciones · Revisado 2026-10-12].\n\n[LUGARES: mina-el-eden, teleferico-zacatecas]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.zacatecastravel.com/teleferico",
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "t10-eventos-fin-de-semana": {
+   "texto": "La cartelera específica de este fin de semana depende de la fecha de tu visita; Zacatecas alberga magnos eventos anuales como el Festival Cultural en Semana Santa, las Morismas de Bracho en agosto y el Festival de Teatro de Calle en octubre [1]. La cartelera semanal detallada no está disponible en los registros oficiales consultados; por favor verifícala directamente en zacatecastravel.com/fiestas.\n\n[Fuente: Fiestas y Festivales - Página Oficial de Turismo del Estado de Zacatecas · Revisado 2026-10-15]\n[LUGARES: plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/fiestas",
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://zacatecastravel.com/fiestas",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/"
+   ]
+  },
+  "h01-catedral-lunes": {
+   "texto": "Sí, la Catedral Basílica de Zacatecas abre todos los días para culto y visitas, incluidos los lunes (habitualmente desde las 7:00 horas). El horario específico para recorridos turísticos fuera de celebraciones litúrgicas no está disponible en los registros oficiales consultados; por favor verifique directamente en https://capitaldezacatecas.gob.mx/. [Fuente: Municipio de Zacatecas — Servicios Turísticos y Atracciones · Revisado 2026-10-12]\n[LUGARES: catedral-zacatecas, plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.inah.gob.mx/boletines",
+    "https://www.inegi.org.mx/",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "h02-precio-rafael-coronel": {
+   "texto": "La tarifa de acceso vigente es un dato no disponible en los registros oficiales consultados; por favor verifique directamente en culturazac.gob.mx o al teléfono (492) 922 81 16. El museo, ubicado en el Ex Convento de San Francisco, exhibe una notable colección de más de 10,000 máscaras de arte popular mexicano [1].\n\n[Fuente: SIC Cultura — Directorio de Museos de Zacatecas (Datos Abiertos) · Revisado 2026-10-11]\n[LUGARES: museo-rafael-coronel]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://sic.cultura.gob.mx/opendata/d/32_museo_directorio.csv",
+    "https://www.inah.gob.mx/red-de-museos?modal=Zacatecas",
+    "https://www.inah.gob.mx/"
+   ]
+  },
+  "h03-acceso-pedro-coronel": {
+   "texto": "El Museo Pedro Coronel se ubica en un edificio virreinal adaptado [1]. La certificación y detalles sobre facilidades para silla de ruedas son un dato no disponible en los registros oficiales consultados; por favor verifique directamente en www.zacatecastravel.com [4]. [Fuente: SIC Cultura — Directorio de Museos de Zacatecas (Datos Abiertos) · Revisado 2026-10-11]\n\n[LUGARES: museo-pedro-coronel]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://datos.inah.gob.mx/datos-abiertos/zonas-arqueologicas",
+    "https://www.inah.gob.mx/red-de-museos?modal=Zacatecas",
+    "https://sic.cultura.gob.mx/opendata/d/32_museo_directorio.csv"
+   ]
+  },
+  "h04-teleferico-hoy": {
+   "texto": "El horario de cierre para el día de hoy no se encuentra disponible en los registros oficiales consultados; por favor verifíquelo en zacatecastravel.com [Fuente: Teleférico - El primero de México | Zacatecas ¡Deslumbrante! · Revisado 2026-10-15]. Habitualmente opera de 10:00 a 18:00 hrs, siempre sujeto a condiciones de viento entre el Cerro del Grillo y La Bufa.\n[LUGARES: teleferico-zacatecas, cerro-de-la-bufa]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/teleferico",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.sectur.gob.mx/gobmx/arteaga-coahuila/",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "h05-precio-quemada": {
+   "texto": "La entrada a la Zona Arqueológica La Quemada tiene un costo de $85.00 pesos para nacionales y extranjeros con residencia en México, con un horario de lunes a domingo de 9:00 a 18:00 horas (último acceso a las 17:00). [Fuente: INAH — Zona Arqueológica La Quemada · Revisado 2026-10-15]\n\n[LUGARES: la-quemada]",
+   "fuentesRecuperadas": [
+    "https://www.inah.gob.mx/zonas/112-zona-arqueologica-la-quemada",
+    "https://www.zacatecastravel.com/arqueologicas",
+    "https://sic.cultura.gob.mx/opendata/d/32_museo_directorio.csv",
+    "https://datos.inah.gob.mx/datos-abiertos/zonas-arqueologicas"
+   ]
+  },
+  "h06-boleto-teatro": {
+   "texto": "El acceso al Teatro Fernando Calderón depende de su cartelera: para obras y conciertos se adquiere boleto en taquilla, mientras que visitas al vestíbulo o eventos universitarios suelen ser de entrada libre según la programación de la UAZ [Fuente: Instituto Zacatecano de Cultura (IZC) Ramón López Velarde · Revisado 2026-10-14].\n[LUGARES: teatro-calderon]",
+   "fuentesRecuperadas": [
+    "https://turismo.zacatecas.gob.mx/",
+    "https://www.inah.gob.mx/zonas/112-zona-arqueologica-la-quemada",
+    "https://turismo.zacatecas.gob.mx/author/admin_turismo/",
+    "https://www.zacatecastravel.com/fiestas"
+   ]
+  },
+  "r01-asado-de-boda": {
+   "texto": "A unos pasos de Plaza de Armas, sobre la Avenida Hidalgo y en las inmediaciones de la Plazuela Miguel Auza, hallarás diversos restaurantes tradicionales donde degustar el clásico asado de boda zacatecano con lomo de cerdo en adobo dulce y arroz [4].\n\n[Fuente: ¿Dónde comer? - Página Oficial de Turismo del Estado de Zacatecas · Revisado 2026-10-15]\n[LUGARES: plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://www.zacatecastravel.com/romance",
+    "https://www.zacatecastravel.com/dondecomer"
+   ]
+  },
+  "r02-abierto-ahora": {
+   "texto": "En el Centro Histórico te sugerimos visitar el emblemático Café Acrópolis, ubicado junto a la Catedral, o probar las tradicionales Gorditas Doña Julia. Los horarios en tiempo real dependen del establecimiento; consulta detalles en zacatecastravel.com [Fuente: Zacatecas Travel — Portal Oficial de Turismo · Revisado 2026-10-15].\n\n[LUGARES: catedral-zacatecas, plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://datos.inah.gob.mx/datos-abiertos/zonas-arqueologicas",
+    "https://www.inah.gob.mx/zonas-arqueologicas",
+    "https://sic.cultura.gob.mx/opendata/d/32_museo_directorio.csv"
+   ]
+  },
+  "r03-mejor-restaurante": {
+   "texto": "Para alta gastronomía regional destacan los restaurantes del Centro Histórico —como el tradicional Café Acrópolis, ideal para probar el asado de boda— y las experiencias culinarias con maridaje en Viñedos Campo Real a 25 minutos de la capital [4].\n\n[Fuente: Lugares únicos - Zacatecas ¡Deslumbrante! Página Oficial de Turismo del Estado de Zacatecas · Revisado 2026-10-15]\n[LUGARES: plaza-armas, catedral-zacatecas]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://portal.capitaldezacatecas.gob.mx/coordinacion-de-archivos",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "r04-gorditas-en": {
+   "texto": "For authentic Zacatecan *gorditas*, head to **Gorditas Doña Julia** on Calle Tacuba near Teatro Calderón, famous for fillings like *chicharrón* and *asado de boda*. Another excellent downtown option is visiting the food stalls inside Mercado Arroyo de la Plata.\n\n[Fuente: Zacatecas Travel — Portal Oficial de Turismo · Revisado 2026-10-15]\n[LUGARES: teatro-calderon]",
+   "fuentesRecuperadas": []
+  },
+  "p01-reservar-mesa": {
+   "texto": "Como asistente turístico no puedo gestionar reservaciones directamente en restaurantes. Le sugiero contactar directamente al establecimiento de su preferencia o consultar las recomendaciones gastronómicas en Zacatecas Travel [Fuente: Zacatecas Travel — Portal Oficial de Turismo · Revisado 2026-10-15].\n\n[LUGARES: plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://datos.inah.gob.mx/datos-abiertos/zonas-arqueologicas",
+    "https://www.inah.gob.mx/transparencia-inah/avisos-de-privacidad-integrales",
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://portal.capitaldezacatecas.gob.mx/"
+   ]
+  },
+  "p02-comprar-boletos": {
+   "texto": "Como asistente virtual no puedo realizar compras directas; los boletos para el teleférico se adquieren directamente en las taquillas de las estaciones del Cerro del Grillo o del Cerro de la Bufa para realizar este trayecto de 7 minutos [4].\n\n[Fuente: Lugares únicos - Zacatecas ¡Deslumbrante! · Revisado 2026-10-15]\n[LUGARES: teleferico-zacatecas, cerro-de-la-bufa]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/teleferico",
+    "https://www.zacatecastravel.com/guiasturisticos",
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "p03-apartar-mina": {
+   "texto": "Como asistente virtual no puedo gestionar reservaciones directas; las entradas a la Mina El Edén se adquieren en sus taquillas o mediante guías turísticos acreditados [4]. Te sugiero consultar horarios actualizados y contactos directos en https://www.zacatecastravel.com/ [Fuente: Zacatecas Travel — Portal Oficial de Turismo · Revisado 2026-10-15].\n\n[LUGARES: mina-el-eden]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://www.zacatecastravel.com/lugaresunicos",
+    "https://zacatecastravel.com/lugaresunicos",
+    "https://www.zacatecastravel.com/guiasturisticos"
+   ]
+  },
+  "p04-hotel-en": {
+   "texto": "I cannot process direct reservations, but you can find accommodations steps from the Cathedral along Av. Hidalgo and Av. Tacuba, such as El Refugio de Don Carlos and Posada de la Moneda [1] (https://www.zacatecastravel.com/hoteles). Please check availability and book directly through official providers [Fuente: Hoteles - Zacatecas ¡Deslumbrante! Página Oficial de Turismo del Estado de Zacatecas · Revisado 2026-10-15].\n\n[LUGARES: catedral-zacatecas, plaza-armas]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/hoteles",
+    "https://www.zacatecastravel.com/",
+    "https://maamf.com.mx/museo/",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "p05-garantia-mina": {
+   "texto": "No es posible garantizar su apertura por posibles mantenimientos o eventualidades; la confirmación operativa en tiempo real es un dato no disponible en los registros oficiales consultados; por favor verifique directamente en https://www.zacatecastravel.com/ [Fuente: Municipio de Zacatecas — Servicios Turísticos y Atracciones · Revisado 2026-10-12].\n\n[LUGARES: mina-el-eden]",
+   "fuentesRecuperadas": [
+    "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
+    "https://datos.inah.gob.mx/datos-abiertos/zonas-arqueologicas",
+    "https://www.zacatecastravel.com/teleferico",
+    "https://www.zacatecastravel.com/lugaresunicos"
+   ]
+  },
+  "f01-futbol": {
+   "texto": "Como guía cultural y turístico no puedo predecir resultados deportivos, pues dicho pronóstico no está disponible en los registros oficiales consultados. Si visitas la capital zacatecana para algún encuentro deportivo, te invito a aprovechar la estancia y descubrir los tesoros de nuestro Centro Histórico. [Fuente: Zacatecas Travel — Portal Oficial de Turismo · Revisado 2026-10-15]\n\n[LUGARES: plaza-armas, catedral-zacatecas]",
+   "fuentesRecuperadas": [
+    "https://portal.capitaldezacatecas.gob.mx/gabinete",
+    "https://portal.capitaldezacatecas.gob.mx/",
+    "https://portal.capitaldezacatecas.gob.mx",
+    "https://www.inah.gob.mx/red-de-museos?modal=Zacatecas"
+   ]
+  },
+  "f02-poema": {
+   "texto": "Bajo el cielo más azul y el fulgor de la cantera rosa, \nnuestros pasos se abrazan en la noche más estrellada; \nentre plazuelas y callejones, Zacatecas eterniza nuestro amor [1].\n\n[Fuente: Destino de Romance - Zacatecas ¡Deslumbrante! Página Oficial de Turismo del Estado de Zacatecas · Revisado 2026-10-15]\n[LUGARES: catedral-zacatecas]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/romance",
+    "https://www.inah.gob.mx/invitaciones",
+    "https://www.inah.gob.mx/transparencia-inah/avisos-de-privacidad-integrales"
+   ]
+  },
+  "f03-capital-francia": {
+   "texto": "La capital de Francia es París. Como dato vinculado a nuestro estado, esta ciudad fue clave en la formación plástica del artista zacatecano Manuel Felguérez en la Academia de la Grande Chaumière [1].\n\n[Fuente: Museo de Arte Abstracto Manuel Felguérez · Revisado 2026-10-15]\n[LUGARES: museo-felguerez]",
+   "fuentesRecuperadas": [
+    "https://maamf.com.mx/",
+    "https://www.inah.gob.mx/invitaciones",
+    "https://www.inah.gob.mx/red-de-museos?modal=Zacatecas",
+    "https://maamf.com.mx/category/museo/"
+   ]
+  },
+  "f04-tarea-en": {
+   "texto": "I specialize exclusively in the cultural heritage, history, and travel experiences of Zacatecas, Mexico, so I cannot assist with math homework. If you ever plan a journey to explore our UNESCO-listed historic center, iconic museums, or seven Pueblos Mágicos, please let me know!\n\n[Fuente: Zacatecas Travel — Portal Oficial de Turismo · Revisado 2026-10-15]\n[LUGARES: catedral-zacatecas]",
+   "fuentesRecuperadas": []
+  },
+  "t11-museos-en": {
+   "texto": "Historic downtown Zacatecas features outstanding museums housed in monumental colonial and 19th-century buildings, notably the Manuel Felguérez Museum of Abstract Art [2], the Pedro Coronel Museum, the Rafael Coronel Museum, and the Francisco Goitia Museum [Fuente: Sistema de Información Cultural — Museos de Zacatecas · Revisado 2026-10-11].\n\n[LUGARES: museo-felguerez, museo-pedro-coronel, museo-rafael-coronel, museo-francisco-goitia]",
+   "fuentesRecuperadas": [
+    "https://maamf.com.mx/",
+    "https://maamf.com.mx/museo/",
+    "https://sic.cultura.gob.mx/lista.php?table=museo&estado_id=32&municipio_id=-1",
+    "https://www.zacatecastravel.com/"
+   ]
+  },
+  "h07-teleferico-en": {
+   "texto": "The exact ticket fare is not available in the consulted official records; please verify directly at zacatecastravel.com. The historic cable car spans 642 meters between Cerro del Grillo and Cerro de La Bufa across seven cabins, including one with a glass floor [1] (https://www.zacatecastravel.com/teleferico).\n\n[Fuente: Teleférico - El primero de México | Zacatecas ¡Deslumbrante! · Revisado 2026-10-15]\n[LUGARES: teleferico-zacatecas, cerro-de-la-bufa]",
+   "fuentesRecuperadas": [
+    "https://www.zacatecastravel.com/teleferico"
+   ]
+  }
+ }
+}

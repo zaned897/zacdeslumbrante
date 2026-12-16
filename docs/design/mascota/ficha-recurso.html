@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ficha de recurso · boceto #70</title>
+<style>
+:root{--papel:#FAF8F5;--sup:#FFFFFF;--caliza:#F2EEE8;--linea:#E9E4DC;--carbon:#1A1715;--tenue:#6F6862;--cantera:#B4462C;--sobre:#FFFFFF;--cita:#FBE7DF}
+@media (prefers-color-scheme:dark){:root{--papel:#121110;--sup:#1C1A18;--caliza:#262320;--linea:#2F2B27;--carbon:#F3EFE9;--tenue:#A39B92;--cantera:#EE8A6E;--sobre:#1A1715;--cita:#3A2621;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--caliza);color:var(--carbon);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:24px 12px 48px}
+.nota{max-width:390px;font-size:13px;color:var(--tenue)}
+.nota h1{font-size:18px;color:var(--carbon);margin:0 0 6px}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--cantera);color:var(--sobre);border-radius:999px;padding:2px 9px}
+.phone{width:390px;max-width:100%;min-height:720px;background:var(--papel);border:1px solid var(--linea);border-radius:28px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.top{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--linea)}
+.top b{font-size:16px}
+.pick{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px}
+.pick button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--linea);background:var(--sup);color:var(--carbon);border-radius:999px;padding:4px 10px;cursor:pointer}
+.pick button[aria-pressed="true"]{border-color:var(--cantera);color:var(--cantera)}
+.stage{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:12px 18px 0;background:linear-gradient(var(--papel),var(--caliza))}
+.pet{width:170px;height:170px}
+.sheet{background:var(--sup);border-top:1px solid var(--linea);border-radius:22px 22px 0 0;padding:16px 20px 22px;box-shadow:0 -6px 24px rgb(0 0 0 / .06)}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--linea);margin:0 auto 12px}
+.row{display:flex;gap:14px;align-items:center}
+.gem{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--caliza)}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cantera)}
+.name{font-size:22px;font-weight:800;margin:0}
+.rank{font-size:13px;color:var(--tenue)}
+.txt{margin:14px 0 12px;font-size:15px}
+.src{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--tenue);background:var(--cita);border-radius:10px;padding:8px 10px}
+.src svg{flex:none}
+.cta{margin-top:14px;width:100%;font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px;background:var(--cantera);color:var(--sobre)}
+.lang{font:inherit;font-size:12px;border:1px solid var(--linea);background:transparent;color:var(--tenue);border-radius:999px;padding:2px 8px;cursor:pointer}
+.mini{display:flex;gap:10px;align-items:center;margin-top:18px}
+.mini span{font-size:12px;color:var(--tenue)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nota">
+    <span class="badge">Propuesta</span>
+    <h1>Ficha al encontrar un recurso</h1>
+    <p>Boceto de #70. Sale como hoja inferior cuando la mascota encuentra algo en el paseo. Muestra el nombre, el rango que da, una línea de historia y la fuente oficial. Los textos y las fuentes están en <code>recursos.md</code>.</p>
+    <p>El orden de los rangos es el confirmado por el dueño (22 de octubre). La piedra de río aún no tiene fuente zacatecana: su texto habla del material en general.</p>
+    <p>Elige un recurso arriba del teléfono. «EN» cambia el idioma.</p>
+    <div class="mini" aria-label="Mascota a 44 px">
+      <svg class="pet44" width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"></svg>
+      <span>La misma mascota a 44 px, como en la barra.</span>
+    </div>
+  </div>
+
+  <div class="phone" role="region" aria-label="Vista móvil a 390 px">
+    <div class="top"><b>Paseo · Centro</b><button class="lang" id="lang" type="button">EN</button></div>
+    <div class="pick" id="pick" role="group" aria-label="Recurso"></div>
+    <div class="stage"><svg class="pet" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+    <div class="sheet" role="dialog" aria-labelledby="name">
+      <div class="grab"></div>
+      <div class="row">
+        <div class="gem"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path id="gem" d="M17 3 L29 13 L17 31 L5 13 Z" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+        <div>
+          <div class="kicker" id="kicker"></div>
+          <p class="name" id="name"></p>
+          <div class="rank" id="rank"></div>
+        </div>
+      </div>
+      <p class="txt" id="txt"></p>
+      <div class="src"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span id="src"></span></div>
+      <button class="cta" type="button" id="cta"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Datos de recursos.md (mismo orden y colores que src/pet/resources.ts).
+const R = [
+  { id:'rio', color:'#A8A29E', rank:1, up:null,
+    es:['Piedra de río','La «piedra bola» con la que se empedraban las calles de las ciudades virreinales. Con ella empieza todo paseo.'],
+    en:['River stone','The rounded «piedra bola» once used to pave the streets of colonial towns. Every walk starts here.'],
+    src:'INAH · boletín 595 (2023)' },
+  { id:'cobre', color:'#B45309', rank:2, up:'cascabel',
+    es:['Cobre','Zacatecas es el segundo productor de cobre de México. Lo encuentras en museos y en la Plaza de Armas.'],
+    en:['Copper',"Zacatecas is Mexico's second-largest copper producer. Find it at museums and the Plaza de Armas."],
+    src:'Secretaría de Economía · boletín minero, feb 2024' },
+  { id:'oro', color:'#EAB308', rank:3, up:null,
+    es:['Oro','Zacatecas es el primer productor de oro del país. Se gana al completar un recorrido entero.'],
+    en:['Gold','Zacatecas leads Mexico in gold production. You earn it by finishing a full route.'],
+    src:'Secretaría de Economía · boletín minero, feb 2024' },
+  { id:'cantera', color:'#E8907A', rank:4, up:'collar',
+    es:['Cantera rosa','La piedra de la Catedral y de los palacios del centro, Patrimonio Mundial desde 1993.'],
+    en:['Pink cantera','The stone of the Cathedral and downtown palaces, a World Heritage Site since 1993.'],
+    src:'UNESCO · Patrimonio Mundial n.º 676' },
+  { id:'plata', color:'#CBD5E1', rank:5, up:'dije',
+    es:['Plata','Por una veta de plata nació Zacatecas en 1546. Búscala en la Mina El Edén y en la Ruta de la Plata.'],
+    en:['Silver','Zacatecas was born in 1546 from a silver vein. Look for it at El Edén mine and on the Silver Route.'],
+    src:'UNESCO · Patrimonio Mundial n.º 676' },
+  { id:'meteorito', color:'#4C1D95', rank:'L', up:'estela',
+    es:['Meteorito','Un hierro caído del cielo que estuvo en la calle de Santo Domingo en 1792. Solo sale en la parada de temporada.'],
+    en:['Meteorite','An iron from the sky that stood on Santo Domingo street in 1792. It only appears at the seasonal stop.'],
+    src:'INAOE · Meteoritos de México n.º 10' },
+];
+const T = {
+  es:{ found:'¡Encontraste!', rank:n=> n==='L' ? 'Legendario · aparte de los rangos' : `Rango ${n} de 5`, cta:'Guardar en la mochila' },
+  en:{ found:'You found it!', rank:n=> n==='L' ? 'Legendary · outside the ranks' : `Rank ${n} of 5`, cta:'Save to backpack' },
+};
+let lang = 'es', cur = 0;
+
+// Gatito de AnimalSprite.tsx (diseño 0), con la mejora del recurso.
+function gatito(up){
+  const f = { fur:'#F6B26B', accent:'#D9822B', light:'#FBD3B0' };
+  let s = `<polygon points="24,44 30,14 46,32" fill="${f.fur}"/><polygon points="76,44 70,14 54,32" fill="${f.fur}"/>
+  <polygon points="29,36 32,22 40,31" fill="${f.light}"/><polygon points="71,36 68,22 60,31" fill="${f.light}"/>
+  <circle cx="50" cy="56" r="30" fill="${f.fur}"/>
+  <path d="M38 30 l4 8 M50 27 v9 M62 30 l-4 8" stroke="${f.accent}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M22 60 h12 M22 66 h12 M66 60 h12 M66 66 h12" stroke="#7C4A1E" stroke-width="1.4" stroke-linecap="round"/>
+  <ellipse cx="39" cy="54" rx="4.2" ry="4.2" fill="#2A1A12"/><circle cx="40.4" cy="52.6" r="1.4" fill="#fff"/>
+  <ellipse cx="61" cy="54" rx="4.2" ry="4.2" fill="#2A1A12"/><circle cx="62.4" cy="52.6" r="1.4" fill="#fff"/>
+  <g fill="#F472B6" opacity=".45"><ellipse cx="31" cy="64" rx="5" ry="3"/><ellipse cx="69" cy="64" rx="5" ry="3"/></g>
+  <path d="M50 62 l-3.5 -3 h7z" fill="#3B1D12"/><path d="M44 66 Q47 70 50 66 Q53 70 56 66" fill="none" stroke="#3B1D12" stroke-width="2" stroke-linecap="round"/>`;
+  if (up==='collar') s += `<path d="M28 80 Q50 92 72 80" fill="none" stroke="#E8907A" stroke-width="6" stroke-linecap="round"/>`;
+  if (up==='cascabel') s += `<circle cx="50" cy="88" r="4.5" fill="#B45309" stroke="#fff" stroke-width="1.2"/><path d="M47 89 h6" stroke="#78350F" stroke-width="1.2" stroke-linecap="round"/>`;
+  if (up==='dije') s += `<polygon points="50,82 56,88 50,95 44,88" fill="#CBD5E1" stroke="#fff" stroke-width="1.5"/>`;
+  if (up==='estela') s += `<path d="M38 30 L40 20 L45 26 L50 16 L55 26 L60 20 L62 30 Z" fill="#EAB308" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
+    <g fill="#C4B5FD"><circle cx="12" cy="30" r="2.6"/><circle cx="86" cy="24" r="2"/><circle cx="90" cy="70" r="2.4"/><circle cx="8" cy="74" r="1.8"/></g>`;
+  return s;
+}
+
+function render(){
+  const r = R[cur], t = T[lang], [name, txt] = r[lang];
+  document.documentElement.lang = lang;
+  document.getElementById('kicker').textContent = t.found;
+  document.getElementById('name').textContent = name;
+  document.getElementById('rank').textContent = t.rank(r.rank);
+  document.getElementById('txt').textContent = txt;
+  document.getElementById('src').textContent = r.src;
+  document.getElementById('cta').textContent = t.cta;
+  document.getElementById('gem').setAttribute('fill', r.color);
+  document.getElementById('lang').textContent = lang === 'es' ? 'EN' : 'ES';
+  for (const el of document.querySelectorAll('.pet,.pet44')) el.innerHTML = gatito(r.up);
+  for (const [i, b] of [...document.querySelectorAll('#pick button')].entries()) b.setAttribute('aria-pressed', String(i === cur));
+}
+const pick = document.getElementById('pick');
+R.forEach((r, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = r.es[0];
+  b.onclick = () => { cur = i; render(); };
+  pick.append(b);
+});
+document.getElementById('lang').onclick = () => {
+  lang = lang === 'es' ? 'en' : 'es';
+  [...pick.children].forEach((b, i) => { b.textContent = R[i][lang][0]; });
+  render();
+};
+const q = new URLSearchParams(location.search).get('r');
+if (q) cur = Math.max(0, R.findIndex(r => r.id === q));
+render();
+</script>
+</body>
+</html>

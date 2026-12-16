@@ -1,0 +1,231 @@
+@import "tailwindcss";
+
+/*
+ * Tema (#43): minimalista, una sola familia (Manrope) y un solo acento (cantera).
+ * Los colores son variables: cambian solos en modo oscuro (ver más abajo).
+ */
+@theme {
+  --font-sans: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', Menlo, Monaco, Consolas, monospace;
+
+  --color-papel: #FAF8F5;
+  --color-superficie: #FFFFFF;
+  --color-caliza: #F2EEE8;
+  --color-linea: #E9E4DC;
+  --color-carbon: #1A1715;
+  --color-tenue: #6F6862;
+  --color-cantera: #B4462C;
+  --color-cantera-2: #C2410C;
+  --color-sobre-cantera: #FFFFFF;
+  --color-cita: #FBE7DF;
+  --color-terracota: #D97706;
+  --color-rosa: #E4007C;
+  --color-rec: #7C3AED;
+
+  --animate-sube: sube 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-aparece: aparece 0.25s ease-out;
+  --animate-pop: pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-papel: #121110;
+    --color-superficie: #1C1A18;
+    --color-caliza: #262320;
+    --color-linea: #2F2B27;
+    --color-carbon: #F3EFE9;
+    --color-tenue: #A39B92;
+    --color-cantera: #EE8A6E;
+    --color-sobre-cantera: #1A1715;
+    --color-cita: #3A2621;
+    color-scheme: dark;
+  }
+}
+
+@keyframes sube {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes aparece {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes confeti {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0); opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0), 105vh, 0) rotate(720deg); opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Temporada (#75): App.tsx pone data-temporada y --temporada (acento de src/data/seasons.ts).
+ * Solo tiñe fondos de forma sutil; sin temporada no cambia nada.
+ */
+.tinte-temporada {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--temporada, transparent) 14%, transparent) 0%,
+    transparent 45%
+  );
+}
+:root:not([data-temporada]) .tinte-temporada {
+  background-image: none;
+}
+
+/* Alto de la barra inferior; 0 donde no hay barra. */
+:root {
+  --tabbar-h: 0px;
+}
+:root:has(.app-tabbar) {
+  --tabbar-h: calc(4rem + env(safe-area-inset-bottom, 0px));
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-papel);
+    color: var(--color-carbon);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Barra de scroll discreta */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 113, 108, 0.45);
+}
+
+/*
+ * Vidrio esmerilado de la ciudad 3D (#308, Propuesta O2): paneles que dejan ver la ciudad
+ * desenfocada detrás. `.glass-sheet` es la misma superficie con las esquinas de una hoja.
+ * Respaldo opaco con la misma forma si el sistema pide menos transparencia o si el fps cae
+ * (Map3DView pone `data-glass="solid"` en el contenedor de la vista).
+ */
+.glass,
+.glass-sheet {
+  background-color: rgba(255, 255, 255, 0.42);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  backdrop-filter: blur(16px) saturate(1.8);
+  /* Hilo suave y brillo tenue arriba: con .6 y .85 se marcaba una línea blanca en celular (#332). */
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 24px -10px rgba(40, 20, 5, 0.45);
+  color: #1c1917;
+}
+.glass-sheet {
+  border-radius: 26px;
+}
+/* De noche la ciudad es casi negra: más blanco para que el texto oscuro siga en AA. */
+[data-scene-tone="dark"] :is(.glass, .glass-sheet) {
+  background-color: rgba(255, 255, 255, 0.72);
+}
+/* Tarjeta de edificio: el mismo vidrio con un tinte cálido algo más oscuro (#327). */
+.glass-sheet.glass-tinted {
+  background-color: rgba(176, 166, 156, 0.5);
+  /* Fondo más oscuro: los grises del texto bajan un tono para seguir en AA. */
+  --color-stone-500: #57534e;
+  --color-stone-600: #44403c;
+  --color-stone-700: #292524;
+}
+[data-scene-tone="dark"] .glass-sheet.glass-tinted {
+  background-color: rgba(214, 207, 198, 0.76);
+}
+/* En pantallas táctiles el desenfoque cuesta más por cuadro: radio menor, mismo look (#308). */
+@media (pointer: coarse) {
+  :is(.glass, .glass-sheet) {
+    -webkit-backdrop-filter: blur(10px) saturate(1.8);
+    backdrop-filter: blur(10px) saturate(1.8);
+  }
+}
+[data-glass="solid"] :is(.glass, .glass-sheet, [data-scene-tone] .glass-tinted) {
+  background-color: rgba(251, 249, 245, 0.97);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(.glass, .glass-sheet, [data-scene-tone] .glass-sheet.glass-tinted) {
+    background-color: rgba(251, 249, 245, 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Gelatina: los controles se estiran un poco al apretar y regresan con rebote al soltar. */
+.jelly {
+  transition: transform 380ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.jelly:active {
+  transform: scale(1.06, 0.94);
+  transition-duration: 90ms;
+}
+
+/* Gota tipo lente donde se levantó el dedo tras arrastrar el mapa (#308). */
+.drop-lens {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  pointer-events: none;
+}
+.drop-lens i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.95);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0) 70%);
+  -webkit-backdrop-filter: blur(1.5px) saturate(1.9) brightness(1.08);
+  backdrop-filter: blur(1.5px) saturate(1.9) brightness(1.08);
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.55), 0 0 14px rgba(255, 255, 255, 0.35);
+  animation: drop-lens 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.drop-lens i + i {
+  animation-delay: 0.08s;
+  border-width: 1px;
+  box-shadow: none;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.drop-lens i + i + i {
+  animation-delay: 0.16s;
+}
+@keyframes drop-lens {
+  0% { transform: scale(0.12); opacity: 0; }
+  12% { opacity: 1; }
+  55% { opacity: 0.85; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jelly:active { transform: none; }
+  .drop-lens { display: none; }
+}
