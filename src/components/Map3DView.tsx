@@ -710,11 +710,11 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     };
   }, [status, plan, stops, planCam, engineId]);
 
-  // Noche, pétalos y demás de la temporada. Google y Cesium no tienen noche propia: velo en SeasonOverlay.
+  // La temporada aporta decoración; no reemplaza la hora real o forzada del mapa.
   useEffect(() => {
     if (status !== 'ready') return;
     engineRef.current?.setSeason?.(
-      season ? { night: season.night, petals: season.petals, rainy: season.id === 'lluvias', raceRoute: season.race ? DESFILE_ROUTE : undefined } : null,
+      season ? { night: false, petals: season.petals, rainy: season.id === 'lluvias', raceRoute: season.race ? DESFILE_ROUTE : undefined } : null,
     );
   }, [season, status, engineId]);
 
@@ -740,8 +740,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     engineRef.current?.setWeather?.(forcedWeather(window.location.search));
   }, [status, engineId]);
 
-  // El cielo solo se ofrece de noche (por la hora o por una temporada nocturna) en la ciudad estilizada.
-  const canStargaze = engineId === 'three' && status === 'ready' && (timeOfDay === 'night' || Boolean(season?.night));
+  // El cielo solo se ofrece de noche en la ciudad estilizada.
+  const canStargaze = engineId === 'three' && status === 'ready' && timeOfDay === 'night';
   useEffect(() => {
     if (canStargaze || !isStargazing) return;
     engineRef.current?.setSkyView?.(false);
@@ -1233,7 +1233,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <FreightSummonView engine={engineRef.current} language={language}
           hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen || cabinRiding)} />
       )}
-      {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three'} />}
+      {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three' && timeOfDay === 'night'} />}
 
       {/* Avisos en chips del borde inferior (#309): temporada, misión y ciudad estilizada; en celular, las fotos cerca. */}
       {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && !activeIntent && (
