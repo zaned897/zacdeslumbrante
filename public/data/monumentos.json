@@ -78,11 +78,11 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con scripts/gen-maqueta-teatro-calderon.mjs (zacdeslumbrante)",
       "poiId": "teatro-calderon",
       "focus": {
-        "heading": 60,
+        "heading": 310,
         "tilt": 58,
         "range": 320
       }
