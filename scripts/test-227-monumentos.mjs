@@ -155,11 +155,31 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
 
       assert.equal(await sheet.getByTestId('catedral-photo-cover').count(), 0);
       const arrow = sheet.getByTestId('catedral-details-arrow');
-      assert.match(await arrow.getAttribute('class'), /\brotate-0\b/);
+      const detailsId = await details.getAttribute('aria-controls');
+      const panel = sheet.locator(`[id="${detailsId}"]`);
+      assert.equal(await panel.evaluate((el) => el.inert), true);
+      assert.equal((await panel.boundingBox()).height, 0);
+      assert.match(await arrow.getAttribute('style'), /rotate\(0deg\)/);
+
+      await details.evaluate((button) => {
+        const panel = document.getElementById(button.getAttribute('aria-controls'));
+        const arrow = button.querySelector('svg');
+        for (const [target, property] of [[panel, 'grid-template-rows'], [arrow, 'transform']]) {
+          target.addEventListener('transitionrun', (event) => {
+            if (event.target !== target || event.propertyName !== property) return;
+            target.dataset.runs = String(Number(target.dataset.runs || 0) + 1);
+          });
+        }
+      });
       await details.click();
       const collapse = sheet.getByRole('button', { name: 'Volver a la maqueta' });
       assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
-      assert.match(await arrow.getAttribute('class'), /\brotate-180\b/);
+      assert.match(await arrow.getAttribute('style'), /rotate\(180deg\)/);
+      await page.waitForFunction((id) => {
+        const panel = document.getElementById(id);
+        const arrow = document.querySelector('[data-testid="catedral-details-arrow"]');
+        return panel.dataset.runs === '1' && arrow.dataset.runs === '1';
+      }, detailsId);
       const cover = sheet.getByTestId('catedral-photo-cover');
       await cover.waitFor();
       assert.equal(await cover.innerText(), '2 fotos');
@@ -194,7 +214,15 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       await sheet.locator('summary').click();
       assert.equal(await ask.isVisible(), true);
       assert.equal(await sheet.getByTestId('model-credit').isVisible(), true);
+      const heightOpen = (await sheet.boundingBox()).height;
       await collapse.click();
+      await page.waitForFunction((id) => {
+        const panel = document.getElementById(id);
+        const arrow = document.querySelector('[data-testid="catedral-details-arrow"]');
+        return panel.dataset.runs === '2' && arrow.dataset.runs === '2' && panel.getBoundingClientRect().height === 0;
+      }, detailsId);
+      assert.ok((await sheet.boundingBox()).height < heightOpen, 'plegar reduce la altura real, no solo la opacidad');
+      assert.equal(await panel.evaluate((el) => el.inert), true);
       assert.equal(await ask.count(), 0);
       assert.equal(await details.getAttribute('aria-expanded'), 'false');
       assert.equal(requests.filter((u) => u === catedral.model).length, 1, 'plegar la ficha no recarga la maqueta');
@@ -226,11 +254,15 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       for (const photos of [[samplePhoto], []]) {
         const { page, context } = await openCity(browser, undefined, 375, photos);
         try {
+          await page.emulateMedia({ reducedMotion: 'reduce' });
           const response = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/places/catedral-zacatecas/photos'));
           await page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first().dispatchEvent('click');
           await response;
           const sheet = page.getByTestId('map3d-place-sheet');
           await sheet.getByRole('button', { name: 'Ver ficha' }).click();
+          const panel = sheet.locator('div[id]').first();
+          assert.equal(await panel.evaluate((el) => getComputedStyle(el).transitionProperty), 'none');
+          assert.equal(await sheet.getByTestId('catedral-details-arrow').evaluate((el) => getComputedStyle(el).transitionProperty), 'none');
           const cover = sheet.getByTestId('catedral-photo-cover');
           if (photos.length) {
             await cover.waitFor();
@@ -246,7 +278,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           assert.ok(cta && cta.height >= 44 && cta.y + cta.height <= bounds.y + bounds.height + 1, 'el asistente queda visible sin abrir detalles');
           const height = bounds.height;
           assert.ok(height <= 0.42 * 740 + 1);
-          heights.push(await sheet.locator('div[id]').first().evaluate((el) => el.scrollHeight));
+          heights.push(await panel.locator(':scope > div > div').first().evaluate((el) => el.scrollHeight));
         } finally {
           await context.close();
         }

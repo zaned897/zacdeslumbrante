@@ -222,8 +222,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [layerPois, setLayerPois] = useState<Record<string, ScenePoi[]>>({});
   const [selected, setSelected] = useState<ScenePoi | null>(null);
   const [catedralDetailsOpen, setCatedralDetailsOpen] = useState(false);
+  const [catedralDetailsMounted, setCatedralDetailsMounted] = useState(false);
   const catedralDetailsId = useId();
-  useEffect(() => setCatedralDetailsOpen(false), [selected]);
+  useEffect(() => {
+    setCatedralDetailsOpen(false);
+    setCatedralDetailsMounted(false);
+  }, [selected]);
   // Lugar elegido: la cámara voló a él; si es edificio (#334), la ciudad está atenuada y `model` trae el crédito
   // de su maqueta; si es un punto (#293), solo se corre la vista para que la tarjeta no lo tape.
   const [focus, setFocus] = useState<{ poiId: string; model?: { author: string; license: string } } | null>(null);
@@ -635,6 +639,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const catedralSheet = isPhone && engineId === 'three' && selectedPlaceId === 'catedral-zacatecas' &&
     !isExploring && !isTouring && !cabinRiding;
   const catedralSheetCompact = catedralSheet && !catedralDetailsOpen;
+  // Mantener el panel montado tras la primera apertura permite animar ambos sentidos.
+  // Antes del primer toque no se montan ni descargan la portada ni los detalles.
+  const catedralRows = `grid min-h-0 motion-reduce:transition-none motion-safe:transition-[grid-template-rows] motion-safe:duration-[320ms] motion-safe:ease-in-out ${catedralDetailsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`;
   const showFilters =
     engineId === 'three' && status === 'ready' && !plan && !isExploring && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding;
   const activeIntent = showFilters ? intent : null;
@@ -1564,8 +1571,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           {catedralSheet && (
             <div className="flex shrink-0 items-center justify-between gap-1 px-1">
               <div className="min-w-0 flex-1 py-1.5">
-                {catedralDetailsOpen && selectedPlace?.categoryLabel && (
-                  <p className="text-[11px] font-bold tracking-wide text-[#7C2D12]">{selectedPlace.categoryLabel[language]}</p>
+                {selectedPlace?.categoryLabel && (
+                  <div className={catedralRows} aria-hidden={catedralSheetCompact || undefined}>
+                    <div className="min-h-0 overflow-hidden">
+                      <p className="text-[11px] font-bold tracking-wide text-[#7C2D12]">{selectedPlace.categoryLabel[language]}</p>
+                    </div>
+                  </div>
                 )}
                 <h3 className="font-serif text-lg leading-tight text-stone-900">{selected.title[language]}</h3>
               </div>
@@ -1574,12 +1585,16 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
                 aria-label={catedralDetailsOpen ? t.view3dBackToModel : t.view3dOpenDetails}
                 aria-expanded={catedralDetailsOpen}
                 aria-controls={catedralDetailsId}
-                onClick={() => setCatedralDetailsOpen((open) => !open)}
+                onClick={() => {
+                  setCatedralDetailsMounted(true);
+                  setCatedralDetailsOpen((open) => !open);
+                }}
                 className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-stone-300/80 text-[#7C2D12] focus-visible:outline-2"
               >
                 <ArrowUp
                   data-testid="catedral-details-arrow"
-                  className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${catedralDetailsOpen ? 'rotate-180' : 'rotate-0'}`}
+                  className="size-4 motion-reduce:transition-none motion-safe:transition-[transform] motion-safe:duration-[320ms] motion-safe:ease-in-out"
+                  style={{ transform: `rotate(${catedralDetailsOpen ? 180 : 0}deg)` }}
                   aria-hidden="true"
                 />
               </button>
@@ -1595,10 +1610,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           )}
           <div
             id={catedralSheet ? catedralDetailsId : undefined}
-            className={catedralSheet ? 'min-h-0 overflow-y-auto overscroll-contain' : undefined}
-            hidden={catedralSheetCompact}
+            className={catedralSheet ? catedralRows : undefined}
+            aria-hidden={catedralSheetCompact || undefined}
+            inert={catedralSheetCompact || undefined}
           >
-            {!catedralSheetCompact && <>
+            <div className={catedralSheet ? 'flex min-h-0 flex-col overflow-hidden' : undefined}>
+              <div className={catedralSheet ? 'min-h-0 overflow-y-auto overscroll-contain' : undefined}>
+                {(!catedralSheet || catedralDetailsMounted) && <>
           {catedralSheet && (
             <div className="px-1">
               {selectedPlaceId && catedralCover && catedralCoverSrc && (
@@ -1732,9 +1750,11 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               {placeSheetExtra}
             </details>
           ) : placeSheetExtra}
-            </>}
+                </>}
+              </div>
+              {catedralSheet && catedralDetailsMounted && placeAskButton}
+            </div>
           </div>
-          {catedralSheet && catedralDetailsOpen && placeAskButton}
         </div>
       )}
 
