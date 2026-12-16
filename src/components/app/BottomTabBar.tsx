@@ -32,7 +32,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ language, active, on
         {tabs.map((tab) => {
           const on = tab.id === active;
           return (
-            <li key={tab.id} className="flex-1">
+            <li key={tab.id} className={`flex-1${tab.id === 'team' ? ' max-sm:hidden' : ''}`}>
               <button
                 type="button"
                 onClick={() => onSelect(tab.id)}

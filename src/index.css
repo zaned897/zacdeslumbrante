@@ -229,3 +229,65 @@
   .jelly:active { transform: none; }
   .drop-lens { display: none; }
 }
+
+/* El motor estilizado conserva su crédito original fuera de la vista libre móvil. */
+.city-map-attribution {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font: 10px sans-serif;
+  color: #57534e;
+  pointer-events: none;
+}
+
+.city-map-attribution-full {
+  background: rgba(255, 255, 255, .7);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.city-map-attribution-compact,
+[data-mobile-map-credits] .city-map-attribution-full {
+  display: none;
+}
+
+[data-mobile-map-credits] .city-map-attribution {
+  z-index: 1;
+  pointer-events: auto;
+}
+
+[data-mobile-map-credits] .city-map-attribution-compact {
+  display: block;
+  background: #fbf9f5;
+  border-radius: 6px;
+}
+
+.city-map-attribution-compact summary {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  padding-inline: 6px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.city-map-attribution-compact summary::-webkit-details-marker {
+  display: none;
+}
+
+.city-map-attribution-links {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: min(19rem, calc(100vw - 12px));
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  border-radius: 6px;
+  background: #fbf9f5;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .16);
+}
+
+.city-map-attribution-links a {
+  text-decoration: underline;
+}

@@ -791,18 +791,32 @@ export class ThreeOsmEngine implements SceneEngine {
     this.applySeason();
 
     const attribution = document.createElement('div');
-    attribution.textContent = `© colaboradores de OpenStreetMap · Overture Maps · ${data.license.split(' (')[0]}${terrain ? ' · Relieve: Mapzen/SRTM' : ''}`;
-    Object.assign(attribution.style, {
-      position: 'absolute',
-      right: '6px',
-      bottom: '4px',
-      font: '10px sans-serif',
-      color: '#57534E',
-      background: 'rgba(255,255,255,.7)',
-      padding: '1px 4px',
-      borderRadius: '3px',
-      pointerEvents: 'none',
-    });
+    attribution.className = 'city-map-attribution';
+    const fullAttribution = document.createElement('div');
+    fullAttribution.className = 'city-map-attribution-full';
+    fullAttribution.textContent = `© colaboradores de OpenStreetMap · Overture Maps · ${data.license.split(' (')[0]}${terrain ? ' · Relieve: Mapzen/SRTM' : ''}`;
+    const credits = document.createElement('details');
+    credits.className = 'city-map-attribution-compact';
+    const creditsSummary = document.createElement('summary');
+    creditsSummary.textContent = '© OpenStreetMap · Overture Maps · ⓘ';
+    const creditsDetails = document.createElement('div');
+    creditsDetails.className = 'city-map-attribution-links';
+    const link = (name: string, url: string) => {
+      const a = document.createElement('a');
+      a.textContent = name;
+      a.href = url;
+      return a;
+    };
+    creditsDetails.append(
+      link('© OpenStreetMap', 'https://www.openstreetmap.org/copyright'), ' · ',
+      link('Overture Maps', 'https://docs.overturemaps.org/attribution/'), ' · ',
+      link('ODbL 1.0', 'https://opendatacommons.org/licenses/odbl/1-0/'),
+      document.createElement('br'), data.license,
+    );
+    if (terrain) creditsDetails.append(document.createElement('br'), 'Relieve: ',
+      link('Mapzen / Tilezen', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'), ' · SRTM (NASA)');
+    credits.append(creditsSummary, creditsDetails);
+    attribution.append(fullAttribution, credits);
     container.appendChild(attribution);
     this.attribution = attribution;
 
@@ -839,7 +853,7 @@ export class ThreeOsmEngine implements SceneEngine {
     this.railAbort = railAbort;
     const railReady = this.readyPromise.then(() => import('./rail')).then(async ({ loadRail }) => {
       const layer = await loadRail({ T, scene, ground, roads: this.roads, project: toLocal,
-        height: (x, z) => terrain?.at(x, z) ?? 0, attribution }, railAbort.signal);
+        height: (x, z) => terrain?.at(x, z) ?? 0, attribution: fullAttribution, compactAttribution: creditsDetails }, railAbort.signal);
       if (!railAbort.signal.aborted) {
         this.rail = layer;
         if (layer) {
