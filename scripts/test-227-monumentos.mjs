@@ -177,11 +177,16 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       assert.match(await viewer.innerText(), /CC0/);
       await page.keyboard.press('Escape');
       await viewer.waitFor({ state: 'hidden' });
-      assert.equal(await sheet.getByRole('button', { name: 'Preguntar al asistente' }).isVisible(), false);
+      const ask = sheet.getByRole('button', { name: 'Preguntar al asistente' });
+      assert.equal(await ask.count(), 1);
+      assert.equal(await ask.isVisible(), true);
+      assert.equal(await sheet.locator('details').evaluate((el) => el.open), false);
+      assert.equal(await ask.evaluate((el) => !!el.closest('details')), false);
       await sheet.locator('summary').click();
-      assert.equal(await sheet.getByRole('button', { name: 'Preguntar al asistente' }).isVisible(), true);
+      assert.equal(await ask.isVisible(), true);
       assert.equal(await sheet.getByTestId('model-credit').isVisible(), true);
       await collapse.click();
+      assert.equal(await ask.count(), 0);
       assert.equal(await details.getAttribute('aria-expanded'), 'false');
       assert.equal(requests.filter((u) => u === catedral.model).length, 1, 'plegar la ficha no recarga la maqueta');
       await sheet.getByRole('button', { name: 'Cerrar', exact: true }).click();
@@ -190,6 +195,10 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       await details.waitFor();
       assert.equal(await details.getAttribute('aria-expanded'), 'false');
       assert.equal(requests.filter((u) => u === catedral.model).length, 1);
+      await details.click();
+      await ask.click();
+      await sheet.waitFor({ state: 'hidden' });
+      await page.getByText(/Preguntando sobre Catedral Basílica de Zacatecas/i).first().waitFor();
     } finally {
       await browser.close();
     }
@@ -222,9 +231,12 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           }
           assert.match(await sheet.innerText(), /07:00/);
           assert.match(await sheet.innerText(), /Acceso Gratuito/);
-          const height = (await sheet.boundingBox()).height;
+          const cta = await sheet.getByRole('button', { name: 'Preguntar al asistente' }).boundingBox();
+          const bounds = await sheet.boundingBox();
+          assert.ok(cta && cta.height >= 44 && cta.y + cta.height <= bounds.y + bounds.height + 1, 'el asistente queda visible sin abrir detalles');
+          const height = bounds.height;
           assert.ok(height <= 0.42 * 740 + 1);
-          heights.push(height);
+          heights.push(await sheet.locator('div[id]').first().evaluate((el) => el.scrollHeight));
         } finally {
           await context.close();
         }

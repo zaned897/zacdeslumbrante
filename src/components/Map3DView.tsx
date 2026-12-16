@@ -1123,6 +1123,19 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   // La portada solo descarga la miniatura. El visor conserva el original y sus créditos.
   const catedralCover = photos[0];
   const [failedCover, setFailedCover] = useState<string>();
+  const placeAskButton = selectedPlace ? (
+    <button
+      type="button"
+      onClick={() => {
+        setAskPlace(selectedPlace);
+        setSelected(null);
+      }}
+      className={`${catedralSheet ? 'mt-1.5 min-h-11 shrink-0 focus-visible:outline-2' : 'mt-3'} flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer`}
+    >
+      <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+      {t.view3dAsk}
+    </button>
+  ) : null;
   const placeSheetExtra = selected ? (
     <>
       {selected.summary &&
@@ -1152,16 +1165,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               {selectedPlace.schedule}
             </p>
           )}
-          <button
-            onClick={() => {
-              setAskPlace(selectedPlace);
-              setSelected(null);
-            }}
-            className="mt-3 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer"
-          >
-            <MessageCircle className="w-4 h-4" />
-            {t.view3dAsk}
-          </button>
+          {!catedralSheet && placeAskButton}
           {/* Reportar afluencia y recomendar (#174) */}
           <PlaceReport place={selectedPlace} language={language} />
         </>
@@ -1724,6 +1728,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           ) : placeSheetExtra}
             </>}
           </div>
+          {catedralSheet && catedralDetailsOpen && placeAskButton}
         </div>
       )}
 
