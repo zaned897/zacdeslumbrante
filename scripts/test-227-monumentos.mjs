@@ -40,7 +40,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
   }
 
   /** Abre la ciudad con `registry` (texto, o null para 404) y devuelve la página y lo que pidió. */
-  async function openCity(browser, registryBody, mobile = false) {
+  async function openCity(browser, registryBody, mobile = false, placePhotos = []) {
     const context = await browser.newContext(mobile
       ? { viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
       : { viewport: { width: 1440, height: 900 } });
@@ -64,6 +64,9 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           ? route.fulfill({ status: 404, body: 'no está' })
           : route.fulfill({ status: 200, contentType: 'application/json', body: registryBody }),
     );
+    if (placePhotos.length) {
+      await page.route('**/api/py/places/catedral-zacatecas/photos*', (route) => route.fulfill({ json: { photos: placePhotos } }));
+    }
     await page.goto(`${BASE}/?sinbienvenida&temporada=ninguna&hora=dia#3d`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
     await page.locator('button', { hasText: 'Catedral' }).first().waitFor({ timeout: 120_000 });
     // Las capas diferidas (vegetación, tren, teleférico y monumentos) cargan tras el primer cuadro.
@@ -122,7 +125,13 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
     ({ chromium } = await loadPlaywright());
     const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     try {
-      const { page, requests } = await openCity(browser, undefined, true);
+      const thumbUrl = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      const photos = ['Fachada', 'Cúpula'].map((caption, i) => ({
+        id: `qa-${i}`, placeId: 'catedral-zacatecas', lat: 22.775586, lng: -102.572145,
+        url: `/qa-foto-completa-${i}.jpg`, thumbUrl, thumbWidth: 1, thumbHeight: 1,
+        author: 'QA', license: 'CC0', sourceUrl: 'https://example.com/', caption: { es: caption, en: caption },
+      }));
+      const { page, requests } = await openCity(browser, undefined, true, photos);
       const marker = page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first();
       const model = page.waitForResponse((r) => new URL(r.url()).pathname === catedral.model && r.ok());
       await marker.dispatchEvent('click');
@@ -138,9 +147,19 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       const center = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.tagName);
       assert.equal(center, 'CANVAS', 'el centro de la maqueta sigue disponible para gestos');
 
+      assert.equal(await sheet.getByTestId('catedral-photo-strip').count(), 0);
+      const arrow = sheet.getByTestId('catedral-details-arrow');
+      assert.match(await arrow.getAttribute('class'), /\brotate-0\b/);
       await details.click();
       const collapse = sheet.getByRole('button', { name: 'Volver a la maqueta' });
       assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
+      assert.match(await arrow.getAttribute('class'), /\brotate-180\b/);
+      const strip = sheet.getByTestId('catedral-photo-strip');
+      await strip.getByRole('button', { name: 'Cúpula' }).waitFor();
+      assert.equal(await strip.getByRole('button').count(), 2);
+      assert.ok((await sheet.boundingBox()).height < 0.43 * 740, 'el detalle ocupa menos de la mitad');
+      assert.ok((await strip.locator('img').first().boundingBox()).height <= 64, 'muestra miniatura');
+      assert.equal(requests.some((url) => url.includes('qa-foto-completa')), false, 'no baja la foto completa antes del visor');
       assert.equal(await sheet.getByTestId('model-credit').count(), 1);
       await collapse.click();
       assert.equal(await details.getAttribute('aria-expanded'), 'false');

@@ -1484,23 +1484,24 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <div
           ref={cardRef}
           data-testid="map3d-place-sheet"
-          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 max-h-[62dvh] overflow-y-auto glass-sheet glass-tinted ${catedralSheetCompact ? 'p-2.5' : 'p-4'} ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
+          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 glass-sheet glass-tinted ${catedralSheet ? 'flex max-h-[42dvh] flex-col overflow-hidden p-2.5' : 'max-h-[62dvh] overflow-y-auto p-4'} ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
         >
           {catedralSheet && (
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="font-serif font-bold text-sm leading-tight text-stone-900">{selected.title[language]}</h3>
                 <button
                   type="button"
                   aria-expanded={catedralDetailsOpen}
                   aria-controls={catedralDetailsId}
-                  onClick={() => {
-                    if (catedralDetailsOpen && cardRef.current) cardRef.current.scrollTop = 0;
-                    setCatedralDetailsOpen((open) => !open);
-                  }}
+                  onClick={() => setCatedralDetailsOpen((open) => !open)}
                   className="flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-bold text-[#7C2D12] cursor-pointer focus-visible:outline-2"
                 >
-                  {catedralDetailsOpen ? <ArrowDown className="size-4" aria-hidden="true" /> : <ArrowUp className="size-4" aria-hidden="true" />}
+                  <ArrowUp
+                    data-testid="catedral-details-arrow"
+                    className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${catedralDetailsOpen ? 'rotate-180' : 'rotate-0'}`}
+                    aria-hidden="true"
+                  />
                   {catedralDetailsOpen ? t.view3dBackToModel : t.view3dOpenDetails}
                 </button>
               </div>
@@ -1514,10 +1515,38 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               </button>
             </div>
           )}
-          <div id={catedralSheet ? catedralDetailsId : undefined} hidden={catedralSheetCompact}>
+          <div
+            id={catedralSheet ? catedralDetailsId : undefined}
+            className={catedralSheet ? 'min-h-0 overflow-y-auto overscroll-contain' : undefined}
+            hidden={catedralSheetCompact}
+          >
             {!catedralSheetCompact && <>
-          {photo && (
-            <figure className={`-mx-4 mb-3 ${catedralSheet ? 'mt-2' : '-mt-4'}`}>
+          {catedralSheet && selectedPlaceId && photos.length > 0 && (
+            <ul aria-label={t.view3dViewerOpen} data-testid="catedral-photo-strip" className="flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-1 py-1">
+              {photos.map((item, index) => (
+                <li key={item.id} className="shrink-0 snap-start">
+                  <button
+                    type="button"
+                    aria-label={item.caption[language]}
+                    onClick={() => setViewer({ placeId: selectedPlaceId, photos, index })}
+                    className="block h-16 w-24 cursor-zoom-in overflow-hidden rounded-lg bg-stone-200 focus-visible:outline-2 focus-visible:outline-[#7C2D12]"
+                  >
+                    <img
+                      src={item.thumbUrl || item.url}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!catedralSheet && photo && (
+            <figure className="-mx-4 -mt-4 mb-3">
               <div className="relative aspect-video overflow-hidden rounded-t-xl bg-stone-200">
                 <button
                   type="button"
