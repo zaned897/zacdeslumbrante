@@ -314,6 +314,8 @@ export const TRANSLATIONS = {
     menuTrail: 'Dónde estás en el menú',
     // Filtros por intención (#296, Propuesta N).
     filterRow: 'Filtrar la ciudad',
+    filterMenu: 'Filtros',
+    view3dWalksShort: 'Paseos',
     filter_comer: 'Comer',
     filter_museos: 'Museos',
     filter_miradores: 'Miradores',
@@ -1098,6 +1100,8 @@ export const TRANSLATIONS = {
     menuLabel: 'Menu',
     menuTrail: 'Where you are in the menu',
     filterRow: 'Filter the city',
+    filterMenu: 'Filters',
+    view3dWalksShort: 'Walks',
     filter_comer: 'Eat',
     filter_museos: 'Museums',
     filter_miradores: 'Lookouts',

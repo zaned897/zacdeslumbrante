@@ -34,6 +34,7 @@ interface Options {
   project(lat: number, lng: number): Local;
   height(x: number, z: number): number;
   attribution: HTMLElement;
+  compactAttribution?: HTMLElement;
 }
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -102,10 +103,12 @@ function build(options: Options, data: RailFile): RailLayer {
   let disposed = false;
   const credit = document.createElement('span');
   credit.textContent = " · Vías: © OpenStreetMap vía Overture (ODbL)";
+  const compactCredit = document.createElement('div');
+  compactCredit.textContent = credit.textContent?.replace(/^ · /, '') ?? '';
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    group.removeFromParent(); credit.remove();
+    group.removeFromParent(); credit.remove(); compactCredit.remove();
     if (ground.geometry === graded) ground.geometry = original;
     if (options.roads && originalRoads && options.roads.geometry === gradedRoads) options.roads.geometry = originalRoads;
     gradedRoads?.dispose();
@@ -320,6 +323,7 @@ function build(options: Options, data: RailFile): RailLayer {
     ground.geometry = graded;
     if (options.roads && gradedRoads) options.roads.geometry = gradedRoads;
     scene.add(group); options.attribution.appendChild(credit);
+    options.compactAttribution?.appendChild(compactCredit);
     return { lineA, crossings, heightAt, dispose };
   } catch (error) { dispose(); throw error; }
 }

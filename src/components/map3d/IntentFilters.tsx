@@ -12,10 +12,11 @@ interface ChipsProps {
   /** Va antes de los filtros: el chip «Hoy» de la hoja «Hoy en Zacatecas» (#163). */
   leading?: React.ReactNode;
   className?: string;
+  steady?: boolean;
 }
 
 /** Fila de filtros por intención (#296, Propuesta N): Comer, Museos, Miradores, Templos y Hoy. */
-export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, active, onChange, leading, className = '' }) => {
+export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, active, onChange, leading, className = '', steady = false }) => {
   const t = TRANSLATIONS[language];
   return (
     <div
@@ -33,7 +34,7 @@ export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, act
             type="button"
             aria-pressed={on}
             onClick={() => onChange(on ? null : id)}
-            className={`jelly shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] ${
+            className={`${steady ? '' : 'jelly '}shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] ${
               on ? 'bg-[#9A3412] text-white shadow-md' : 'glass text-stone-900 hover:bg-white/70'
             }`}
           >

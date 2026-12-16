@@ -138,6 +138,31 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
         caption: { es: caption, en: caption },
       }));
       const { page, requests } = await openCity(browser, undefined, true, photos);
+      const placeNames = page.locator('button[aria-label] > span > b:visible');
+      assert.deepEqual(await placeNames.allTextContents(), ['Catedral Basílica de Zacatecas']);
+      // Otros pines conservan nombre accesible aunque no muestren su nombre impreso.
+      assert.equal(await page.getByRole('button', { name: 'Museo Zacatecano', exact: true }).isVisible(), true);
+      const filters = page.getByRole('button', { name: 'Filtros', exact: true });
+      const museums = page.getByRole('button', { name: 'Museos', exact: true });
+      assert.equal(await filters.getAttribute('aria-expanded'), 'false');
+      assert.equal(await museums.isVisible(), false);
+      const compass = page.getByRole('button', { name: 'Poner el norte arriba', exact: true });
+      assert.equal(await compass.isVisible(), false);
+      assert.equal(await page.getByRole('button', { name: 'Volver al centro', exact: true }).isVisible(), true);
+      assert.equal(await page.getByRole('link', { name: 'Adoptar', exact: true }).isVisible(), false);
+      await filters.click();
+      assert.equal(await filters.getAttribute('aria-expanded'), 'true');
+      assert.equal(await museums.isVisible(), true);
+      assert.equal(await compass.isVisible(), true);
+      await museums.press('Escape');
+      assert.equal(await filters.getAttribute('aria-expanded'), 'false');
+      assert.equal(await compass.isVisible(), false);
+      assert.equal(await filters.evaluate((button) => document.activeElement === button), true);
+      await page.getByRole('button', { name: 'Paseos', exact: true }).click();
+      const plan = page.getByRole('heading', { name: 'Arma tu paseo', exact: true });
+      await plan.waitFor();
+      await page.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+      await plan.waitFor({ state: 'hidden' });
       const marker = page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first();
       const model = page.waitForResponse((r) => new URL(r.url()).pathname === catedral.model && r.ok());
       await marker.dispatchEvent('click');

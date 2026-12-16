@@ -45,6 +45,14 @@ export function isBuildingPoi(poi: ScenePoi): boolean {
 }
 
 /** Cámara que encuadra `target` con su `focus`; sin él, 300 m, 58° y el rumbo de ahora. */
+export function cityHomeCamera(home: SceneCamera, compact: boolean): SceneCamera {
+  return compact ? { ...home, range: 820, tilt: 68 } : home;
+}
+
+export function compactBuildingCamera(camera: SceneCamera): SceneCamera {
+  return { ...camera, range: Math.min(camera.range, Math.max(135, Math.round(camera.range * 0.68))), tilt: Math.max(camera.tilt, 68) };
+}
+
 export function focusCamera(
   target: { lat: number; lng: number },
   focus: BuildingFocus | undefined,
