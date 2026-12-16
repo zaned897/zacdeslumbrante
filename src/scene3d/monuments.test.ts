@@ -332,11 +332,11 @@ describe('enfoque de un edificio (#334)', () => {
       const [a, b, c, d, e] = parseMonuments(
         {
           monuments: [
-            { ...catedral, id: 'a', focus: { heading: -45, tilt: 30, range: 200 } },
-            { ...catedral, id: 'b', focus: { heading: 90, tilt: 95, range: 200 } },
-            { ...catedral, id: 'c', focus: undefined, poiId: undefined },
-            { ...catedral, id: 'd', focus: { heading: 90, tilt: 30 }, poiId: '' },
-            { ...catedral, id: 'e', focus: 'arriba', poiId: 42 },
+            { ...catedral, loadOnSelect: false, id: 'a', focus: { heading: -45, tilt: 30, range: 200 } },
+            { ...catedral, loadOnSelect: false, id: 'b', focus: { heading: 90, tilt: 95, range: 200 } },
+            { ...catedral, loadOnSelect: false, id: 'c', focus: undefined, poiId: undefined },
+            { ...catedral, loadOnSelect: false, id: 'd', focus: { heading: 90, tilt: 30 }, poiId: '' },
+            { ...catedral, loadOnSelect: false, id: 'e', focus: 'arriba', poiId: 42 },
           ],
         },
         buildings.length,
@@ -353,6 +353,18 @@ describe('enfoque de un edificio (#334)', () => {
     assert.deepEqual(parseFocus({ heading: 0, tilt: 0, range: 2500 }), { heading: 0, tilt: 0, range: 2500 });
     assert.equal(parseFocus({ heading: 0, tilt: 0, range: 2501 }), null);
     assert.equal(parseFocus(null), null);
+  });
+
+  test('ignora una selección sin marcador o con un valor inválido', async () => {
+    await withFetch({}, async ({ warnings }) => {
+      const entries = parseMonuments({ monuments: [
+        { ...catedral, id: 'sin-marcador', poiId: undefined },
+        { ...catedral, id: 'no-booleano', loadOnSelect: 'sí' },
+      ] }, buildings.length);
+      assert.deepEqual(entries.map((m) => m.loadOnSelect), [undefined, undefined]);
+      assert.equal(warnings.length, 2);
+      assert.ok(warnings.every((warning) => warning.includes('loadOnSelect')));
+    });
   });
 
   test('los límites del encuadre son los de la cámara del mapa, y los mismos en el chequeo de CI', async () => {
