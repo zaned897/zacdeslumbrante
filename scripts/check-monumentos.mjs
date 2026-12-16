@@ -123,6 +123,12 @@ export function checkRegistry(registry, buildings, publicDir = PUBLIC) {
     if (m?.poiId !== undefined && (typeof m.poiId !== 'string' || !m.poiId.trim())) {
       errors.push(`${name}: "poiId" debe ser el id de un lugar del catálogo`);
     }
+    if (m?.loadOnSelect !== undefined && typeof m.loadOnSelect !== 'boolean') {
+      errors.push(`${name}: «loadOnSelect» debe ser booleano`);
+    }
+    if (m?.loadOnSelect === true && (typeof m.poiId !== 'string' || !m.poiId.trim())) {
+      errors.push(`${name}: «loadOnSelect» requiere un «poiId» seleccionable`);
+    }
     if (typeof m?.model === 'string' && m.model.trim()) {
       const inFolder = m.model.startsWith('/models/monumentos/') && m.model.endsWith('.glb');
       if (!inFolder || !existsSync(join(publicDir, m.model))) errors.push(`${name}: el modelo ${m.model} no está en public/models/monumentos/`);

@@ -42,6 +42,8 @@ const registry = json<{ _mock: boolean; monuments: Array<MonumentEntry & Record<
 const catedral = registry.monuments.find((m) => m.id === 'catedral') ?? registry.monuments[0];
 // Las pruebas de la capa usan solo la Catedral: así no se piden las maquetas vecinas (#226).
 const soloCatedral = { ...registry, monuments: [catedral] };
+// La Catedral real usa selección; las pruebas del modo histórico aíslan una entrada sin esa opción.
+const catedralPorDistancia = { ...registry, monuments: [{ ...catedral, loadOnSelect: false }] };
 
 // La misma proyección que threeOsmEngine.ts.
 const ORIGIN = { lat: 22.7754, lng: -102.5724 };
@@ -144,9 +146,10 @@ const waitFor = async (check: () => boolean) => {
 };
 
 describe('registro de monumentos (#227)', () => {
-  test('el registro del repo trae la Catedral de prueba, sus 3 huellas, su lugar y su encuadre', () => {
+  test('el registro trae la Catedral, su selección bajo demanda, sus huellas y su encuadre', () => {
     const entries = parseMonuments(registry, buildings.length);
     assert.equal(registry._mock, true);
+    assert.equal(entries.find((m) => m.id === 'catedral')?.loadOnSelect, true);
     assert.deepEqual(
       entries.filter((m) => m.id === 'catedral').map((m) => [m.id, m.buildingIds, m.poiId, m.focus]),
       [['catedral', [8821, 8826, 8827], 'catedral-zacatecas', { heading: 135, tilt: 60, range: 400 }]],
@@ -229,7 +232,7 @@ describe('registro de monumentos (#227)', () => {
 
   test('el modelo llega al acercarse, alineado con sus huellas, y las cambia por él con un fundido', async () => {
     const glb = readFileSync(file(`public${catedral.model}`));
-    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral), [catedral.model]: glb }, async ({ calls, warnings }) => {
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(catedralPorDistancia), [catedral.model]: glb }, async ({ calls, warnings }) => {
       const { layer, mesh, starts, original, scene, center } = await catedralLayer();
       // La cámara llega desde el suroeste y arriba, como en la vista inicial.
       const away = new THREE.Vector3(-0.6, 0.5, 0.6).normalize();
@@ -295,7 +298,7 @@ describe('registro de monumentos (#227)', () => {
 
   test('con «reducir movimiento» la huella cambia por el modelo sin fundido; con otro edificio elegido regresa', async () => {
     const glb = readFileSync(file(`public${catedral.model}`));
-    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral), [catedral.model]: glb }, async () => {
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(catedralPorDistancia), [catedral.model]: glb }, async () => {
       const { layer, mesh, starts, original, scene, center } = await catedralLayer({ reducedMotion: true });
       const cam = camera(center.clone().add(new THREE.Vector3(-300, 250, 300)), center);
       layer.tick(cam, 1000);
@@ -423,6 +426,39 @@ describe('enfoque de un edificio (#334)', () => {
       layer.tick(far, (now += 1000));
       assert.equal(scene.getObjectByName('monumento:catedral')?.visible, false);
       assert.equal(footprintsHidden(mesh, starts, original), false);
+      layer.dispose();
+    });
+  });
+
+  test('Catedral: el zoom no descarga el GLB; un toque lo activa y cerrar restaura las huellas', async () => {
+    const glb = readFileSync(file(`public${catedral.model}`));
+    await withFetch({ [MONUMENTS_URL]: JSON.stringify(soloCatedral), [catedral.model]: glb }, async ({ calls, warnings }) => {
+      const { layer, mesh, starts, original, scene, center } = await catedralLayer({ reducedMotion: true });
+      const near = camera(center.clone().add(new THREE.Vector3(-100, 100, 80)), center);
+      layer.tick(near, 1000);
+      await sleep(150);
+      assert.deepEqual(calls, [MONUMENTS_URL]);
+      assert.equal(footprintsHidden(mesh, starts, original), false);
+
+      layer.focus('catedral', true);
+      layer.tick(near, 2000);
+      // Hasta que llegue el GLB se conserva la silueta.
+      assert.equal(footprintsHidden(mesh, starts, original), false);
+      await waitFor(() => Boolean(scene.getObjectByName('monumento:catedral')));
+      layer.tick(near, 3000);
+      const model = scene.getObjectByName('monumento:catedral');
+      assert.ok(model?.visible);
+      assert.equal(footprintsHidden(mesh, starts, original), true);
+
+      layer.focus(null);
+      layer.tick(near, 4000);
+      assert.equal(model.visible, false);
+      assert.deepEqual(mesh.geometry.getAttribute('position').array, original);
+      layer.focus('catedral', true);
+      layer.tick(near, 5000);
+      assert.equal(model.visible, true);
+      assert.deepEqual(calls, [MONUMENTS_URL, catedral.model], 'no vuelve a descargar la maqueta');
+      assert.deepEqual(warnings, []);
       layer.dispose();
     });
   });

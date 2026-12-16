@@ -18,6 +18,7 @@
       "license": "Boceto para revisión; huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
       "author": "Boceto procedural de Zacatecas Deslumbrante (generado con ayuda de IA)",
       "poiId": "catedral-zacatecas",
+      "loadOnSelect": true,
       "focus": {
         "heading": 135,
         "tilt": 60,

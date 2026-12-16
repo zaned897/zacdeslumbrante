@@ -1,5 +1,5 @@
 // Prueba en el navegador del registro de monumentos (#227): la red de la carga inicial no cambia
-// con monumentos.json lleno, y el modelo llega al acercarse. Las de lógica están en
+// con monumentos.json lleno, y la Catedral se pide al tocarla. Las de lógica están en
 // src/scene3d/monuments.test.ts y corren en CI con `bun run test`.
 // Uso:  node --test scripts/test-227-monumentos.mjs
 // Necesita la app levantada en BASE_URL (por omisión http://localhost:3000; p. ej.
@@ -70,7 +70,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
 
   const unique = (list) => [...new Set(list)].sort();
 
-  test('criterio: la red de la carga inicial no cambia con monumentos.json lleno; el modelo llega al acercarse', async () => {
+  test('criterio: la red de la carga inicial no cambia con monumentos.json lleno; hacer zoom no descarga la Catedral; tocarla sí', async () => {
     ({ chromium } = await loadPlaywright());
     const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
     try {
@@ -96,12 +96,15 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
         return null;
       });
       assert.ok(spot, 'un punto libre del lienzo');
-      const model = page.waitForRequest((r) => r.url().endsWith(catedral.model), { timeout: 60_000 });
       await page.mouse.move(spot.x, spot.y);
       for (let i = 0; i < 12; i++) {
         await page.mouse.wheel(0, -250);
         await page.waitForTimeout(150);
       }
+      await page.waitForTimeout(1200);
+      assert.equal(full.requests.includes(catedral.model), false, 'el GLB detallado no se pide con zoom');
+      const model = page.waitForRequest((r) => new URL(r.url()).pathname === catedral.model, { timeout: 60_000 });
+      await page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first().dispatchEvent('click');
       await model;
       await page.waitForTimeout(3000);
       assert.ok(full.requests.some((u) => /GLTFLoader/.test(u)));

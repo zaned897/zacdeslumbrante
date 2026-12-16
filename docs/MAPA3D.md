@@ -63,7 +63,7 @@ Límites conocidos, que abren issues:
 Un monumento cambia sus huellas extruidas por un modelo `.glb` cuando la cámara se acerca (#227).
 
 - La ciudad sale primero con las huellas.
-- El modelo se pide solo con el monumento en cuadro y la cámara a menos de 800 m (`MONUMENT_NEAR_M` en `src/scene3d/monuments.ts`). Mientras la cámara siga cerca, el modelo reemplaza las huellas.
+- El modelo se pide solo con el monumento en cuadro y la cámara a menos de 800 m (`MONUMENT_NEAR_M` en `src/scene3d/monuments.ts`). Mientras la cámara siga cerca, el modelo reemplaza las huellas. Las maquetas de mayor detalle pueden usar `loadOnSelect: true`: al hacer zoom se conserva la silueta; el GLB se pide solo al tocar el punto o su bloque. Al cerrar se restaura la silueta y el GLB ya cargado se reutiliza durante la misma sesión de Ciudad 3D.
 - Al alejarse a más de 880 m vuelven las huellas.
 - Sin `public/data/monumentos.json`, la ciudad se ve igual.
 
@@ -106,6 +106,7 @@ Se aporta un monumento por PR:
    - **`rotation`:** grados en sentido horario vistos desde arriba. Con 0, el norte del modelo apunta al norte.
    - **`scale`:** 1 si el modelo está en metros.
    - **`license` y `author`:** obligatorios, con licencia libre. La tarjeta del lugar los muestra como «Maqueta: autor · licencia».
+   - **`loadOnSelect`** (opcional): actívalo para un GLB detallado y define también `poiId`. La Catedral es el primer ejemplo; las maquetas ligeras existentes siguen por distancia.
    - **`poiId`** (opcional): el id del lugar en `src/data/places.ts` o `src/data/centroPoints.ts`. Con él, tocar su marcador o su bloque elige el monumento (#334). Un lugar cuyo punto cae dentro de las huellas también lo elige.
    - **`focus`** (opcional): el encuadre al elegirlo: `heading` (rumbo en grados, 0 = norte), `tilt` (0 = desde arriba, hasta 85) y `range` (30 a 2500 m, los topes de la cámara). Sin él: 300 m, 58° y el rumbo que ya traía la cámara.
 5. **Pruébalo:**
