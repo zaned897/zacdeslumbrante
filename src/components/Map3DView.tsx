@@ -28,6 +28,7 @@ import {
   Sparkles,
   Square,
   Store,
+  Tag,
   TrainFront,
   Trophy,
   X,
@@ -1119,6 +1120,72 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const stepPhoto = (delta: number) =>
     setPhotoIndex((i) => (i + delta + photos.length) % photos.length);
 
+  // La portada solo descarga la miniatura. El visor conserva el original y sus créditos.
+  const catedralCover = photos[0];
+  const [failedCover, setFailedCover] = useState<string>();
+  const placeSheetExtra = selected ? (
+    <>
+      {selected.summary &&
+        (selected.kind === 'vendor' ? (
+          <blockquote className="mt-2 pl-2 border-l-[3px] border-pink-200 font-serif italic font-semibold text-xs leading-relaxed text-stone-700">
+            {selected.summary[language]}
+          </blockquote>
+        ) : (
+          <p className="mt-2 text-xs leading-relaxed text-stone-700">{selected.summary[language]}</p>
+        ))}
+      {selected.note && (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
+          <Clock className="w-3.5 h-3.5 shrink-0" />
+          {selected.note[language]}
+        </p>
+      )}
+      {/* #264, #275: el teleférico suma horario, cifras y tarifas con fuente, sin repetir título ni horario. */}
+      {selected.id === 'place:teleferico-zacatecas' && (
+        <CableCarCard language={language} showActions={false} embedded className="mt-3"
+          now={forcedZacatecasDate(window.location.search, import.meta.env.DEV) ?? undefined} />
+      )}
+      {selectedPlace && (
+        <>
+          {!catedralSheet && selected.id !== 'place:teleferico-zacatecas' && (
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              {selectedPlace.schedule}
+            </p>
+          )}
+          <button
+            onClick={() => {
+              setAskPlace(selectedPlace);
+              setSelected(null);
+            }}
+            className="mt-3 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4" />
+            {t.view3dAsk}
+          </button>
+          {/* Reportar afluencia y recomendar (#174) */}
+          <PlaceReport place={selectedPlace} language={language} />
+        </>
+      )}
+      {selected.placeId && (
+        <button
+          type="button"
+          onClick={() => setProposePlaceId(selected.placeId ?? null)}
+          className="mt-2 flex w-full min-h-11 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#9A3412] hover:bg-stone-200/60 rounded-full cursor-pointer"
+        >
+          <Camera className="w-4 h-4" />
+          {t.view3dProposePhoto}
+        </button>
+      )}
+      {/* Crédito de la maqueta del edificio elegido (#334), tal como viene en monumentos.json */}
+      {focus?.poiId === selected.id && focus.model && (
+        <p data-testid="model-credit" className="mt-3 flex items-center gap-1.5 border-t border-stone-200 pt-2 text-[10px] text-stone-500">
+          <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          {t.view3dModelCredit.replace('{author}', focus.model.author).replace('{license}', focus.model.license)}
+        </p>
+      )}
+    </>
+  ) : null;
+
   return (
     <div
       className="relative h-dvh w-full overflow-hidden bg-stone-900 text-stone-900"
@@ -1484,32 +1551,35 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <div
           ref={cardRef}
           data-testid="map3d-place-sheet"
-          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 glass-sheet glass-tinted ${catedralSheet ? 'flex max-h-[42dvh] flex-col overflow-hidden p-2.5' : 'max-h-[62dvh] overflow-y-auto p-4'} ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
+          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : catedralSheet ? 'bottom-8' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 glass-sheet glass-tinted ${catedralSheet ? '@container flex max-h-[42dvh] flex-col overflow-hidden p-2.5' : 'max-h-[62dvh] overflow-y-auto p-4'} ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
         >
           {catedralSheet && (
-            <div className="flex shrink-0 items-center justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="font-serif font-bold text-sm leading-tight text-stone-900">{selected.title[language]}</h3>
-                <button
-                  type="button"
-                  aria-expanded={catedralDetailsOpen}
-                  aria-controls={catedralDetailsId}
-                  onClick={() => setCatedralDetailsOpen((open) => !open)}
-                  className="flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-bold text-[#7C2D12] cursor-pointer focus-visible:outline-2"
-                >
-                  <ArrowUp
-                    data-testid="catedral-details-arrow"
-                    className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${catedralDetailsOpen ? 'rotate-180' : 'rotate-0'}`}
-                    aria-hidden="true"
-                  />
-                  {catedralDetailsOpen ? t.view3dBackToModel : t.view3dOpenDetails}
-                </button>
+            <div className="flex shrink-0 items-center justify-between gap-1 px-1">
+              <div className="min-w-0 flex-1 py-1.5">
+                {catedralDetailsOpen && selectedPlace?.categoryLabel && (
+                  <p className="text-[11px] font-bold tracking-wide text-[#7C2D12]">{selectedPlace.categoryLabel[language]}</p>
+                )}
+                <h3 className="font-serif text-lg leading-tight text-stone-900">{selected.title[language]}</h3>
               </div>
+              <button
+                type="button"
+                aria-label={catedralDetailsOpen ? t.view3dBackToModel : t.view3dOpenDetails}
+                aria-expanded={catedralDetailsOpen}
+                aria-controls={catedralDetailsId}
+                onClick={() => setCatedralDetailsOpen((open) => !open)}
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-stone-300/80 text-[#7C2D12] focus-visible:outline-2"
+              >
+                <ArrowUp
+                  data-testid="catedral-details-arrow"
+                  className={`size-4 motion-safe:transition-transform motion-safe:duration-200 ${catedralDetailsOpen ? 'rotate-180' : 'rotate-0'}`}
+                  aria-hidden="true"
+                />
+              </button>
               <button
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label={t.view3dClose}
-                className="grid size-11 shrink-0 place-items-center rounded-lg text-stone-700 cursor-pointer focus-visible:outline-2"
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-stone-700 focus-visible:outline-2"
               >
                 <X className="size-4" aria-hidden="true" />
               </button>
@@ -1521,29 +1591,48 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             hidden={catedralSheetCompact}
           >
             {!catedralSheetCompact && <>
-          {catedralSheet && selectedPlaceId && photos.length > 0 && (
-            <ul aria-label={t.view3dViewerOpen} data-testid="catedral-photo-strip" className="flex snap-x gap-2 overflow-x-auto overscroll-x-contain px-1 py-1">
-              {photos.map((item, index) => (
-                <li key={item.id} className="shrink-0 snap-start">
-                  <button
-                    type="button"
-                    aria-label={item.caption[language]}
-                    onClick={() => setViewer({ placeId: selectedPlaceId, photos, index })}
-                    className="block h-16 w-24 cursor-zoom-in overflow-hidden rounded-lg bg-stone-200 focus-visible:outline-2 focus-visible:outline-[#7C2D12]"
-                  >
-                    <img
-                      src={item.thumbUrl || item.url}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {catedralSheet && (
+            <div className="px-1">
+              {selectedPlaceId && catedralCover?.thumbUrl && failedCover !== catedralCover.thumbUrl && (
+                <button
+                  type="button"
+                  aria-label={t.view3dViewerOpen}
+                  onClick={() => setViewer({ placeId: selectedPlaceId, photos, index: 0 })}
+                  data-testid="catedral-photo-cover"
+                  className="relative mb-2 block h-[min(24cqw,96px)] min-h-16 w-full cursor-zoom-in overflow-hidden rounded-lg bg-stone-200 focus-visible:outline-2 focus-visible:outline-[#7C2D12]"
+                >
+                  <img
+                    src={catedralCover.thumbUrl}
+                    alt={catedralCover.caption[language]}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailedCover(catedralCover.thumbUrl)}
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute bottom-1.5 right-1.5 rounded bg-stone-950/85 px-1.5 py-0.5 text-[11px] font-medium text-white">
+                    {photos.length === 1 ? t.view3dCoverPhotoOne : t.view3dCoverPhotoMany.replace('{count}', String(photos.length))}
+                  </span>
+                </button>
+              )}
+              {selectedPlace && (
+                <div className="space-y-1 text-xs leading-snug text-stone-700">
+                  {selectedPlace.schedule && (
+                    <p className="flex items-start gap-1.5">
+                      <Clock className="size-4 shrink-0 text-[#9A3412]" aria-hidden="true" />
+                      {selectedPlace.schedule}
+                    </p>
+                  )}
+                  {selectedPlace.fee && (
+                    <p className="flex items-start gap-1.5">
+                      <Tag className="size-4 shrink-0 text-[#9A3412]" aria-hidden="true" />
+                      {selectedPlace.fee}
+                    </p>
+                  )}
+                  <p className="pt-1">{t.view3dCatedralHighlight}</p>
+                </div>
+              )}
+            </div>
           )}
           {!catedralSheet && photo && (
             <figure className="-mx-4 -mt-4 mb-3">
@@ -1625,64 +1714,14 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               </button>
             </div>
           </div>}
-          {selected.summary &&
-            (selected.kind === 'vendor' ? (
-              <blockquote className="mt-2 pl-2 border-l-[3px] border-pink-200 font-serif italic font-semibold text-xs leading-relaxed text-stone-700">
-                {selected.summary[language]}
-              </blockquote>
-            ) : (
-              <p className="mt-2 text-xs leading-relaxed text-stone-700">{selected.summary[language]}</p>
-            ))}
-          {selected.note && (
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              {selected.note[language]}
-            </p>
-          )}
-          {/* #264, #275: el teleférico suma horario, cifras y tarifas con fuente, sin repetir título ni horario. */}
-          {selected.id === 'place:teleferico-zacatecas' && (
-            <CableCarCard language={language} showActions={false} embedded className="mt-3"
-              now={forcedZacatecasDate(window.location.search, import.meta.env.DEV) ?? undefined} />
-          )}
-          {selectedPlace && (
-            <>
-              {selected.id !== 'place:teleferico-zacatecas' && (
-                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  {selectedPlace.schedule}
-                </p>
-              )}
-              <button
-                onClick={() => {
-                  setAskPlace(selectedPlace);
-                  setSelected(null);
-                }}
-                className="mt-3 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                {t.view3dAsk}
-              </button>
-              {/* Reportar afluencia y recomendar (#174) */}
-              <PlaceReport place={selectedPlace} language={language} />
-            </>
-          )}
-          {selected.placeId && (
-            <button
-              type="button"
-              onClick={() => setProposePlaceId(selected.placeId ?? null)}
-              className="mt-2 flex w-full min-h-11 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#9A3412] hover:bg-stone-200/60 rounded-full cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-              {t.view3dProposePhoto}
-            </button>
-          )}
-          {/* Crédito de la maqueta del edificio elegido (#334), tal como viene en monumentos.json */}
-          {focus?.poiId === selected.id && focus.model && (
-            <p data-testid="model-credit" className="mt-3 flex items-center gap-1.5 border-t border-stone-200 pt-2 text-[10px] text-stone-500">
-              <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              {t.view3dModelCredit.replace('{author}', focus.model.author).replace('{license}', focus.model.license)}
-            </p>
-          )}
+          {catedralSheet ? (
+            <details className="mt-2 border-t border-stone-200 px-1">
+              <summary className="min-h-11 cursor-pointer py-3 text-xs font-bold text-[#7C2D12] focus-visible:outline-2">
+                {t.view3dMoreDetails}
+              </summary>
+              {placeSheetExtra}
+            </details>
+          ) : placeSheetExtra}
             </>}
           </div>
         </div>

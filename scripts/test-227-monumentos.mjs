@@ -40,9 +40,9 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
   }
 
   /** Abre la ciudad con `registry` (texto, o null para 404) y devuelve la página y lo que pidió. */
-  async function openCity(browser, registryBody, mobile = false, placePhotos = []) {
+  async function openCity(browser, registryBody, mobile = false, placePhotos) {
     const context = await browser.newContext(mobile
-      ? { viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
+      ? { viewport: { width: typeof mobile === 'number' ? mobile : 390, height: 740 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 }
       : { viewport: { width: 1440, height: 900 } });
     await context.addInitScript(() => {
       localStorage.setItem('zacatecas_onboarded_v1', '1');
@@ -64,7 +64,11 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
           ? route.fulfill({ status: 404, body: 'no está' })
           : route.fulfill({ status: 200, contentType: 'application/json', body: registryBody }),
     );
-    if (placePhotos.length) {
+    if (placePhotos !== undefined) {
+      await page.route('**/qa-foto-completa*.jpg', (route) => route.fulfill({
+        contentType: 'image/gif',
+        body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+      }));
       await page.route('**/api/py/places/catedral-zacatecas/photos*', (route) => route.fulfill({ json: { photos: placePhotos } }));
     }
     await page.goto(`${BASE}/?sinbienvenida&temporada=ninguna&hora=dia#3d`, { waitUntil: 'domcontentloaded', timeout: 120_000 });
@@ -147,20 +151,36 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       const center = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.tagName);
       assert.equal(center, 'CANVAS', 'el centro de la maqueta sigue disponible para gestos');
 
-      assert.equal(await sheet.getByTestId('catedral-photo-strip').count(), 0);
+      assert.equal(await sheet.getByTestId('catedral-photo-cover').count(), 0);
       const arrow = sheet.getByTestId('catedral-details-arrow');
       assert.match(await arrow.getAttribute('class'), /\brotate-0\b/);
       await details.click();
       const collapse = sheet.getByRole('button', { name: 'Volver a la maqueta' });
       assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
       assert.match(await arrow.getAttribute('class'), /\brotate-180\b/);
-      const strip = sheet.getByTestId('catedral-photo-strip');
-      await strip.getByRole('button', { name: 'Cúpula' }).waitFor();
-      assert.equal(await strip.getByRole('button').count(), 2);
-      assert.ok((await sheet.boundingBox()).height < 0.43 * 740, 'el detalle ocupa menos de la mitad');
-      assert.ok((await strip.locator('img').first().boundingBox()).height <= 64, 'muestra miniatura');
+      const cover = sheet.getByTestId('catedral-photo-cover');
+      await cover.waitFor();
+      assert.equal(await cover.innerText(), '2 fotos');
+      assert.equal(await cover.locator('img').getAttribute('alt'), 'Fachada');
+      assert.ok((await sheet.boundingBox()).height <= 0.42 * 740 + 1, '42% de alto como máximo');
+      assert.ok((await cover.boundingBox()).height <= 96, 'la portada no crece más de 96 px');
       assert.equal(requests.some((url) => url.includes('qa-foto-completa')), false, 'no baja la foto completa antes del visor');
-      assert.equal(await sheet.getByTestId('model-credit').count(), 1);
+      const viewer = page.getByRole('dialog', { name: 'Catedral Basílica de Zacatecas' });
+      const fullPhoto = page.waitForRequest((r) => new URL(r.url()).pathname === '/qa-foto-completa-0.jpg');
+      await cover.click();
+      await fullPhoto;
+      await viewer.waitFor();
+      assert.match(await viewer.innerText(), /1 \/ 2/);
+      await page.keyboard.press('ArrowRight');
+      assert.match(await viewer.innerText(), /2 \/ 2/);
+      await viewer.getByRole('button', { name: 'Créditos', exact: true }).click();
+      assert.match(await viewer.innerText(), /CC0/);
+      await page.keyboard.press('Escape');
+      await viewer.waitFor({ state: 'hidden' });
+      assert.equal(await sheet.getByRole('button', { name: 'Preguntar al asistente' }).isVisible(), false);
+      await sheet.locator('summary').click();
+      assert.equal(await sheet.getByRole('button', { name: 'Preguntar al asistente' }).isVisible(), true);
+      assert.equal(await sheet.getByTestId('model-credit').isVisible(), true);
       await collapse.click();
       assert.equal(await details.getAttribute('aria-expanded'), 'false');
       assert.equal(requests.filter((u) => u === catedral.model).length, 1, 'plegar la ficha no recarga la maqueta');
@@ -174,4 +194,45 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       await browser.close();
     }
   });
+  test('Catedral en móvil: portada de una foto y ficha sin hueco cuando no hay fotos', async () => {
+    ({ chromium } = await loadPlaywright());
+    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    try {
+      const samplePhoto = {
+        id: 'qa-1', placeId: 'catedral-zacatecas', lat: 22.775586, lng: -102.572145,
+        url: '/qa-foto-completa.jpg', thumbUrl: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+        thumbWidth: 1, thumbHeight: 1, author: 'QA', license: 'CC0',
+        sourceUrl: 'https://example.com/', caption: { es: 'Fachada', en: 'Façade' },
+      };
+      const heights = [];
+      for (const photos of [[samplePhoto], []]) {
+        const { page, context } = await openCity(browser, undefined, 375, photos);
+        try {
+          const response = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/places/catedral-zacatecas/photos'));
+          await page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first().dispatchEvent('click');
+          await response;
+          const sheet = page.getByTestId('map3d-place-sheet');
+          await sheet.getByRole('button', { name: 'Ver ficha' }).click();
+          const cover = sheet.getByTestId('catedral-photo-cover');
+          if (photos.length) {
+            await cover.waitFor();
+            assert.equal(await cover.innerText(), '1 foto');
+          } else {
+            assert.equal(await cover.count(), 0);
+          }
+          assert.match(await sheet.innerText(), /07:00/);
+          assert.match(await sheet.innerText(), /Acceso Gratuito/);
+          const height = (await sheet.boundingBox()).height;
+          assert.ok(height <= 0.42 * 740 + 1);
+          heights.push(height);
+        } finally {
+          await context.close();
+        }
+      }
+      assert.ok(heights[0] - heights[1] >= 60, 'sin imagen no se reserva la altura de la portada');
+    } finally {
+      await browser.close();
+    }
+  });
+
 });
