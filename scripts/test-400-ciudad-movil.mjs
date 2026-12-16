@@ -34,6 +34,15 @@ test('Ciudad móvil: filtros anclados, controles estables y créditos accesibles
   const tilt = (page) => page.getByRole('button', { name: /Vista 3D inclinada/ });
   try {
     const page = await openCity({ width: 390, height: 844 }, 'reduce');
+    const cityTab = page.getByRole('navigation', { name: 'Secciones' }).getByRole('button', { name: 'Ciudad 3D', exact: true });
+    assert.equal(await cityTab.getAttribute('aria-current'), 'page');
+    assert.equal(await page.getByText('Ciudad 3D', { exact: true }).count(), 1, 'el nombre permanece en la barra inferior, sin letrero duplicado');
+    const languageButton = page.getByRole('button', { name: 'Cambiar a Inglés' });
+    const accountButton = page.getByRole('button', { name: 'Abrir tu cuenta' });
+    const languageBounds = await languageButton.boundingBox();
+    const accountBounds = await accountButton.boundingBox();
+    assert.ok(languageBounds.x > 195 && accountBounds.x > languageBounds.x, 'los dos accesos permanecen arriba a la derecha');
+    if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/Zacdes-Ciudad-Movil-Sin-Letrero.png` });
     const filters = page.getByRole('button', { name: 'Filtros', exact: true });
     const center = page.getByRole('button', { name: 'Volver al centro' });
     const zoom = page.getByRole('button', { name: 'Acercar', exact: true });
@@ -112,6 +121,15 @@ test('Ciudad móvil: filtros anclados, controles estables y créditos accesibles
     if (SCREENSHOTS) {
       await page.screenshot({ path: `${SCREENSHOTS}/Zacdes-Ciudad-401-Seleccion.png` });
     }
+    await accountButton.tap();
+    const account = page.getByRole('dialog', { name: 'Tu cuenta' });
+    await account.waitFor();
+    await page.keyboard.press('Escape');
+    await account.waitFor({ state: 'hidden' });
+    await languageButton.tap();
+    await page.getByRole('button', { name: 'Switch to Spanish' }).waitFor({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Switch to Spanish' }).tap();
+    await languageButton.waitFor({ timeout: 10_000 });
     await page.goto(`${BASE}/?sinbienvenida#equipo`);
     await page.getByRole('heading', { name: 'Colaboradores' }).waitFor({ timeout: 10_000 });
     await page.close();
@@ -135,6 +153,7 @@ test('Ciudad móvil: filtros anclados, controles estables y créditos accesibles
     assert.equal(await narrow.locator('dialog:modal').count(), 0, 'al pasar a escritorio no debe quedar el mapa inerte');
     await narrow.close();
     const desktop = await openCity({ width: 1024, height: 800 });
+    assert.equal(await desktop.getByText('Ciudad 3D', { exact: true }).count(), 2, 'escritorio conserva el letrero');
     assert.equal(await team(desktop).count(), 1);
     assert.equal(await tilt(desktop).count(), 1);
     assert.equal(await desktop.locator('.city-map-attribution-full').isVisible(), true);

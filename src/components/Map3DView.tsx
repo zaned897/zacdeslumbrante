@@ -1301,13 +1301,15 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
       {/* Barra superior */}
       <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between gap-2 p-3 md:p-4 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
-          <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
-            Z
-          </span>
-          <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
-        </div>
-        <div className="flex items-center gap-2">
+        {!mobileCity && (
+          <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
+            <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
+              Z
+            </span>
+            <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-2">
           {/* Tu puesto y Mirar el cielo viven en el menú radial (#310). */}
           <button
             onClick={onToggleLanguage}
