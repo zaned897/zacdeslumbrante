@@ -257,13 +257,26 @@
 }
 
 [data-mobile-map-credits] .city-map-attribution-compact {
-  display: block;
+  display: flex;
+  align-items: flex-end;
   min-height: 24px;
-  padding-inline: 6px;
-  border-radius: 6px;
+  cursor: pointer;
+}
+
+.city-map-attribution-compact span {
+  padding: 0 2px;
+  border-radius: 2px;
   background: rgba(251, 249, 245, .9);
   color: #44403c;
-  cursor: pointer;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+.city-map-attribution-compact:focus-visible {
+  outline: 2px solid #44403c;
+  outline-offset: 1px;
+  background: #fbf9f5;
+  border-radius: 3px;
 }
 
 .city-map-attribution-dialog {

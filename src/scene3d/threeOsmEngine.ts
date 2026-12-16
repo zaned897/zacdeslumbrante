@@ -799,7 +799,9 @@ export class ThreeOsmEngine implements SceneEngine {
     const creditsButton = document.createElement('button');
     creditsButton.type = 'button';
     creditsButton.className = 'city-map-attribution-compact';
-    creditsButton.textContent = '© OpenStreetMap · Overture Maps · ⓘ';
+    const creditsLabel = document.createElement('span');
+    creditsLabel.textContent = '© OpenStreetMap · Overture Maps';
+    creditsButton.append(creditsLabel);
     creditsButton.setAttribute('aria-haspopup', 'dialog');
     const creditsDialog = document.createElement('dialog');
     creditsDialog.className = 'city-map-attribution-dialog';
