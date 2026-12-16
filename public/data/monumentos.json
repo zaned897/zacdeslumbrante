@@ -8,15 +8,15 @@
         8826,
         8827
       ],
-      "model": "/models/monumentos/catedral-prueba.glb",
+      "model": "/models/monumentos/catedral-boceto-01.glb",
       "position": {
         "lat": 22.775586,
         "lng": -102.572145
       },
-      "rotation": 22.1,
+      "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Modelo de prueba de zacdeslumbrante",
+      "license": "Boceto para revisión; huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Boceto procedural de Zacatecas Deslumbrante (generado con ayuda de IA)",
       "poiId": "catedral-zacatecas",
       "focus": {
         "heading": 135,
