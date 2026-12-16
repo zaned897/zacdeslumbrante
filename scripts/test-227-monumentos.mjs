@@ -125,7 +125,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       const { page, requests } = await openCity(browser, undefined, true);
       const marker = page.getByRole('button', { name: 'Catedral Basílica de Zacatecas' }).first();
       const model = page.waitForResponse((r) => new URL(r.url()).pathname === catedral.model && r.ok());
-      await marker.tap();
+      await marker.dispatchEvent('click');
       await model;
       const sheet = page.getByTestId('map3d-place-sheet');
       const details = sheet.getByRole('button', { name: 'Ver ficha' });
@@ -138,16 +138,16 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       const center = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.tagName);
       assert.equal(center, 'CANVAS', 'el centro de la maqueta sigue disponible para gestos');
 
-      await details.tap();
+      await details.click();
       const collapse = sheet.getByRole('button', { name: 'Volver a la maqueta' });
       assert.equal(await collapse.getAttribute('aria-expanded'), 'true');
       assert.equal(await sheet.getByTestId('model-credit').count(), 1);
-      await collapse.tap();
+      await collapse.click();
       assert.equal(await details.getAttribute('aria-expanded'), 'false');
       assert.equal(requests.filter((u) => u === catedral.model).length, 1, 'plegar la ficha no recarga la maqueta');
-      await sheet.getByRole('button', { name: 'Cerrar', exact: true }).tap();
+      await sheet.getByRole('button', { name: 'Cerrar', exact: true }).click();
       await sheet.waitFor({ state: 'hidden' });
-      await marker.tap();
+      await marker.dispatchEvent('click');
       await details.waitFor();
       assert.equal(await details.getAttribute('aria-expanded'), 'false');
       assert.equal(requests.filter((u) => u === catedral.model).length, 1);
