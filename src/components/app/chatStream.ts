@@ -1,4 +1,6 @@
 import { ChatMessage, Language, SourceCitation } from '../../types';
+import { TRANSLATIONS } from '../../data/i18n';
+import { planDisplayText } from './planDisplayText';
 
 interface StreamChatOptions {
   message: string;
@@ -30,8 +32,14 @@ export async function streamChat(opts: StreamChatOptions): Promise<string> {
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder('utf-8');
-  let text = '';
+  let rawText = '';
+  let errorText = '';
   let buffer = '';
+  const finish = () => {
+    const content = planDisplayText(rawText, TRANSLATIONS[opts.language].chatPlanRecovery) + errorText;
+    opts.onText(content);
+    return content;
+  };
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -42,7 +50,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<string> {
       const line = event.trim();
       if (!line.startsWith('data: ')) continue;
       const data = line.slice(6);
-      if (data === '[DONE]') return text;
+      if (data === '[DONE]') return finish();
       try {
         const parsed = JSON.parse(data);
         if (Array.isArray(parsed.sources)) {
@@ -52,19 +60,19 @@ export async function streamChat(opts: StreamChatOptions): Promise<string> {
               .map((s) => ({ title: s.title, url: s.url, verificationDate: s.fetchedAt })),
           );
         } else if (parsed.chunk) {
-          text += parsed.chunk;
-          opts.onText(text);
+          rawText += parsed.chunk;
+          opts.onText(planDisplayText(rawText) + errorText);
         } else if (parsed.error) {
-          text += `\n\n⚠️ ${parsed.error}`;
-          opts.onText(text);
+          errorText += `\n\n⚠️ ${parsed.error}`;
+          opts.onText(planDisplayText(rawText) + errorText);
         }
       } catch {
-        text += data;
-        opts.onText(text);
+        rawText += data;
+        opts.onText(planDisplayText(rawText) + errorText);
       }
     }
   }
-  if (buffer.trim() === 'data: [DONE]') return text;
+  if (buffer.trim() === 'data: [DONE]') return finish();
   // Sin [DONE] el flujo se cortó: no mostrar la respuesta parcial como completa.
   throw new Error('chat stream ended before [DONE]');
 }
