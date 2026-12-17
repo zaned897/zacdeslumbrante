@@ -328,3 +328,26 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Los nombres se miden aunque estén ocultos. En móvil, su ancho no es un blanco táctil:
+   solo el nombre visible, el símbolo con mínimo 24 px y la insignia reciben el toque. */
+@media (max-width: 639px) {
+  .city-tier-marker {
+    pointer-events: none !important;
+  }
+
+  .city-tier-marker-name,
+  .city-tier-marker-dot {
+    pointer-events: auto;
+  }
+
+  .city-tier-marker-dot::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    transform: translate(-50%, -50%);
+  }
+}
