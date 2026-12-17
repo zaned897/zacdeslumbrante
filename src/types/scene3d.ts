@@ -166,6 +166,8 @@ export interface SceneEngine {
   /** Resuelve cuando la primera vista terminó de cargar (para medir tiempo hasta primer render). */
   ready(): Promise<void>;
   setPois(pois: ScenePoi[], language: Language): void;
+  /** Reduce nombres de lugares en la vista libre móvil, conservando los marcadores. */
+  setCompactPlaceLabels?(compact: boolean): void;
   onPoiClick(handler: (poi: ScenePoi) => void): void;
   /** Resuelve cuando la cámara llega. */
   flyTo(camera: SceneCamera, durationMillis: number): Promise<void>;
@@ -206,7 +208,7 @@ export interface SceneEngine {
    * la toma, `{ cancelled: true }`. null suelta el que esté elegido. Opcional: solo la ciudad
    * estilizada lo tiene.
    */
-  focusPlace?(poi: ScenePoi | null): Promise<SceneFocus | null>;
+  focusPlace?(poi: ScenePoi | null, options?: { compactBuilding?: boolean }): Promise<SceneFocus | null>;
   /** Lo que tapa la tarjeta del lugar elegido (px): el motor lo centra en el resto de la vista (#334, #293). */
   setFocusInset?(inset: { bottom: number; right: number }): void;
   /**

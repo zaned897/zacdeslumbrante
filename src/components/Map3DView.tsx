@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -25,9 +25,11 @@ import {
   RotateCcw,
   RotateCw,
   Route,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Store,
+  Tag,
   TrainFront,
   Trophy,
   X,
@@ -94,6 +96,7 @@ import { loadAgenda, type Agenda, type PlanWanted } from '../data/todayAgenda';
 import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
 import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
 import { loadStreetGraph, routeThroughStops } from '../scene3d/streetRoute';
+import { cityHomeCamera } from '../scene3d/buildingFocus';
 
 
 /** Recorridos que tocan hoy: los de temporada solo en su temporada, y primero. */
@@ -220,6 +223,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [enabledLayers, setEnabledLayers] = useState<Set<string>>(DEFAULT_LAYERS);
   const [layerPois, setLayerPois] = useState<Record<string, ScenePoi[]>>({});
   const [selected, setSelected] = useState<ScenePoi | null>(null);
+  const [placeDetailsOpen, setPlaceDetailsOpen] = useState(false);
+  const [placeDetailsMounted, setPlaceDetailsMounted] = useState(false);
+  const placeDetailsId = useId();
+  useEffect(() => {
+    setPlaceDetailsOpen(false);
+    setPlaceDetailsMounted(false);
+  }, [selected]);
   // Lugar elegido: la cámara voló a él; si es edificio (#334), la ciudad está atenuada y `model` trae el crédito
   // de su maqueta; si es un punto (#293), solo se corre la vista para que la tarjeta no lo tape.
   const [focus, setFocus] = useState<{ poiId: string; model?: { author: string; license: string } } | null>(null);
@@ -252,6 +262,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   /** Fotos de los lugares cerca y en cuadro (#309): en celular se cuentan en el chip «N fotos cerca». */
   const [nearbyPhotoIds, setNearbyPhotoIds] = useState<string[]>([]);
   const isPhone = useIsPhone();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const mobileFiltersId = useId();
+  const mobileControlOptionsId = useId();
+  const mobileFiltersButtonRef = useRef<HTMLButtonElement>(null);
   /** Premio recién ganado (#313): aviso arriba si es menor, momento a pantalla completa si es mayor. */
   const [prize, setPrize] = useState<PlacedPrize | null>(null);
   const [askPlace, setAskPlace] = useState<Place | null>(null);
@@ -301,6 +315,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     () => engineFallback ?? selectedEngineId(Boolean(apiKey)),
     [apiKey, engineFallback],
   );
+  const mobileCity = isPhone && engineId === 'three';
   const showStats = useMemo(isStatsEnabled, []);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -332,7 +347,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     const run = ++focusRunRef.current;
     const busy = isExploring || isTouring || cabinRiding;
     pendingRef.current = !busy;
-    const found = busy ? null : ((await engineRef.current?.focusPlace?.(poi)) ?? null);
+    const found = busy ? null : ((await engineRef.current?.focusPlace?.(poi, { compactBuilding: mobileCity && !plan && !isStargazing && !pickingSpot && !vendorOpen })) ?? null);
     if (run !== focusRunRef.current) return;
     pendingRef.current = false;
     // Otro modo tomó la cámara a medio vuelo (p. ej. subir al teleférico): la tarjeta ya no sale.
@@ -526,7 +541,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     const startedAt = performance.now();
 
     engine
-      .mount(container, ZACATECAS_3D_HOME)
+      .mount(container, cityHomeCamera(ZACATECAS_3D_HOME, mobileCity && !plan))
       .then(() => {
         if (cancelled) return;
         setTimings((prev) => ({ ...prev, mountMs: performance.now() - startedAt }));
@@ -627,12 +642,42 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   }, [selectedPlaceId, seasonId]);
 
   // Filtros por intención (#296): en la ciudad libre de la vista estilizada; otro modo los quita.
+  // Piloto #228: en móvil, el primer toque deja la maqueta a la vista.
+  const catedralSheet = isPhone && engineId === 'three' && selectedPlaceId === 'catedral-zacatecas' &&
+    !isExploring && !isTouring && !cabinRiding;
+  const placeSheetCompact = !placeDetailsOpen;
+  // Mantener el panel montado tras la primera apertura permite animar ambos sentidos.
+  // Antes del primer toque no se montan ni descargan la portada ni los detalles.
+  const placeSheetTiming = 'motion-safe:duration-[400ms] motion-safe:ease-in-out';
+  const placeSheetRows = `grid min-h-0 motion-reduce:transition-none motion-safe:transition-[grid-template-rows] ${placeSheetTiming} ${placeDetailsOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`;
   const showFilters =
     engineId === 'three' && status === 'ready' && !plan && !isExploring && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding;
   const activeIntent = showFilters ? intent : null;
+  const mobileMapCredits = mobileCity && showFilters && !askPlace;
+  const closeMobileFilters = () => {
+    setMobileFiltersOpen(false);
+    mobileFiltersButtonRef.current?.focus();
+  };
+  useEffect(() => {
+    if (status !== 'ready') return;
+    engineRef.current?.setCompactPlaceLabels?.(mobileCity && showFilters && !activeIntent && !selected && !askPlace);
+  }, [status, engineId, mobileCity, showFilters, activeIntent, selected, askPlace]);
+
+  const changeIntent = (next: IntentFilterId | null) => {
+    // La tarjeta del filtro toma el lugar de la del lugar elegido.
+    if (next) {
+      dropFocus();
+      setSelected(null);
+      setAskPlace(null);
+    }
+    setIntent(next);
+  };
   useEffect(() => {
     if (!showFilters) setIntent(null);
   }, [showFilters]);
+  useEffect(() => {
+    if (!mobileCity || !showFilters || selected || askPlace) setMobileFiltersOpen(false);
+  }, [mobileCity, showFilters, selected, askPlace]);
   const todayPlaceIds = useMemo(() => (todayEvents ?? []).flatMap((e) => (e.placeId ? [e.placeId] : [])), [todayEvents]);
   const filtered = useMemo(
     () => (activeIntent ? applyIntentFilter(scenePois, activeIntent, todayPlaceIds) : null),
@@ -694,11 +739,11 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     };
   }, [status, plan, stops, planCam, engineId]);
 
-  // Noche, pétalos y demás de la temporada. Google y Cesium no tienen noche propia: velo en SeasonOverlay.
+  // La temporada aporta decoración; no reemplaza la hora real o forzada del mapa.
   useEffect(() => {
     if (status !== 'ready') return;
     engineRef.current?.setSeason?.(
-      season ? { night: season.night, petals: season.petals, rainy: season.id === 'lluvias', raceRoute: season.race ? DESFILE_ROUTE : undefined } : null,
+      season ? { night: false, petals: season.petals, rainy: season.id === 'lluvias', raceRoute: season.race ? DESFILE_ROUTE : undefined } : null,
     );
   }, [season, status, engineId]);
 
@@ -724,8 +769,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     engineRef.current?.setWeather?.(forcedWeather(window.location.search));
   }, [status, engineId]);
 
-  // El cielo solo se ofrece de noche (por la hora o por una temporada nocturna) en la ciudad estilizada.
-  const canStargaze = engineId === 'three' && status === 'ready' && (timeOfDay === 'night' || Boolean(season?.night));
+  // El cielo solo se ofrece de noche en la ciudad estilizada.
+  const canStargaze = engineId === 'three' && status === 'ready' && timeOfDay === 'night';
   useEffect(() => {
     if (canStargaze || !isStargazing) return;
     engineRef.current?.setSkyView?.(false);
@@ -952,7 +997,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     setStargazing(false);
     setIsExploring(false);
     stopTour();
-    void engineRef.current?.flyTo(ZACATECAS_3D_HOME, 2500);
+    void engineRef.current?.flyTo(cityHomeCamera(ZACATECAS_3D_HOME, mobileCity), 2500);
   };
 
   const selectedPlace = selected?.placeId
@@ -1112,26 +1157,104 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const stepPhoto = (delta: number) =>
     setPhotoIndex((i) => (i + delta + photos.length) % photos.length);
 
+  // Portada optimizada por separado: no estira la miniatura ni descarga la foto del visor.
+  const catedralCover = photos[0];
+  const hasEditorialCover = catedralCover?.id === 'catedral-zacatecas-1' &&
+    catedralCover.sourceUrl === 'https://commons.wikimedia.org/wiki/File:Fachada_Frontal_de_la_Catedral_de_Zacatecas,_Zac.jpg';
+  const [failedCovers, setFailedCovers] = useState<string[]>([]);
+  const catedralCoverSrc = [hasEditorialCover ? '/photos/places/catedral-zacatecas-1-cover.webp' : '', catedralCover?.thumbUrl]
+    .find((src): src is string => !!src && !failedCovers.includes(src));
+  const placeAskButton = selectedPlace ? (
+    <button
+      type="button"
+      onClick={() => {
+        setAskPlace(selectedPlace);
+        setSelected(null);
+      }}
+      className="mt-1.5 min-h-11 shrink-0 focus-visible:outline-2 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer"
+    >
+      <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+      {t.view3dAsk}
+    </button>
+  ) : null;
+  const placeSheetExtra = selected ? (
+    <>
+      {selected.summary &&
+        (selected.kind === 'vendor' ? (
+          <blockquote className="mt-2 pl-2 border-l-[3px] border-pink-200 font-serif italic font-semibold text-xs leading-relaxed text-stone-700">
+            {selected.summary[language]}
+          </blockquote>
+        ) : (
+          <p className="mt-2 text-xs leading-relaxed text-stone-700">{selected.summary[language]}</p>
+        ))}
+      {selected.note && (
+        <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
+          <Clock className="w-3.5 h-3.5 shrink-0" />
+          {selected.note[language]}
+        </p>
+      )}
+      {/* #264, #275: el teleférico suma horario, cifras y tarifas con fuente, sin repetir título ni horario. */}
+      {selected.id === 'place:teleferico-zacatecas' && (
+        <CableCarCard language={language} showActions={false} embedded className="mt-3"
+          now={forcedZacatecasDate(window.location.search, import.meta.env.DEV) ?? undefined} />
+      )}
+      {selectedPlace && (
+        <>
+          {!catedralSheet && selected.id !== 'place:teleferico-zacatecas' && (
+            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              {selectedPlace.schedule}
+            </p>
+          )}
+          {/* Reportar afluencia y recomendar (#174) */}
+          <PlaceReport place={selectedPlace} language={language} />
+        </>
+      )}
+      {selected.placeId && (
+        <button
+          type="button"
+          onClick={() => setProposePlaceId(selected.placeId ?? null)}
+          className="mt-2 flex w-full min-h-11 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#9A3412] hover:bg-stone-200/60 rounded-full cursor-pointer"
+        >
+          <Camera className="w-4 h-4" />
+          {t.view3dProposePhoto}
+        </button>
+      )}
+      {/* Crédito de la maqueta del edificio elegido (#334), tal como viene en monumentos.json */}
+      {focus?.poiId === selected.id && focus.model && (
+        <p data-testid="model-credit" className="mt-3 flex items-center gap-1.5 border-t border-stone-200 pt-2 text-[10px] text-stone-500">
+          <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          {t.view3dModelCredit.replace('{author}', focus.model.author).replace('{license}', focus.model.license)}
+        </p>
+      )}
+    </>
+  ) : null;
+
   return (
     <div
       className="relative h-dvh w-full overflow-hidden bg-stone-900 text-stone-900"
       // Vidrio (#308): más opaco de noche y casi sólido si el fps cae de 30.
       data-scene-tone={timeOfDay === 'night' || isStargazing ? 'dark' : undefined}
       data-glass={glassSolid ? 'solid' : undefined}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !mobileFiltersOpen || event.defaultPrevented) return;
+        event.preventDefault();
+        closeMobileFilters();
+      }}
       style={{ '--pet-card-h': `${petCardHeight}px` } as React.CSSProperties}
     >
       {/* isolate: las etiquetas CSS2D de three.js traen z-index propio y no deben tapar la UI. */}
-      <div ref={containerRef} className="absolute inset-0 isolate" />
+      <div ref={containerRef} className="absolute inset-0 isolate" data-mobile-map-credits={mobileMapCredits || undefined} />
       {status === 'ready' && <ReleaseDrop target={containerRef.current} />}
       {/* Ayuda de gestos de la primera visita (#293): con la ciudad ya pintada y libre. Solo la ciudad
           estilizada: Google 3D y Cesium traen otros gestos. */}
       <GestureHelp
-        active={engineId === 'three' && status === 'ready' && timings.readyMs !== null && !covered && !isExploring && !isTouring && !cabinRiding && !isStargazing && !pickingSpot}
+        active={engineId === 'three' && status === 'ready' && timings.readyMs !== null && !covered && !catedralSheet && !isExploring && !isTouring && !cabinRiding && !isStargazing && !pickingSpot}
         language={language}
       />
       {/* Avisos del tren y del teleférico: ocultos mientras se marca un puesto (#173), para no tapar el mapa; ocultar la cabina también la baja. */}
       {engineId === 'three' && status === 'ready' && (
-        <div className={`absolute left-3 right-3 max-md:right-16 top-36 z-20 mx-auto grid max-h-[calc(100%_-_20rem)] max-w-sm gap-2 overflow-y-auto ${cabinRiding ? 'max-md:top-auto max-md:bottom-12' : ''}`}>
+        <div className={`absolute left-3 right-3 max-md:right-16 top-36 z-20 mx-auto grid max-h-[calc(100%_-_20rem)] max-w-sm gap-2 overflow-y-auto ${mobileCity && mobileFiltersOpen && showFilters && !catedralSheet ? 'invisible' : ''} ${cabinRiding ? 'max-md:top-auto max-md:bottom-12' : ''}`}>
           <div className={`contents ${rideHide}`}>
             <FreightNotice inline settings={false} engine={engineRef.current} language={language} hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen)} />
           </div>
@@ -1144,7 +1267,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <FreightSummonView engine={engineRef.current} language={language}
           hidden={Boolean(askPlace || selected || isTouring || isExploring || isStargazing || pickingSpot || vendorOpen || cabinRiding)} />
       )}
-      {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three'} />}
+      {season && status === 'ready' && <SeasonOverlay season={season} tintNight={engineId !== 'three' && timeOfDay === 'night'} />}
 
       {/* Avisos en chips del borde inferior (#309): temporada, misión y ciudad estilizada; en celular, las fotos cerca. */}
       {status === 'ready' && !plan && !selected && !askPlace && !isTouring && !isStargazing && !pickingSpot && !vendorOpen && !cabinRiding && !activeIntent && (
@@ -1156,13 +1279,13 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           closeLabel={t.view3dClose}
           // Con la tarjeta de la mascota (#112): encima de ella en celular y a su lado en pantallas anchas.
           className={
-            isExploring ? 'bottom-52 md:bottom-24' : showPetCard ? 'max-md:bottom-[calc(var(--pet-card-h)_+_2.75rem)] md:left-[24rem]' : ''
+            isExploring ? 'bottom-52 md:bottom-24' : showPetCard && !mobileCity ? 'max-md:bottom-[calc(var(--pet-card-h)_+_2.75rem)] md:left-[24rem]' : ''
           }
         />
       )}
 
       {/* Tarjeta de la mascota (#112): deja libres el botón de la rueda (#310) y los controles de #292. */}
-      {showPetCard && (
+      {showPetCard && !mobileCity && (
         <PetCard
           language={language}
           tours={tours}
@@ -1178,13 +1301,15 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
       {/* Barra superior */}
       <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between gap-2 p-3 md:p-4 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
-          <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
-            Z
-          </span>
-          <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
-        </div>
-        <div className="flex items-center gap-2">
+        {!mobileCity && (
+          <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
+            <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
+              Z
+            </span>
+            <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-2">
           {/* Tu puesto y Mirar el cielo viven en el menú radial (#310). */}
           <button
             onClick={onToggleLanguage}
@@ -1204,26 +1329,62 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         </div>
       </div>
 
-      {/* Filtros por intención (#296): bajo el encabezado; tocar el encendido otra vez quita el filtro. */}
-      {showFilters && (
+      {/* En móvil el panel se abre bajo demanda; escritorio conserva la fila completa. */}
+      {showFilters && !catedralSheet && (mobileCity ? (
+        <div className="absolute left-3 right-3 top-14 z-20 pointer-events-none">
+          <div className="flex max-w-full flex-wrap items-center gap-1.5">
+            <button
+              ref={mobileFiltersButtonRef}
+              type="button"
+              aria-controls={`${mobileFiltersId} ${mobileControlOptionsId}`}
+              aria-expanded={mobileFiltersOpen}
+              onClick={() => setMobileFiltersOpen((open) => !open)}
+              className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold shadow-sm transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] ${activeIntent ? 'border-[#B4462C] bg-[#FBE7DF] text-[#7C2D12]' : `${mobileFiltersOpen ? 'border-[#9A3412]' : 'border-[#E9E4DC]'} bg-[#FAF8F5] text-[#1A1715]`}`}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              {t.filterMenu}{activeIntent && ` · ${t[`filter_${activeIntent}`]}`}
+            </button>
+            {showPetCard && onBuildPlan && (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => { setMobileFiltersOpen(false); onBuildPlan(null); }}
+                className="pointer-events-auto flex min-h-11 items-center gap-1.5 glass rounded-full px-3 text-xs font-bold text-stone-900 focus-visible:outline-2"
+              >
+                <Route className="size-4" aria-hidden="true" />
+                {t.view3dWalksShort}
+              </button>
+            )}
+            <div className="pointer-events-auto">
+              <TodayChip language={language} agenda={agenda} onOpen={() => { setMobileFiltersOpen(false); setTodayOpen(true); }} />
+            </div>
+          </div>
+          <div id={mobileFiltersId} hidden={!mobileFiltersOpen} className="absolute left-0 top-full mt-1.5 w-max max-w-full rounded-2xl border border-[#E9E4DC] bg-[#FAF8F5] p-1.5 shadow-md pointer-events-auto">
+            {mobileFiltersOpen && (
+              <IntentFilterChips
+                language={language}
+                filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
+                active={activeIntent}
+                onChange={(next) => {
+                  changeIntent(next);
+                  closeMobileFilters();
+                }}
+                steady
+                className="!max-w-full flex-wrap"
+              />
+            )}
+          </div>
+        </div>
+      ) : (
         <IntentFilterChips
           language={language}
-          // «Hoy» ya no es un filtro: es el chip de la hoja «Hoy en Zacatecas» (#163, propuesta M), al inicio.
           filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
           leading={<TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />}
           active={activeIntent}
-          onChange={(next) => {
-            // La tarjeta del filtro toma el lugar de la del lugar elegido.
-            if (next) {
-              dropFocus();
-              setSelected(null);
-              setAskPlace(null);
-            }
-            setIntent(next);
-          }}
+          onChange={changeIntent}
           className="absolute left-3 top-14 z-10 md:left-4 md:top-[4.25rem]"
         />
-      )}
+      ))}
       {activeIntent && filtered && !selected && !askPlace && (
         <IntentFilterCard
           language={language}
@@ -1474,10 +1635,106 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
       {/* Tarjeta del lugar */}
       {selected && !isTouring && (
-        <div ref={cardRef} className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 max-h-[62dvh] overflow-y-auto glass-sheet glass-tinted p-4 ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}>
-          {photo && (
-            <figure className="-mx-4 -mt-4 mb-3">
-              <div className="relative aspect-video overflow-hidden rounded-t-xl bg-stone-200">
+        <div
+          ref={cardRef}
+          data-testid="map3d-place-sheet"
+          className={`absolute inset-x-3 ${isExploring ? 'bottom-56 md:bottom-24 md:right-48' : catedralSheet ? 'bottom-8' : 'bottom-20 md:right-4'} md:inset-x-auto md:w-80 z-10 glass-sheet glass-tinted @container flex flex-col overflow-hidden p-2.5 max-h-[42dvh] md:max-h-[62dvh] ${selected.kind === 'vendor' ? 'border-t-4 border-t-[#E4007C]' : ''}`}
+        >
+          <div className="flex shrink-0 items-center justify-between gap-1 px-1">
+              <div className="min-w-0 flex-1 py-1.5">
+                {(selectedPlace?.categoryLabel || selected.subtitle || selected.kind === 'recommendation') && (
+                  <div className={placeSheetRows} aria-hidden={placeSheetCompact || undefined}>
+                    <div className="min-h-0 overflow-hidden">
+                      <p className={`text-[11px] font-bold tracking-wide ${selected.kind === 'vendor' ? 'text-[#A21A63]' : 'text-[#7C2D12]'}`}>
+                        {selected.subtitle?.[language] ?? selectedPlace?.categoryLabel?.[language] ?? t.view3dRecommended}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                <h3 className="font-serif text-lg leading-tight text-stone-900">
+                  {selected.icon && !catedralSheet && <span className="mr-1">{selected.icon}</span>}
+                  {selected.title[language]}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label={placeDetailsOpen ? (catedralSheet ? t.view3dBackToModel : t.view3dCollapseDetails) : t.view3dOpenDetails}
+                aria-expanded={placeDetailsOpen}
+                aria-controls={placeDetailsId}
+                onClick={() => {
+                  setPlaceDetailsMounted(true);
+                  setPlaceDetailsOpen((open) => !open);
+                }}
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-stone-300/80 text-[#7C2D12] focus-visible:outline-2"
+              >
+                <ArrowUp
+                  data-testid="place-details-arrow"
+                  className={`size-4 motion-reduce:transition-none motion-safe:transition-[transform] ${placeSheetTiming}`}
+                  style={{ transform: `rotate(${placeDetailsOpen ? 180 : 0}deg)` }}
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label={t.view3dClose}
+                className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-stone-700 focus-visible:outline-2"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+          </div>
+          <div id={placeDetailsId} className={placeSheetRows} aria-hidden={placeSheetCompact || undefined} inert={placeSheetCompact || undefined}>
+            <div className="flex min-h-0 flex-col overflow-hidden">
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-1">
+                {placeDetailsMounted && <>
+          {catedralSheet && (
+            <div>
+              {selectedPlaceId && catedralCover && catedralCoverSrc && (
+                <button
+                  type="button"
+                  aria-label={t.view3dViewerOpen}
+                  onClick={() => setViewer({ placeId: selectedPlaceId, photos, index: 0 })}
+                  data-testid="catedral-photo-cover"
+                  className="relative mb-2 block h-[min(24cqw,96px)] min-h-16 w-full cursor-zoom-in overflow-hidden rounded-lg bg-stone-200 focus-visible:outline-2 focus-visible:outline-[#7C2D12]"
+                >
+                  <img
+                    key={catedralCoverSrc}
+                    src={catedralCoverSrc}
+                    alt={catedralCover.caption[language]}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailedCovers((failed) => [...failed, catedralCoverSrc])}
+                    className="h-full w-full object-cover"
+                    style={hasEditorialCover ? { objectPosition: '50% 30%' } : undefined}
+                  />
+                  <span className="absolute bottom-1.5 right-1.5 rounded bg-stone-950/85 px-1.5 py-0.5 text-[11px] font-medium text-white">
+                    {photos.length === 1 ? t.view3dCoverPhotoOne : t.view3dCoverPhotoMany.replace('{count}', String(photos.length))}
+                  </span>
+                </button>
+              )}
+              {selectedPlace && (
+                <div className="space-y-1 text-xs leading-snug text-stone-700">
+                  {selectedPlace.schedule && (
+                    <p className="flex items-start gap-1.5">
+                      <Clock className="size-4 shrink-0 text-[#9A3412]" aria-hidden="true" />
+                      {selectedPlace.schedule}
+                    </p>
+                  )}
+                  {selectedPlace.fee && (
+                    <p className="flex items-start gap-1.5">
+                      <Tag className="size-4 shrink-0 text-[#9A3412]" aria-hidden="true" />
+                      {selectedPlace.fee}
+                    </p>
+                  )}
+                  <p className="pt-1">{t.view3dCatedralHighlight}</p>
+                </div>
+              )}
+            </div>
+          )}
+          {!catedralSheet && photo && (
+            <figure className="mb-2">
+              <div className="relative aspect-video overflow-hidden rounded-lg bg-stone-200">
                 <button
                   type="button"
                   onClick={() => selected.placeId && setViewer({ placeId: selected.placeId, photos, index: photoIndex })}
@@ -1520,7 +1777,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
                   </>
                 )}
               </div>
-              <figcaption className="px-4 pt-1.5 text-[10px] leading-snug text-stone-500">
+              <figcaption className="pt-1.5 text-[10px] leading-snug text-stone-500">
                 {photo.caption[language]} ·{' '}
                 <a href={photo.sourceUrl} target="_blank" rel="noreferrer" className="underline hover:text-stone-800">
                   {t.view3dPhotoBy.replace('{author}', photo.author).replace('{license}', photo.license)}
@@ -1529,90 +1786,25 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               </figcaption>
             </figure>
           )}
-          {(selected.subtitle || selected.kind === 'recommendation') && (
-            <p className={`text-[10px] font-bold uppercase tracking-wider ${selected.kind === 'vendor' ? 'text-[#E4007C]' : 'text-[#7C3AED]'}`}>
-              {selected.subtitle?.[language] ?? t.view3dRecommended}
-            </p>
+          {!catedralSheet && selected.placeId && collection[selected.placeId] && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">
+              <Check className="size-3" aria-hidden="true" />
+              {t.view3dFound}
+            </span>
           )}
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="font-serif font-bold text-base leading-snug text-stone-900">
-              {selected.icon && <span className="mr-1">{selected.icon}</span>}
-              {selected.title[language]}
-            </h3>
-            <div className="flex items-center gap-1 shrink-0">
-              {selected.placeId && collection[selected.placeId] && (
-                <span className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold text-green-700 bg-green-100 rounded-full whitespace-nowrap">
-                  <Check className="w-3 h-3" />
-                  {t.view3dFound}
-                </span>
-              )}
-              <button
-                onClick={() => setSelected(null)}
-                className="p-1 text-stone-500 hover:text-stone-900 cursor-pointer"
-                aria-label={t.view3dClose}
-              >
-                <X className="w-4 h-4" />
-              </button>
+          {catedralSheet ? (
+            <details className="mt-2 border-t border-stone-200 px-1">
+              <summary className="min-h-11 cursor-pointer py-3 text-xs font-bold text-[#7C2D12] focus-visible:outline-2">
+                {t.view3dMoreDetails}
+              </summary>
+              {placeSheetExtra}
+            </details>
+          ) : placeSheetExtra}
+                </>}
+              </div>
+              {placeDetailsMounted && placeAskButton}
             </div>
           </div>
-          {selected.summary &&
-            (selected.kind === 'vendor' ? (
-              <blockquote className="mt-2 pl-2 border-l-[3px] border-pink-200 font-serif italic font-semibold text-xs leading-relaxed text-stone-700">
-                {selected.summary[language]}
-              </blockquote>
-            ) : (
-              <p className="mt-2 text-xs leading-relaxed text-stone-700">{selected.summary[language]}</p>
-            ))}
-          {selected.note && (
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              {selected.note[language]}
-            </p>
-          )}
-          {/* #264, #275: el teleférico suma horario, cifras y tarifas con fuente, sin repetir título ni horario. */}
-          {selected.id === 'place:teleferico-zacatecas' && (
-            <CableCarCard language={language} showActions={false} embedded className="mt-3"
-              now={forcedZacatecasDate(window.location.search, import.meta.env.DEV) ?? undefined} />
-          )}
-          {selectedPlace && (
-            <>
-              {selected.id !== 'place:teleferico-zacatecas' && (
-                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-stone-500">
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  {selectedPlace.schedule}
-                </p>
-              )}
-              <button
-                onClick={() => {
-                  setAskPlace(selectedPlace);
-                  setSelected(null);
-                }}
-                className="mt-3 flex w-full items-center justify-center gap-2 px-3 py-2 text-sm font-semibold text-white bg-[#9A3412] rounded-full hover:bg-[#78350F] cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                {t.view3dAsk}
-              </button>
-              {/* Reportar afluencia y recomendar (#174) */}
-              <PlaceReport place={selectedPlace} language={language} />
-            </>
-          )}
-          {selected.placeId && (
-            <button
-              type="button"
-              onClick={() => setProposePlaceId(selected.placeId ?? null)}
-              className="mt-2 flex w-full min-h-11 items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#9A3412] hover:bg-stone-200/60 rounded-full cursor-pointer"
-            >
-              <Camera className="w-4 h-4" />
-              {t.view3dProposePhoto}
-            </button>
-          )}
-          {/* Crédito de la maqueta del edificio elegido (#334), tal como viene en monumentos.json */}
-          {focus?.poiId === selected.id && focus.model && (
-            <p data-testid="model-credit" className="mt-3 flex items-center gap-1.5 border-t border-stone-200 pt-2 text-[10px] text-stone-500">
-              <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              {t.view3dModelCredit.replace('{author}', focus.model.author).replace('{license}', focus.model.license)}
-            </p>
-          )}
         </div>
       )}
 
@@ -1771,7 +1963,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           engine={engineRef.current}
           onCenter={goHome}
           t={t}
-          className={`${rideHide} ${selected || askPlace ? 'max-md:hidden' : ''}`}
+          compact={mobileCity && !plan && !askPlace && !cabinRiding && !vendorOpen}
+          hideTilt={mobileCity}
+          centerInOptions={mobileCity && showFilters && !selected && !askPlace}
+          optionsOpen={mobileFiltersOpen && showFilters && !catedralSheet}
+          optionsId={mobileControlOptionsId}
+          className={`${rideHide} ${(selected && !placeSheetCompact) || askPlace ? 'max-md:hidden' : ''}`}
         />
       )}
 
@@ -1793,7 +1990,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         />
       )}
 
-      {status === 'ready' && !plan && !isTouring && !isExploring && !isStargazing && !pickingSpot && !cabinRiding && !askPlace && !vendorOpen && (
+      {status === 'ready' && !plan && !isTouring && !isExploring && !isStargazing && !pickingSpot && !cabinRiding && !askPlace && !vendorOpen && !catedralSheet && (
         <RadialMenu
           items={menuItems}
           labels={{ open: t.menuOpen, close: t.menuClose, menu: t.menuLabel, back: t.menuTrail }}
@@ -1818,7 +2015,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           </button>
         </div>
       )}
-      {status === 'ready' && !isStargazing && (
+      {status === 'ready' && !isStargazing && (isTouring || isExploring) && (
         <div className={`absolute inset-x-0 bottom-0 z-10 flex justify-center gap-2 p-4 ${rideHide}`}>
           {isTouring ? (
             <button
@@ -1860,7 +2057,12 @@ const MapControls: React.FC<{
   onCenter: () => void;
   t: (typeof TRANSLATIONS)[Language];
   className: string;
-}> = ({ engine, onCenter, t, className }) => {
+  compact?: boolean;
+  hideTilt?: boolean;
+  centerInOptions?: boolean;
+  optionsOpen?: boolean;
+  optionsId?: string;
+}> = ({ engine, onCenter, t, className, compact, hideTilt, centerInOptions, optionsOpen, optionsId }) => {
   const [heading, setHeading] = useState(0);
   const [tilted, setTilted] = useState(true);
   useEffect(() => {
@@ -1873,46 +2075,57 @@ const MapControls: React.FC<{
   }, [engine]);
   const adjust = engine.adjustView?.bind(engine);
   const button =
-    'w-10 h-10 flex items-center justify-center rounded-2xl glass jelly text-stone-800 hover:bg-white/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9A3412]';
+    'w-10 h-10 flex items-center justify-center rounded-2xl glass text-stone-800 hover:bg-white/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#9A3412]' + (hideTilt ? '' : ' jelly');
+  const compass = adjust && (
+    <button className={button} onClick={() => void adjust({ heading: 0 })} aria-label={t.view3dCompass} title={t.view3dCompass}>
+      <Navigation2
+        className="w-5 h-5 text-[#9A3412] fill-[#9A3412] transition-transform duration-75"
+        style={{ transform: `rotate(${-heading}deg)` }}
+        aria-hidden="true"
+      />
+    </button>
+  );
+  const zoomAndTilt = adjust && (
+    <>
+      {!hideTilt && <button
+        className={`${button} text-xs font-extrabold ${tilted ? '!bg-[#9A3412] !text-white !border-[#9A3412]' : ''}`}
+        onClick={() => void adjust({ tilt: tilted ? TOP_VIEW_DEG : TILTED_VIEW_DEG })}
+        aria-pressed={tilted}
+        aria-label={t.view3dTilt}
+        title={t.view3dTilt}
+      >
+        3D
+      </button>}
+      <button className={button} onClick={() => void adjust({ rangeFactor: ZOOM_STEP })} aria-label={t.view3dZoomIn} title={t.view3dZoomIn}>
+        <Plus className="w-5 h-5" aria-hidden="true" />
+      </button>
+      <button className={button} onClick={() => void adjust({ rangeFactor: 1 / ZOOM_STEP })} aria-label={t.view3dZoomOut} title={t.view3dZoomOut}>
+        <Minus className="w-5 h-5" aria-hidden="true" />
+      </button>
+    </>
+  );
+  const center = (
+    <button type="button" className={button} onClick={onCenter} aria-label={t.view3dCenter} title={t.view3dCenter}>
+      <LocateFixed className="w-5 h-5" aria-hidden="true" />
+    </button>
+  );
+  const disclosedCenter = compact && centerInOptions;
   return (
     <div
       role="toolbar"
       aria-orientation="vertical"
       aria-label={t.view3dMapControls}
-      className={`absolute right-3 md:right-4 top-1/2 -translate-y-1/2 z-10 flex flex-col gap-1.5 select-none ${className}`}
+      className={`absolute right-3 md:right-4 top-1/2 -translate-y-1/2 z-10 ${disclosedCenter && !optionsOpen ? 'hidden' : 'flex'} flex-col gap-1.5 select-none ${className}`}
     >
-      {adjust && (
-        <button className={button} onClick={() => void adjust({ heading: 0 })} aria-label={t.view3dCompass} title={t.view3dCompass}>
-          {/* La aguja apunta al norte: gira al revés que la cámara. */}
-          <Navigation2
-            className="w-5 h-5 text-[#9A3412] fill-[#9A3412] transition-transform duration-75"
-            style={{ transform: `rotate(${-heading}deg)` }}
-            aria-hidden="true"
-          />
-        </button>
-      )}
-      <button className={button} onClick={onCenter} aria-label={t.view3dCenter} title={t.view3dCenter}>
-        <LocateFixed className="w-5 h-5" aria-hidden="true" />
-      </button>
-      {adjust && (
-        <>
-          <button
-            className={`${button} text-xs font-extrabold ${tilted ? '!bg-[#9A3412] !text-white !border-[#9A3412]' : ''}`}
-            onClick={() => void adjust({ tilt: tilted ? TOP_VIEW_DEG : TILTED_VIEW_DEG })}
-            aria-pressed={tilted}
-            aria-label={t.view3dTilt}
-            title={t.view3dTilt}
-          >
-            3D
-          </button>
-          <button className={button} onClick={() => void adjust({ rangeFactor: ZOOM_STEP })} aria-label={t.view3dZoomIn} title={t.view3dZoomIn}>
-            <Plus className="w-5 h-5" aria-hidden="true" />
-          </button>
-          <button className={button} onClick={() => void adjust({ rangeFactor: 1 / ZOOM_STEP })} aria-label={t.view3dZoomOut} title={t.view3dZoomOut}>
-            <Minus className="w-5 h-5" aria-hidden="true" />
-          </button>
-        </>
-      )}
+      {!compact && compass}
+      {!disclosedCenter && center}
+      {compact ? (
+        <div id={optionsId} hidden={!optionsOpen} className={optionsOpen ? `flex flex-col gap-1.5 ${disclosedCenter ? '' : 'absolute right-0 top-full mt-1.5'}` : undefined}>
+          {disclosedCenter && center}
+          {compass}
+          {zoomAndTilt}
+        </div>
+      ) : zoomAndTilt}
     </div>
   );
 };

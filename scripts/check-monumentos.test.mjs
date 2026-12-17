@@ -158,7 +158,8 @@ test('el registro avisa de campos faltantes, modelos que no están y huellas que
 });
 
 test('#334: «focus» y «poiId» son opcionales; si vienen, deben ser válidos', () => {
-  const [catedral] = registry.monuments;
+  const [actual] = registry.monuments;
+  const { loadOnSelect: _loadOnSelect, ...catedral } = actual;
   const { focus, poiId, ...sinOpcionales } = catedral;
   assert.ok(focus && poiId);
   assert.deepEqual(checkRegistry({ monuments: [sinOpcionales] }, buildings), []);
@@ -190,4 +191,16 @@ test('--huellas lista las huellas cercanas para llenar buildingIds', () => {
   assert.equal(result.status, 0, result.stderr);
   const nearest = result.stdout.trim().split('\n').slice(0, 3).map((line) => Number(line.split('\t')[0]));
   assert.deepEqual([...nearest].sort(), [...registry.monuments[0].buildingIds].sort());
+});
+
+test('la carga por selección requiere opción booleana y un poiId', () => {
+  const [catedral] = registry.monuments;
+  const errors = checkRegistry({ monuments: [
+    { ...catedral, id: 'sin-marcador', loadOnSelect: true, poiId: undefined },
+    { ...catedral, id: 'no-booleano', loadOnSelect: 'sí' },
+  ] }, buildings);
+  assert.deepEqual(errors, [
+    'sin-marcador: «loadOnSelect» requiere un «poiId» seleccionable',
+    'no-booleano: «loadOnSelect» debe ser booleano',
+  ]);
 });

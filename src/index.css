@@ -229,3 +229,125 @@
   .jelly:active { transform: none; }
   .drop-lens { display: none; }
 }
+
+/* El motor estilizado conserva su crédito original fuera de la vista libre móvil. */
+.city-map-attribution {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font: 10px sans-serif;
+  color: #57534e;
+  pointer-events: none;
+}
+
+.city-map-attribution-full {
+  background: rgba(255, 255, 255, .7);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.city-map-attribution-compact,
+[data-mobile-map-credits] .city-map-attribution-full {
+  display: none;
+}
+
+[data-mobile-map-credits] .city-map-attribution {
+  z-index: 1;
+  pointer-events: auto;
+}
+
+[data-mobile-map-credits] .city-map-attribution-compact {
+  display: flex;
+  align-items: flex-end;
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.city-map-attribution-compact span {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: rgba(251, 249, 245, .9);
+  color: #44403c;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+.city-map-attribution-compact:focus-visible {
+  outline: 2px solid #44403c;
+  outline-offset: 1px;
+  background: #fbf9f5;
+  border-radius: 3px;
+}
+
+.city-map-attribution-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto auto calc(var(--tabbar-h, 64px) + 12px);
+  width: min(24rem, calc(100% - 24px));
+  max-height: calc(100dvh - var(--tabbar-h, 64px) - 24px);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid #d6d3d1;
+  border-radius: 14px;
+  background: #fbf9f5;
+  color: #292524;
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: auto;
+}
+
+.city-map-attribution-dialog::backdrop {
+  background: rgba(28, 25, 23, .45);
+  touch-action: none;
+}
+
+.city-map-attribution-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.city-map-attribution-dialog h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.city-map-attribution-dialog header button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d6d3d1;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.city-map-attribution-links a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Los nombres se miden aunque estén ocultos. En móvil, su ancho no es un blanco táctil:
+   solo el nombre visible, el símbolo con mínimo 24 px y la insignia reciben el toque. */
+@media (max-width: 639px) {
+  .city-tier-marker {
+    pointer-events: none !important;
+  }
+
+  .city-tier-marker-name,
+  .city-tier-marker-dot {
+    pointer-events: auto;
+  }
+
+  .city-tier-marker-dot::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    transform: translate(-50%, -50%);
+  }
+}

@@ -55,6 +55,7 @@ export interface MarkerOptions {
 export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerOptions = {}): TierMarker {
   const root = document.createElement('button');
   root.type = 'button';
+  root.className = 'city-tier-marker';
   root.setAttribute('aria-label', title);
   Object.assign(root.style, { pointerEvents: 'auto', background: 'none', border: 'none', padding: '0', cursor: 'pointer' });
   // CSS2DRenderer reescribe `display` del elemento raíz en cada cuadro: el acomodo va en un hijo.
@@ -62,6 +63,7 @@ export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerO
   Object.assign(column.style, { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: cls === 1 ? '6px' : '3px' });
 
   const name = document.createElement('b');
+  name.className = 'city-tier-marker-name';
   name.textContent = title;
   Object.assign(name.style, {
     font: `700 ${cls === 1 ? 12 : 11}px "Plus Jakarta Sans", sans-serif`,
@@ -74,6 +76,7 @@ export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerO
   });
 
   const dot = document.createElement('span');
+  dot.className = 'city-tier-marker-dot';
   Object.assign(dot.style, {
     position: 'relative',
     display: 'grid',
