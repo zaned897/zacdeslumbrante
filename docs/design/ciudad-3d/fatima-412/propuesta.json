@@ -1,0 +1,9 @@
+{
+  "archivo": "propuesta.glb",
+  "bytes": 20564,
+  "triangulos": 441,
+  "limites": {
+    "bytes": 307200,
+    "triangulos": 20000
+  }
+}
