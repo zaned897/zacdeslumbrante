@@ -242,8 +242,8 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0); la foto solo es referencia de forma, no textura",
+      "author": "Maqueta generada con scripts/gen-maqueta-goitia.mjs (zacdeslumbrante); forma según la foto frontal de la Secretaría de Turismo de Zacatecas",
       "poiId": "museo-francisco-goitia",
       "focus": {
         "heading": 135,
