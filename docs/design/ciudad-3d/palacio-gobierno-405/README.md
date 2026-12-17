@@ -28,7 +28,7 @@ que la caja rosa de ahora: conviene decidirlo en la revisión.
 
 | | Actual | Propuesta |
 |---|---|---|
-| Bytes | 3,344 | 48,504 (tope 300 KB) |
+| Bytes | 3,148 | 48,504 (tope 300 KB) |
 | Triángulos | — | 1,105 (tope 20,000) |
 
 ## Fuentes (Wikimedia Commons, consultadas el 2026-12-17; solo proporciones, no texturas)
