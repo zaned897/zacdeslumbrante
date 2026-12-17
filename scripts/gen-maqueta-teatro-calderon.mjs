@@ -7,6 +7,10 @@
 //   arcos de medio punto, entre cuatro columnas adosadas y dos pilares en los extremos, de capitel
 //   jónico; encima un entablamento con friso liso y cornisa denticulada.
 // - INAH, foto del día «Teatro Calderón de Zacatecas»: George E. King, obra de 1891 a 1897.
+// Revisión del dueño en #399 (17 dic): la fachada va 1 m adentro del paño de la huella para que
+// cornisas, balcones y columnas no salgan a la banqueta, y cada cuerpo se mide desde su suelo real
+// (centro-terreno): la app asienta el modelo en la esquina más baja, la del suroeste de la fachada, y el
+// terreno sube unos 4 m hacia el fondo.
 // PROTO: sin medición ni planos. Van a ojo las alturas, el cuerpo superior (ventanas en arco con
 // balcón, alineadas con las puertas), la balaustrada y el ático central del remate, y toda la
 // cubierta: nave de la sala a dos aguas y caja escénica más alta al fondo. No se confirmó con una
@@ -14,8 +18,8 @@
 // Uso: node scripts/gen-maqueta-teatro-calderon.mjs   (escribe el .glb e imprime la entrada del registro)
 // glTF: Y arriba, 1 unidad = 1 m, piso en y = 0, origen en `position`; con rotación 0, +X al este y
 // −Z al norte. Sin compresión: el chequeo acepta glTF plano.
-import { writeFileSync } from 'node:fs';
-import { Maqueta, glb, huella, marco, redondea, toLocal } from './lib-maqueta.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Maqueta, fromLocal, glb, huella, marco, redondea, toLocal } from './lib-maqueta.mjs';
 
 const ID = 'teatro-calderon';
 const HUELLA = 7077;
@@ -32,6 +36,7 @@ const ATICO = 19.2; // remate central
 const MUROS = 13; // muros laterales y de la sala
 const CUMBRERA_SALA = 17;
 const CAJA_ESCENICA = [20, 21.6]; // muros y cumbrera
+const RETRANQUEO = 1; // la fachada va 1 m adentro del paño: lo que vuela cae sobre la línea de la huella
 
 const centro = toLocal(POSICION.lat, POSICION.lng);
 const poly = huella(HUELLA).map((p) => ({ x: p.x - centro.x, z: p.z - centro.z }));
@@ -47,8 +52,28 @@ const signo = (() => {
 })();
 /** Punto 3D en el marco: d > 0 hacia adentro, d < 0 sobresale a la calle. */
 const P = (u, d, y) => {
-  const { x, z } = f.pt(u, signo * d);
+  const { x, z } = f.pt(u, signo * (d + RETRANQUEO));
   return [x, y, z];
+};
+
+// Relieve real (centro-terreno: uint16 LE, filas de norte a sur, valor = (h − 2000) × 10), bilineal.
+const TERRENO = JSON.parse(readFileSync(new URL('../public/data/centro-terreno.json', import.meta.url), 'utf8'));
+const ALTURAS = new Uint16Array(readFileSync(new URL('../public/data/centro-terreno.bin', import.meta.url)).buffer.slice(0));
+function altura({ x, z }) {
+  const { lat, lng } = fromLocal({ x: x + centro.x, z: z + centro.z });
+  const [Wb, Sb, Eb, Nb] = TERRENO.bbox;
+  const fx = ((lng - Wb) / (Eb - Wb)) * (TERRENO.cols - 1);
+  const fy = ((Nb - lat) / (Nb - Sb)) * (TERRENO.rows - 1);
+  const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
+  const [tx, ty] = [fx - x0, fy - y0];
+  const g = (i, j) => 2000 + ALTURAS[j * TERRENO.cols + i] / 10;
+  return g(x0, y0) * (1 - tx) * (1 - ty) + g(x0 + 1, y0) * tx * (1 - ty) + g(x0, y0 + 1) * (1 - tx) * ty + g(x0 + 1, y0 + 1) * tx * ty;
+}
+/** Suelo bajo (u, d) sobre la esquina más baja de la huella, donde la app asienta el modelo. */
+const BASE = Math.min(...poly.map(altura));
+const suelo = (u, d) => {
+  const [x, , z] = P(u, d, 0);
+  return redondea(altura({ x, z }) - BASE, 1);
 };
 
 const m = new Maqueta();
@@ -135,12 +160,20 @@ function dosAguas(muro, techo, u0, u1, d0, d1, y0, yAlero, yCumbrera) {
 }
 
 // 1 · Volumen: la huella completa a la altura de los muros laterales (no se duplica ni se sale).
-m.prism('cantera', poly, 0, MUROS, 'caliza');
+const SUELOS = { fachada: 0, muros: suelo(0, 28), sala: suelo(0, 22), cajaEscenica: suelo(0, 41) };
+// La huella con el paño de la fachada recorrido RETRANQUEO hacia adentro.
+const base = poly.map((p, i) => {
+  if (i > 1) return p;
+  const [x, , z] = P(i === 0 ? -W / 2 : W / 2, 0, 0);
+  return { x, z };
+});
+m.prism('cantera', base, 0, MUROS + SUELOS.muros, 'caliza');
 // Cuerpo de la fachada, más alto, en los primeros 8 m de fondo.
 caja('cantera', -W / 2, W / 2, 0, 8, 0, CORNISA, 'caliza');
 // Sala: nave a dos aguas sobre los muros. Caja escénica más alta al fondo.
-dosAguas('cantera', 'carbon', -W / 2 + 2.5, W / 2 - 2.5, 8, 36, MUROS, MUROS + 0.4, CUMBRERA_SALA);
-dosAguas('cantera', 'carbon', -W / 2 + 3, W / 2 - 3, 36, 46, MUROS, CAJA_ESCENICA[0], CAJA_ESCENICA[1]);
+const [s1, s2] = [SUELOS.sala, SUELOS.cajaEscenica];
+dosAguas('cantera', 'carbon', -W / 2 + 2.5, W / 2 - 2.5, 8, 35, MUROS + s1, MUROS + s1 + 0.4, CUMBRERA_SALA + s1);
+dosAguas('cantera', 'carbon', -W / 2 + 3, W / 2 - 3, 35, 45, MUROS + s1, CAJA_ESCENICA[0] + s2, CAJA_ESCENICA[1] + s2);
 
 // 2 · Fachada: cinco calles entre dos pilares extremos y cuatro columnas adosadas.
 const PILAR = 1.6;
@@ -155,7 +188,7 @@ for (const u of limites) columna('caliza', u, -0.1, 0.42, 0, ENTABLAMENTO[0]);
 for (const u of ejes) arco('carbon', u, 2.6, 0, 4.6, -0.06, 0.3);
 // Entablamento: friso liso y cornisa volada.
 caja('caliza', -W / 2, W / 2, -0.7, 0.2, ENTABLAMENTO[0], ENTABLAMENTO[1]);
-caja('caliza', -W / 2 - 0.2, W / 2 + 0.2, -1.0, 0.2, ENTABLAMENTO[1], ENTABLAMENTO[2]);
+caja('caliza', -W / 2, W / 2, -1.0, 0.2, ENTABLAMENTO[1], ENTABLAMENTO[2]);
 // PROTO: cuerpo superior con pilastras, ventanas en arco y balcones, alineados con la planta baja.
 for (const u of limites) caja('caliza', u - 0.4, u + 0.4, -0.3, 0.2, ENTABLAMENTO[2], ALTA);
 for (const s of [-1, 1]) caja('caliza', s * (W / 2 - PILAR / 2) - PILAR / 2, s * (W / 2 - PILAR / 2) + PILAR / 2, -0.3, 0.2, ENTABLAMENTO[2], ALTA);
@@ -165,7 +198,7 @@ for (const u of ejes) {
   caja('carbon', u - 1.3, u + 1.3, -0.9, -0.75, 9.8, 10.8); // barandal
 }
 // Cornisa superior, balaustrada con pedestales y ático central.
-caja('caliza', -W / 2 - 0.2, W / 2 + 0.2, -0.9, 0.2, ALTA, CORNISA);
+caja('caliza', -W / 2, W / 2, -0.9, 0.2, ALTA, CORNISA);
 caja('caliza', -W / 2, W / 2, -0.2, 0.4, CORNISA, PRETIL - 0.4);
 caja('carbon', -W / 2, W / 2, -0.1, 0.3, PRETIL - 0.4, PRETIL - 0.2);
 caja('caliza', -W / 2, W / 2, -0.25, 0.45, PRETIL - 0.2, PRETIL);
@@ -175,7 +208,7 @@ caja('caliza', ejes[1] - 0.3, ejes[3] + 0.3, -0.35, 1.3, ATICO, ATICO + 0.4);
 
 const { bytes, triangulos } = glb(m, ID);
 writeFileSync(new URL(`../public/models/monumentos/${ID}.glb`, import.meta.url), bytes);
-console.error(`${ID}.glb: ${bytes.length} bytes, ${triangulos} triángulos; fachada de ${redondea(W, 1)} m`);
+console.error(`${ID}.glb: ${bytes.length} bytes, ${triangulos} triángulos; fachada de ${redondea(W, 1)} m; suelos ${JSON.stringify(SUELOS)}`);
 console.log(
   JSON.stringify(
     {
