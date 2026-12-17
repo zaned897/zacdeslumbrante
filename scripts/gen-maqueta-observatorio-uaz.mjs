@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 // Maqueta del observatorio astronómico de la Unidad Académica de Ingeniería de la UAZ (#348).
-// Ubicación: punto 22.7694667, −102.5646596, dado por Miguel Sánchez (colaborador, conoce el campus)
-// el 2026-12-09. Su existencia: reglamento del observatorio del programa de Ingeniería Topográfica,
-// https://topografia.uaz.edu.mx/wp-content/uploads/2023/10/3-REGLAMENTO-OBSERVATORIO-ASTRONOMICO-topo.pdf
-// En OpenStreetMap no hay observatorio en el campus (revisado el 2 y el 4 de dic). La huella más cercana
-// en centro-edificios.json es la 11137 (Overture; a 1.4 m del punto): un cuerpo de ~12 × 6 m, que se
-// toma como el edificio del observatorio.
+// Qué está documentado y qué no:
+// - Documentado: que el observatorio existe, por el reglamento del programa de Ingeniería Topográfica,
+//   https://topografia.uaz.edu.mx/wp-content/uploads/2023/10/3-REGLAMENTO-OBSERVATORIO-ASTRONOMICO-topo.pdf
+//   El reglamento no da dimensiones, forma ni ubicación.
+// - Ubicación: el punto 22.7694667, −102.5646596, dado por Miguel Sánchez (colaborador que conoce el
+//   campus) el 2026-12-09. Es una visita, no un documento público. En OpenStreetMap no hay observatorio en
+//   el campus (revisado el 2, 4 y 9 de dic).
+// - Aproximado: que el edificio sea la huella 11137 (Overture; a 1.4 m del punto, la más cercana), la
+//   altura de los muros, el tamaño de la cúpula y su lado del techo. Nada de eso está medido ni sale de una
+//   foto: la maqueta es ilustrativa y la cúpula real puede no coincidir.
 // Sin punto en el catálogo: centroPoints.ts solo acepta fuentes de OSM o del SIC, y el observatorio no
 // está en ninguna. Por eso el registro no lleva `poiId` (como el Mausoleo); con un nodo en OSM se agrega.
-// PROTO: alturas, tamaño de la cúpula y su lugar sobre el techo son a ojo, sin medición ni fotos.
 // Uso: node scripts/gen-maqueta-observatorio-uaz.mjs   (escribe el .glb e imprime la entrada del registro)
 import { writeFileSync } from 'node:fs';
 import { Maqueta, fromLocal, glb, huella, redondea, toLocal } from './lib-maqueta.mjs';
