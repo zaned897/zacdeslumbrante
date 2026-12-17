@@ -1,6 +1,6 @@
 # Parroquia de Fátima · afinar la maqueta (#412)
 
-> **Réplica para comparar, no para fusionar.** Este boceto rehace el issue #412 desde cero, solo con el issue y `main`, para comparar capacidades con otra entrega del mismo issue. No cambia el GLB de la app, las huellas, el relieve, `monumentos.json` ni el código.
+> Boceto aprobado para #412. No cambia el GLB de la app, las huellas, el relieve, `monumentos.json` ni el código: aplicarlo es trabajo de una issue de implementación aparte.
 
 Antecedente: #349 entregó la primera maqueta (`public/models/monumentos/parroquia-fatima.glb`). Método: receta por monumento con `scripts/lib-maqueta.mjs` (#399).
 
@@ -25,7 +25,7 @@ Confianza buena, no total. Una vista aérea o de planta con fecha lo cerraría (
 
 ## Antes y después, con la misma cámara y escala
 
-Cada par usa la misma cámara para las dos maquetas. La huella va en rojo y las calles de Overture/OSM en gris.
+Cada par usa la misma cámara para las dos maquetas, sobre el relieve real de `centro-terreno`. Como la app, cada modelo se asienta en la esquina más baja de la huella: aquí es la del oriente, y el suelo sube unos 6 m hacia el poniente. La huella va en rojo y las calles de Overture/OSM en gris.
 
 **Frontal** (desde el oriente, mirando la portada):
 
@@ -39,18 +39,20 @@ Cada par usa la misma cámara para las dos maquetas. La huella va en rojo y las 
 
 ![Planta](fatima-412-planta.png)
 
-**Móvil a 390 px** con la cámara compacta de la app (`compactBuildingCamera`: 320 × 0.68 = 218 m, inclinación 68°). El tercer cuadro usa el rumbo sugerido:
+**Móvil a 390 px** con la cámara compacta de la app (`compactBuildingCamera`: 320 × 0.68 = 218 m, inclinación 68°, FOV vertical 35° como `threeOsmEngine`). El tercer cuadro usa el rumbo sugerido:
 
 ![Móvil 390 px](fatima-412-movil-390.png)
 
 Con el `focus` de hoy (rumbo 135°) la cámara llega desde el noroeste y ve el costado y la cabecera. Sugiero **rumbo 240°** para que llegue desde el oriente y vea la portada y el hastial norte. Es solo una nota para cuando se apruebe: aquí no cambia `monumentos.json`.
 
-## Peso
+## Peso y huella
 
-| Maqueta | Bytes | Triángulos | Límite |
-|---|---|---|---|
-| Hoy (`parroquia-fatima.glb`) | 5,820 | 90 | 300 KB · 20 mil |
-| Propuesta (`propuesta.glb`, sin compresión) | 20,564 | 441 | 300 KB · 20 mil |
+| Maqueta | Bytes | Triángulos | Fuera de la huella | Límite |
+|---|---|---|---|---|
+| Hoy (`parroquia-fatima.glb`) | 5,820 | 90 | 429.5 m² | 300 KB · 20 mil |
+| Propuesta (`propuesta.glb`, sin compresión) | 21,376 | 460 | 0.3 m² | 300 KB · 20 mil |
+
+«Fuera de la huella» es la planta del modelo que cae fuera del polígono 5795, medida por `render_lamina.py` a 10 cm con 15 cm de tolerancia en el borde. Lo que queda en la propuesta son los vanos y rosetones pegados 5 cm por fuera de los muros para que no parpadeen.
 
 Con Meshopt pesaría menos; no hace falta para entrar en el límite.
 
@@ -61,16 +63,16 @@ node docs/design/ciudad-3d/fatima-412/receta-fatima.mjs     # escribe propuesta.
 python3 docs/design/ciudad-3d/fatima-412/render_lamina.py   # escribe las PNG aquí (numpy + Pillow)
 ```
 
-La receta lee la huella 5795 y avisa si cambió. Las láminas salen de un rasterizador plano propio, sin navegador ni `node_modules`.
+La receta lee la huella 5795 (avisa si cambió) y el relieve, y mide cada cuerpo desde el suelo que le toca: el crucero y el coro, del lado alto, suben lo mismo sobre su calle que la nave sobre la suya. `propuesta.json` guarda ese suelo por cuerpo. Las láminas salen de un rasterizador propio (numpy + Pillow), sin navegador ni `node_modules`.
 
 ## Atajos `PROTO:`
 
-- Alturas estimadas por proporción en fotos, sin medir: nave 14 m, crucero 17 m (cumbrera 22.5), fuste de la torre 31 m, campanario 38 m, punta de la aguja 56 m.
-- El crucero es un solo rectángulo que cubre los dos brazos; la huella tiene los brazos algo sesgados.
-- El gablete de la puerta sobresale 0.9 m al oriente de la huella.
+- Alturas sobre el suelo de cada cuerpo, estimadas por proporción en fotos, sin medir: nave 14 m, crucero 17 m (cumbrera 5.5 m más arriba), fuste de la torre 31 m, campanario 38 m, punta de la aguja 56 m.
+- Los muros largos de la nave van 1 m adentro de la huella para que los contrafuertes caigan dentro; en la realidad la huella de Overture/OSM podría incluir ya los contrafuertes.
+- El techo del crucero cubre solo la franja común a los dos brazos; las orillas sesgadas quedan como azotea de cantera.
 - Contrafuertes, ventanas, rosetones y reloj son bloques y vanos planos, sin tracería.
-- No hay atrio, escalinata ni portal arqueado al frente: quedan fuera de la huella.
-- Suelo plano en y = 0 (sin el relieve de la app), luz y campo de visión aproximados a los de la app. No es una captura de la app.
+- No hay atrio, escalinata ni portal arqueado al frente: quedarían fuera de la huella.
+- Luz aproximada a la de la app, sin edificios vecinos ni árboles. No es una captura de la app.
 
 ## Qué falta
 
