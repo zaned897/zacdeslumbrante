@@ -28,15 +28,16 @@ export const IntentFilterChips: React.FC<ChipsProps> = ({ language, filters, act
       {leading}
       {filters.map((id) => {
         const on = active === id;
+        const surface = steady
+          ? (on ? 'border border-[#B4462C] bg-[#FBE7DF] text-[#7C2D12]' : 'border border-[#E9E4DC] bg-white text-[#1A1715]')
+          : (on ? 'bg-[#9A3412] text-white shadow-md' : 'glass text-stone-900 hover:bg-white/70');
         return (
           <button
             key={id}
             type="button"
             aria-pressed={on}
             onClick={() => onChange(on ? null : id)}
-            className={`${steady ? '' : 'jelly '}shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] ${
-              on ? 'bg-[#9A3412] text-white shadow-md' : 'glass text-stone-900 hover:bg-white/70'
-            }`}
+            className={`${steady ? 'transition-none ' : 'jelly '}shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] ${surface}`}
           >
             {t[`filter_${id}`]}
           </button>

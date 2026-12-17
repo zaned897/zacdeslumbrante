@@ -1301,13 +1301,15 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
 
       {/* Barra superior */}
       <div className="absolute top-0 inset-x-0 z-10 flex items-center justify-between gap-2 p-3 md:p-4 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
-          <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
-            Z
-          </span>
-          <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
-        </div>
-        <div className="flex items-center gap-2">
+        {!mobileCity && (
+          <div className="pointer-events-auto flex items-center gap-2 py-1.5 pl-1.5 pr-3 glass rounded-full">
+            <span className="grid h-6 w-6 place-items-center rounded-[8px] bg-cantera text-sobre-cantera text-[13px] font-extrabold leading-none" aria-hidden="true">
+              Z
+            </span>
+            <span className="font-serif font-bold text-sm md:text-base">{t.view3d}</span>
+          </div>
+        )}
+        <div className="ml-auto flex items-center gap-2">
           {/* Tu puesto y Mirar el cielo viven en el menú radial (#310). */}
           <button
             onClick={onToggleLanguage}
@@ -1337,7 +1339,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               aria-controls={`${mobileFiltersId} ${mobileControlOptionsId}`}
               aria-expanded={mobileFiltersOpen}
               onClick={() => setMobileFiltersOpen((open) => !open)}
-              className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-bold focus-visible:outline-2 ${activeIntent ? 'bg-[#9A3412] text-white' : 'bg-papel text-stone-900 border border-linea shadow-sm'}`}
+              className={`pointer-events-auto flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold shadow-sm transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A3412] ${activeIntent ? 'border-[#B4462C] bg-[#FBE7DF] text-[#7C2D12]' : `${mobileFiltersOpen ? 'border-[#9A3412]' : 'border-[#E9E4DC]'} bg-[#FAF8F5] text-[#1A1715]`}`}
             >
               <SlidersHorizontal className="size-4" aria-hidden="true" />
               {t.filterMenu}{activeIntent && ` · ${t[`filter_${activeIntent}`]}`}
@@ -1357,7 +1359,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               <TodayChip language={language} agenda={agenda} onOpen={() => { setMobileFiltersOpen(false); setTodayOpen(true); }} />
             </div>
           </div>
-          <div id={mobileFiltersId} hidden={!mobileFiltersOpen} className="absolute left-0 top-full mt-1.5 w-max max-w-full rounded-2xl border border-linea bg-papel p-1.5 shadow-md pointer-events-auto">
+          <div id={mobileFiltersId} hidden={!mobileFiltersOpen} className="absolute left-0 top-full mt-1.5 w-max max-w-full rounded-2xl border border-[#E9E4DC] bg-[#FAF8F5] p-1.5 shadow-md pointer-events-auto">
             {mobileFiltersOpen && (
               <IntentFilterChips
                 language={language}
@@ -1963,6 +1965,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           t={t}
           compact={mobileCity && !plan && !askPlace && !cabinRiding && !vendorOpen}
           hideTilt={mobileCity}
+          centerInOptions={mobileCity && showFilters && !selected && !askPlace}
           optionsOpen={mobileFiltersOpen && showFilters && !catedralSheet}
           optionsId={mobileControlOptionsId}
           className={`${rideHide} ${(selected && !placeSheetCompact) || askPlace ? 'max-md:hidden' : ''}`}
@@ -2056,9 +2059,10 @@ const MapControls: React.FC<{
   className: string;
   compact?: boolean;
   hideTilt?: boolean;
+  centerInOptions?: boolean;
   optionsOpen?: boolean;
   optionsId?: string;
-}> = ({ engine, onCenter, t, className, compact, hideTilt, optionsOpen, optionsId }) => {
+}> = ({ engine, onCenter, t, className, compact, hideTilt, centerInOptions, optionsOpen, optionsId }) => {
   const [heading, setHeading] = useState(0);
   const [tilted, setTilted] = useState(true);
   useEffect(() => {
@@ -2100,19 +2104,24 @@ const MapControls: React.FC<{
       </button>
     </>
   );
+  const center = (
+    <button type="button" className={button} onClick={onCenter} aria-label={t.view3dCenter} title={t.view3dCenter}>
+      <LocateFixed className="w-5 h-5" aria-hidden="true" />
+    </button>
+  );
+  const disclosedCenter = compact && centerInOptions;
   return (
     <div
       role="toolbar"
       aria-orientation="vertical"
       aria-label={t.view3dMapControls}
-      className={`absolute right-3 md:right-4 top-1/2 -translate-y-1/2 z-10 flex flex-col gap-1.5 select-none ${className}`}
+      className={`absolute right-3 md:right-4 top-1/2 -translate-y-1/2 z-10 ${disclosedCenter && !optionsOpen ? 'hidden' : 'flex'} flex-col gap-1.5 select-none ${className}`}
     >
       {!compact && compass}
-      <button type="button" className={button} onClick={onCenter} aria-label={t.view3dCenter} title={t.view3dCenter}>
-        <LocateFixed className="w-5 h-5" aria-hidden="true" />
-      </button>
+      {!disclosedCenter && center}
       {compact ? (
-        <div id={optionsId} hidden={!optionsOpen} className={optionsOpen ? 'absolute right-0 top-full mt-1.5 flex flex-col gap-1.5' : undefined}>
+        <div id={optionsId} hidden={!optionsOpen} className={optionsOpen ? `flex flex-col gap-1.5 ${disclosedCenter ? '' : 'absolute right-0 top-full mt-1.5'}` : undefined}>
+          {disclosedCenter && center}
           {compass}
           {zoomAndTilt}
         </div>

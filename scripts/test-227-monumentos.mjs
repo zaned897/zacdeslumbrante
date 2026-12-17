@@ -148,7 +148,7 @@ describe('navegador', { skip: browserSkip, timeout: 900_000 }, () => {
       assert.equal(await museums.isVisible(), false);
       const compass = page.getByRole('button', { name: 'Poner el norte arriba', exact: true });
       assert.equal(await compass.isVisible(), false);
-      assert.equal(await page.getByRole('button', { name: 'Volver al centro', exact: true }).isVisible(), true);
+      assert.equal(await page.getByRole('button', { name: 'Volver al centro', exact: true }).isVisible(), false);
       assert.equal(await page.getByRole('link', { name: 'Adoptar', exact: true }).isVisible(), false);
       await filters.click();
       assert.equal(await filters.getAttribute('aria-expanded'), 'true');
