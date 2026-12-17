@@ -216,9 +216,8 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
     anchors.forEach(p => {
       const el = document.createElement('button');
       el.type = 'button';
-      Object.assign(el.style, { background: '#F5EFE6', color: '#292524', border: '1px solid #C98B78',
-        borderRadius: '3px', padding: '4px 8px', font: '600 12px sans-serif', whiteSpace: 'nowrap',
-        pointerEvents: 'auto', cursor: 'pointer' });
+      el.className = 'city-cable-plaque';
+      Object.assign(el.style, { pointerEvents: 'auto', cursor: 'pointer' });
       el.addEventListener('click', event => { event.stopPropagation(); selectHandler?.(); });
       const label = new CSS2DObject(el); label.position.copy(p); group.add(label); labels.push(label);
     });
