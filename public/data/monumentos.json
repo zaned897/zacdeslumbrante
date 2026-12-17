@@ -246,9 +246,9 @@
       "author": "Maqueta generada con scripts/gen-maqueta-goitia.mjs (zacdeslumbrante); forma según la foto frontal de la Secretaría de Turismo de Zacatecas",
       "poiId": "museo-francisco-goitia",
       "focus": {
-        "heading": 135,
+        "heading": 315,
         "tilt": 58,
-        "range": 300
+        "range": 160
       }
     },
     {
