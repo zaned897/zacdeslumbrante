@@ -19,7 +19,9 @@ La maqueta de hoy tiene tres problemas que se leen en móvil:
 - La huella 5795 es una cruz latina con el brazo largo (17.5 m) al oriente y el corto (5 m) al poniente: la nave larga termina en la entrada y el brazo corto es el presbiterio.
 - En la foto tomada desde el observatorio de La Bufa (al noreste, con teleobjetivo, mirando al suroeste) la torre queda cerca y a la izquierda, la nave se aleja a la derecha y el hastial del crucero que mira a la cámara es el del norte. Eso solo cuadra con la torre en el extremo oriente.
 
-Confianza media. Falta una vista aérea o de planta con fecha para confirmarlo (ver «Qué falta»).
+- En esa foto la portada mira a la cámara. Los dos observatorios posibles (La Bufa y el de Ingeniería de la UAZ) quedan al oriente de la iglesia, así que la portada no puede mirar al poniente.
+
+Confianza buena, no total. Una vista aérea o de planta con fecha lo cerraría (ver «Qué falta»).
 
 ## Antes y después, con la misma cámara y escala
 
@@ -80,7 +82,7 @@ La receta lee la huella 5795 y avisa si cambió. Las láminas salen de un raster
 ## Fuentes
 
 - Foto: «Our Lady of Fatima Church, Zacatecas city, Zacatecas state, Mexico 01.jpg», Jesus Lugo para Catedrales e Iglesias, 13 dic 2011, CC BY 2.0, en Wikimedia Commons: https://commons.wikimedia.org/wiki/File:Our_Lady_of_Fatima_Church,_Zacatecas_city,_Zacatecas_state,_Mexico_01.jpg
-- Foto: «"Nuestra Señora de Fátima" Church from the Observatory.jpg», Andrés Gil Ron, 6 ago 2017, CC BY-SA 4.0, en Wikimedia Commons: https://commons.wikimedia.org/wiki/Category:Templo_de_Nuestra_Se%C3%B1ora_de_F%C3%A1tima_(Zacatecas)
+- Foto: «"Nuestra Señora de Fátima" Church from the Observatory.jpg», Andrés Gil Ron, 6 ago 2017, CC BY-SA 4.0, en Wikimedia Commons: https://commons.wikimedia.org/wiki/File:%22Nuestra_Se%C3%B1ora_de_F%C3%A1tima%22_Church_from_the_Observatory.jpg
 - Texto: Ciudades Mexicanas Patrimonio Mundial (ciudadespatrimonio.mx): neogótico de cantera rosa y anaranjada, iniciado en 1950 y concluido en 2000. Otra guía turística habla de «dos esbeltas torres»; las fotos no lo confirman.
 - Huella 5795 y calles: Overture Maps y OpenStreetMap (ODbL 1.0), en `public/data/`.
 
