@@ -1,0 +1,15 @@
+{
+  "archivo": "propuesta.glb",
+  "bytes": 21376,
+  "triangulos": 460,
+  "limites": {
+    "bytes": 307200,
+    "triangulos": 20000
+  },
+  "suelo": {
+    "nave": 2,
+    "crucero": 3.7,
+    "torre": 0.8,
+    "nota": "metros sobre la esquina más baja de la huella"
+  }
+}
