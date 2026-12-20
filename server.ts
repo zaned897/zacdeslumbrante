@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { sourceLine } from './src/server/sourceDates.ts';
 import { ZACATECAS_PLACES } from './src/data/places.ts';
+import { chatGreeting } from './src/data/chatGreeting.ts';
 import { synthesizeKnowledgeResponse } from './src/server/groundingSynthesizer.ts';
 import { deducePlan, planFallbackText, planInstruction, planLine } from './src/server/planHints.ts';
 import {
@@ -140,6 +141,17 @@ app.post('/api/chat/stream', async (req, res) => {
   };
 
   const lang: 'es' | 'en' = language === 'en' ? 'en' : 'es';
+  const greeting = chatGreeting(message);
+  if (greeting) {
+    const chunk = greeting === 'check-in'
+      ? (lang === 'en' ? 'I’m well, thanks! How can I help?' : '¡Bien, gracias! ¿En qué te ayudo?')
+      : (lang === 'en' ? 'Hi! How can I help?' : '¡Hola! ¿En qué te ayudo?');
+    sendEvent({ chunk });
+    sendEvent('[DONE]');
+    res.end();
+    return;
+  }
+
   // Un paseo (#278) nunca cae al itinerario improvisado: sin Gemini, la línea [PLAN: …] sale por reglas.
   const plan = deducePlan(message);
 

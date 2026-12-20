@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { ChatContainer } from './components/ChatContainer';
+import { planDisplayText } from './components/app/planDisplayText';
 import { GoogleMapsPanel } from './components/GoogleMapsPanel';
 import { KnowledgeBaseModal } from './components/KnowledgeBaseModal';
 import { ItineraryModal } from './components/ItineraryModal';
@@ -296,6 +297,7 @@ export default function App() {
 
         const reader = response.body.getReader();
         const decoder = new TextDecoder('utf-8');
+        let rawContent = '';
         let accumulatedContent = '';
         let buffer = '';
 
@@ -327,7 +329,8 @@ export default function App() {
                   prev.map((m) => (m.id === assistantMsgId ? { ...m, citations } : m))
                 );
               } else if (parsed.chunk) {
-                accumulatedContent += parsed.chunk;
+                rawContent += parsed.chunk;
+                accumulatedContent = planDisplayText(rawContent);
                 received = true;
                 setMessages((prev) =>
                   prev.map((m) =>
@@ -338,7 +341,7 @@ export default function App() {
                 );
               } else if (parsed.error) {
                 status = 'error';
-                accumulatedContent += `\n\n⚠️ ${parsed.error}`;
+                accumulatedContent = `${planDisplayText(rawContent, TRANSLATIONS[language].chatPlanRecovery)}\n\n⚠️ ${parsed.error}`;
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantMsgId
@@ -349,7 +352,8 @@ export default function App() {
               }
             } catch {
               // Raw string chunk fallback
-              accumulatedContent += dataStr;
+              rawContent += dataStr;
+              accumulatedContent = planDisplayText(rawContent);
               received = true;
               setMessages((prev) =>
                 prev.map((m) =>
@@ -363,9 +367,12 @@ export default function App() {
         }
 
         // Finalize message
+        if (status !== 'error') {
+          accumulatedContent = planDisplayText(rawContent, TRANSLATIONS[language].chatPlanRecovery);
+        }
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === assistantMsgId ? { ...m, isStreaming: false } : m
+            m.id === assistantMsgId ? { ...m, content: accumulatedContent, isStreaming: false } : m
           )
         );
 
