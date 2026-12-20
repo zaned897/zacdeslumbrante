@@ -188,16 +188,16 @@ export function planLine(hint: PlanHint): string {
 /** Respaldo sin Gemini: una frase y la línea, sin paradas escritas. */
 export function planFallbackText(hint: PlanHint, language: 'es' | 'en'): string {
   const sentence = language === 'en'
-    ? 'The AI model is not available, but the app agent can still put together your walk with the places open right now.'
-    : 'El modelo de IA no está disponible, pero el agente de la app puede armarte el paseo con lo que está abierto ahora.';
+    ? 'I can help you plan your walk.'
+    : 'Puedo ayudarte a organizar tu paseo.';
   return `${sentence}\n${planLine(hint)}`;
 }
 
 /** Instrucción para Gemini: mismo patrón que [LUGARES: …], sin plan escrito en el texto. */
 export function planInstruction(language: 'es' | 'en'): string {
   const sentence = language === 'en'
-    ? '"I\'ll put together your walk with the places open right now."'
-    : '"Te armo el paseo con lo que está abierto ahora."';
+    ? '"I\'ll help you organize your walk."'
+    : '"Puedo ayudarte a organizar tu paseo."';
   return `
 PASEOS E ITINERARIOS (#278). ESTA REGLA TIENE PRIORIDAD SOBRE TODAS LAS ANTERIORES:
 Cuando el visitante pida armar un paseo, un plan, un itinerario o qué hacer con el tiempo que tiene (p. ej. «tengo una hora y hambre», "I have two hours, I like museums"):

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ArrowUp, Sparkles, Square } from 'lucide-react';
 import { ChatMessage, Language, Place, KnowledgeBaseURL } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
+import { chatGreeting } from '../data/chatGreeting';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ZACATECAS_PLACES } from '../data/places';
 import { AnimalSprite } from './pet/AnimalSprite';
@@ -101,6 +102,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   const lastMsg = messages[messages.length - 1];
   const followUps = (() => {
     if (!lastMsg || lastMsg.role !== 'assistant' || lastMsg.isStreaming || lastMsg.isError || isStreaming) return [];
+    if (chatGreeting(lastMsg.question ?? '')) return [];
     const tagged = lastMsg.content.match(/\[LUGARES(?:_MENCIONADOS)?:\s*([^\],]+)/i)?.[1]?.trim();
     const lower = lastMsg.content.toLowerCase();
     const place =
@@ -178,7 +180,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                 onPlaceClick={onPlaceClick}
                 onOpen3d={onOpen3d}
                 knowledgeBase={knowledgeBase}
-                onExpand={!isStreaming && onExpandMessage ? () => onExpandMessage(message.id) : undefined}
+                onExpand={!isStreaming && onExpandMessage && !chatGreeting(message.question ?? '')
+                  ? () => onExpandMessage(message.id) : undefined}
               />
             ))}
             {followUps.length > 0 && (

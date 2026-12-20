@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Square, X } from 'lucide-react';
 import { ChatMessage, Language, Place } from '../../types';
 import { TRANSLATIONS } from '../../data/i18n';
+import { chatGreeting } from '../../data/chatGreeting';
 import { getStoredKnowledgeBase } from '../../data/knowledgeBase';
 import { ChatMessageItem } from '../ChatMessageItem';
 import { streamChat } from './chatStream';
@@ -53,12 +54,13 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
+    const contextualQuestion = chatGreeting(q) ? q : language === 'es' ? `Sobre ${place.nameEs}: ${q}` : `About ${place.name}: ${q}`;
     const update = (patch: Partial<ChatMessage>) =>
       setMessages((prev) => prev.map((m) => (m.id === aId ? { ...m, ...patch } : m)));
     try {
       await streamChat({
         // El modelo no ve el mapa: el lugar va explícito en la pregunta.
-        message: language === 'es' ? `Sobre ${place.nameEs}: ${q}` : `About ${place.name}: ${q}`,
+        message: contextualQuestion,
         history,
         language,
         activeKnowledgeUrls: getStoredKnowledgeBase()

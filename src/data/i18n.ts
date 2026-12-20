@@ -181,6 +181,7 @@ export const TRANSLATIONS = {
     dataGapNotice: 'Esta información específica no se encuentra registrada en los portales oficiales consultados. Se recomienda validar directamente en el dominio oficial.',
     copyText: 'Copiar respuesta',
     chatExpand: 'Ampliar',
+    chatPlanRecovery: 'No generé un paseo que puedas abrir aquí. Ve a Planes → Arma tu paseo.',
     // «¿Algo está mal?» (#98)
     feedbackButton: '¿Algo está mal?',
     feedbackTitle: '¿Algo está mal en esta respuesta?',
@@ -968,6 +969,7 @@ export const TRANSLATIONS = {
     dataGapNotice: 'This specific dynamic information is not confirmed in the official databases consulted. Please verify directly with the official agency.',
     copyText: 'Copy answer',
     chatExpand: 'Expand',
+    chatPlanRecovery: 'I couldn’t create a walk you can open here. Go to Plans → Plan your walk.',
     // "Something wrong?" (#98)
     feedbackButton: 'Something wrong?',
     feedbackTitle: 'Is something wrong with this answer?',
