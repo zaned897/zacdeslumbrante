@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Láminas antes/después del Templo de Santo Domingo (#407) con three + Playwright (Chromium sin GPU).
 // Misma cámara y escala a la izquierda (maqueta actual de public/models) y a la derecha (propuesta.glb).
-// Línea roja: huella 8878 del templo; línea gris: huella 7107 del Museo Pedro Coronel; franjas grises: calles.
-// Suelo plano a la altura de la esquina más baja de la huella (la app asienta la maqueta igual).
+// Línea roja: huella 8878 del templo; línea negra: huella 7107 del Museo Pedro Coronel; franjas grises: calles.
+// El suelo es el relieve de public/data/centro-terreno (sin cambios), con y = 0 en la esquina más baja de
+// la huella 8878, que es donde la app asienta la maqueta. Cifras de planta: medidas.json (medir.mjs).
 // Uso: node docs/design/ciudad-3d/santo-domingo-407/propuesta.mjs && node docs/design/ciudad-3d/santo-domingo-407/render.mjs
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { createRequire } from 'node:module';
-import { huella, toLocal } from '../../../../scripts/lib-maqueta.mjs';
+import { huella, toLocal, fromLocal } from '../../../../scripts/lib-maqueta.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'); // el de la máquina o el del proyecto
 
 const ROOT = new URL('../../../../', import.meta.url);
@@ -18,7 +19,36 @@ const rel = (p) => p.map((q) => [q.x - c.x, q.z - c.z]);
 const calles = JSON.parse(readFileSync(new URL('public/data/centro-calles.json', ROOT), 'utf8')).roads
   .map((r) => r.p.map(([lng, lat]) => toLocal(lat, lng)).map((q) => [q.x - c.x, q.z - c.z]))
   .filter((p) => p.some(([x, z]) => Math.hypot(x, z) < 160));
-const datos = { templo: rel(huella(8878)), museo: rel(huella(7107)), calles };
+const meta = JSON.parse(readFileSync(new URL('public/data/centro-terreno.json', ROOT), 'utf8'));
+const bin = readFileSync(new URL('public/data/centro-terreno.bin', ROOT));
+const v16 = new Uint16Array(bin.buffer, bin.byteOffset, bin.length / 2);
+const alt = (lat, lng) => { // bilineal, como el muestreo de la app
+  const [W, S, E, N] = meta.bbox;
+  const fx = ((lng - W) / (E - W)) * (meta.cols - 1), fy = ((N - lat) / (N - S)) * (meta.rows - 1);
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+  const g = (x, y) => v16[y * meta.cols + x] / 10;
+  return g(x0, y0) * (1 - tx) * (1 - ty) + g(x0 + 1, y0) * tx * (1 - ty) + g(x0, y0 + 1) * (1 - tx) * ty + g(x0 + 1, y0 + 1) * tx * ty;
+};
+const BASE = Math.min(...huella(8878).map((p) => { const ll = fromLocal(p); return alt(ll.lat, ll.lng); }));
+const cota = (x, z) => { const ll = fromLocal({ x: x + c.x, z: z + c.z }); return Math.round((alt(ll.lat, ll.lng) - BASE) * 100) / 100; };
+const PASO = 2, RADIO = 160;
+const relieve = [];
+for (let z = -RADIO; z <= RADIO; z += PASO) for (let x = -RADIO; x <= RADIO; x += PASO) relieve.push(cota(x, z));
+/** Polilínea subdividida cada metro y pegada al relieve: [[x, y, z], ...]. */
+const pegada = (p, cerrada) => {
+  const q = cerrada ? [...p, p[0]] : p, out = [];
+  for (let i = 0; i + 1 < q.length; i++) {
+    const [a, b] = [q[i], q[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let k = 0; k < n; k++) { const x = a[0] + ((b[0] - a[0]) * k) / n, z = a[1] + ((b[1] - a[1]) * k) / n; out.push([x, cota(x, z), z]); }
+  }
+  const u = q[q.length - 1]; out.push([u[0], cota(u[0], u[1]), u[1]]);
+  return out;
+};
+const medidas = JSON.parse(readFileSync(new URL('medidas.json', AQUI), 'utf8'));
+const datos = {
+  templo: pegada(rel(huella(8878)), true), museo: pegada(rel(huella(7107)), true), calles: calles.map((p) => pegada(p, false)),
+  templo2: rel(huella(8878)), museo2: rel(huella(7107)), relieve, PASO, RADIO, medidas,
+};
 
 const tipos = { '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.html': 'text/html' };
 const server = createServer((req, res) => {
@@ -51,17 +81,25 @@ function escena(modelo) {
   s.background = new THREE.Color('#dfe6ea');
   s.add(new THREE.HemisphereLight('#ffffff', '#b9a991', 1.6));
   const sol = new THREE.DirectionalLight('#ffffff', 2.2); sol.position.set(-60, 120, 80); s.add(sol);
-  const suelo = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshLambertMaterial({ color: '#cfc6b6' }));
-  suelo.rotation.x = -Math.PI / 2; s.add(suelo);
-  const franja = new THREE.MeshLambertMaterial({ color: '#9a9690' });
+  // Relieve real (centro-terreno), y = 0 en la esquina más baja de la huella del templo.
+  const n = (2 * D.RADIO) / D.PASO + 1;
+  const geo = new THREE.PlaneGeometry(2 * D.RADIO, 2 * D.RADIO, n - 1, n - 1); geo.rotateX(-Math.PI / 2);
+  const pa = geo.attributes.position;
+  for (let i = 0; i < pa.count; i++) { const ix = Math.round((pa.getX(i) + D.RADIO) / D.PASO), iz = Math.round((pa.getZ(i) + D.RADIO) / D.PASO); pa.setY(i, D.relieve[iz * n + ix]); }
+  geo.computeVertexNormals();
+  s.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#cfc6b6' })));
+  // Calles: franjas de 5 m pegadas al relieve.
+  const v = [];
   for (const p of D.calles) for (let i = 0; i + 1 < p.length; i++) {
-    const [a, b] = [p[i], p[i + 1]]; const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(L + 5, 5), franja);
-    m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-    m.position.set((a[0] + b[0]) / 2, 0.03, (a[1] + b[1]) / 2); s.add(m);
+    const [a, b] = [p[i], p[i + 1]]; const L = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+    const nx = (-(b[2] - a[2]) / L) * 2.5, nz = ((b[0] - a[0]) / L) * 2.5;
+    const A1 = [a[0] + nx, a[1] + 0.06, a[2] + nz], A2 = [a[0] - nx, a[1] + 0.06, a[2] - nz], B1 = [b[0] + nx, b[1] + 0.06, b[2] + nz], B2 = [b[0] - nx, b[1] + 0.06, b[2] - nz];
+    v.push(...A1, ...B1, ...B2, ...A1, ...B2, ...A2);
   }
-  const linea = (p, color, y) => { const g = new THREE.BufferGeometry().setFromPoints([...p, p[0]].map(([x, z]) => new THREE.Vector3(x, y, z))); s.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color }))); };
-  linea(D.museo, '#6b6460', 0.08); linea(D.templo, '#d11', 0.1);
+  const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); gc.computeVertexNormals();
+  s.add(new THREE.Mesh(gc, new THREE.MeshLambertMaterial({ color: '#9a9690', side: THREE.DoubleSide })));
+  const linea = (p, color, dy) => { const g = new THREE.BufferGeometry().setFromPoints(p.map(([x, y, z]) => new THREE.Vector3(x, y + dy, z))); s.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color }))); };
+  linea(D.museo, '#3b3633', 0.12); linea(D.templo, '#d11', 0.15);
   s.add(modelo.clone());
   return s;
 }
@@ -77,10 +115,28 @@ window.lamina = (vista, titulo) => {
   const out = document.createElement('canvas'); out.width = W * 2 + 30; out.height = H + 60;
   const g = out.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, out.width, out.height);
   g.fillStyle = '#4A403A'; g.font = 'bold 24px sans-serif';
-  escenas.forEach((s, i) => { r.render(s, camara(vista)); g.drawImage(r.domElement, i * (W + 30), 50); g.fillText((i ? 'Después (propuesta)' : 'Antes (maqueta actual)'), i * (W + 30) + 8, 34); });
+  escenas.forEach((s, i) => {
+    r.render(s, camara(vista)); g.drawImage(r.domElement, i * (W + 30), 50); g.fillText((i ? 'Después (propuesta)' : 'Antes (maqueta actual)'), i * (W + 30) + 8, 34);
+    if (vista.orto) rotulos(g, vista.orto, i * (W + 30), 50, D.medidas[i ? 'propuesta' : 'actual']);
+  });
   g.font = '16px sans-serif'; g.fillStyle = '#6b6460'; g.fillText(titulo, W * 2 + 30 - g.measureText(titulo).width - 8, 34);
   return out.toDataURL('image/jpeg', 0.88);
 };
+// Rótulos de la planta (cámara ortogonal, norte arriba): huellas, plazuela y cifras de medidas.json.
+function rotulos(g, k, ox, oy, m) {
+  const px = (x, z) => [ox + W / 2 + (x * H) / (2 * k), oy + H / 2 + (z * H) / (2 * k)];
+  const centro = (P) => P.reduce(([a, b], [x, z]) => [a + x / P.length, b + z / P.length], [0, 0]);
+  const texto = (t, x, z, color, bold) => { const [u, v] = px(x, z); g.font = (bold ? 'bold ' : '') + '15px sans-serif'; const w = g.measureText(t).width; g.fillStyle = 'rgba(255,255,255,.82)'; g.fillRect(u - w / 2 - 4, v - 14, w + 8, 20); g.fillStyle = color; g.fillText(t, u - w / 2, v + 1); };
+  const [tx, tz] = centro(D.templo2), [mx, mz] = centro(D.museo2);
+  texto('Templo · huella 8878 (' + D.medidas.huellaTemplo + ' m²)', tx + 6, tz - 4, '#b00', true);
+  texto('Museo Pedro Coronel · huella 7107', mx, mz, '#3b3633', true);
+  texto('Plazuela de Santo Domingo', -21, 40, '#4A403A', false);
+  texto('↙ fachada (rumbo 211°)', -15, 30, '#4A403A', false);
+  g.font = '15px sans-serif'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(ox + 8, oy + 8, 370, 50);
+  g.fillStyle = '#4A403A'; g.fillText('Planta ' + m.planta + ' m² · fuera de la huella ' + m.fuera + ' m²', ox + 16, oy + 28);
+  g.fillText('Sobre el museo ' + m.sobreMuseo + ' m² · ' + m.bytes.toLocaleString('es-MX') + ' bytes · ' + m.triangulos + ' triángulos', ox + 16, oy + 50);
+  g.font = 'bold 24px sans-serif';
+}
 window.listo = true;
 </script></body></html>`;
 

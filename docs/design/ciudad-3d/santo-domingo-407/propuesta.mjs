@@ -59,18 +59,19 @@ for (let k = 0; k < 6; k++) {
 }
 
 // Cuerpo del templo: muros aplanados (caliza) desde 2 m detrás del paño de la fachada hasta la cabecera.
-const CUERPO_POLY = [[FACHADA + 2, -12.4], [-22.6, -16.0], [-17.2, -15.6], [-16.4, -18.5], [-8.5, -18.5], [30.1, -19.0], [28.3, 16.8], [16.6, 16.7], [15.7, 19.6], [-25.0, 19.0], [FACHADA + 2, 18.9]];
+const CUERPO_POLY = [[FACHADA + 2, -12.4], [-22.6, -16.0], [-17.2, -15.6], [-16.4, -18.5], [-8.5, -18.5], [30.1, -19.0], [28.3, 16.8], [16.6, 16.7], [15.7, 17.6], [-25.0, 17.6], [FACHADA + 2, 17.6]];
 m.prism('caliza', poly(CUERPO_POLY), F, CUERPO, 'caliza');
 // Cornisa de cantera en el costado oriente y nave central más alta.
-caja(m, f, 'cantera', -20.5, 15.7, 18.6, 19.8, CUERPO - 0.8, CUERPO + 0.2);
+caja(m, f, 'cantera', -20.5, 15.7, 16.9, 18.0, CUERPO - 0.8, CUERPO + 0.2);
 caja(m, f, 'caliza', -20.5, 26, -6.5, 9.5, CUERPO, NAVE, 'caliza');
-// Contrafuertes de cantera con pináculo en el costado oriente (a la calle).
+// Contrafuertes de cantera con pináculo en el costado oriente (a la calle). El muro va 1.4 m adentro
+// de la huella para que los contrafuertes no salgan a la calle (revisión del PR #433).
 for (const u of [-18, -9, 0, 9]) {
-  caja(m, f, 'cantera', u - 0.8, u + 0.8, 19.0, 20.4, F, CUERPO + 0.6);
-  pin(u, 19.7, CUERPO + 0.6);
+  caja(m, f, 'cantera', u - 0.8, u + 0.8, 17.6, 18.9, F, CUERPO + 0.6);
+  pin(u, 18.25, CUERPO + 0.6);
 }
 // Cabecera y sacristía, más bajas.
-caja(m, f, 'cantera', 20, 29.5, -18, 16, CUERPO - 0.6, CUERPO + 0.4, 'caliza');
+caja(m, f, 'cantera', 20, 28.1, -18, 16, CUERPO - 0.6, CUERPO + 0.4, 'caliza');
 
 // Cúpula de azulejo sobre el crucero, con tambor y linterna.
 const cc = f.pt(14, 1.5);
