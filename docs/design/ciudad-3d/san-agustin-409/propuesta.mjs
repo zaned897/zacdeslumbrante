@@ -15,6 +15,7 @@
 //   Agustín» en un pilar del que sale un arbotante hacia el muro del templo.
 // - «Vista trasera del antiguo templo de San Agustín, Zacatecas, Méx.jpg», Luisalvaz, CC BY-SA 4.0:
 //   cúpula blanca sobre tambor con linternilla y, más abajo, una cúpula menor sobre el ábside.
+// Calle del costado noreste: OpenStreetMap pone ahí el Callejón de San Agustín (callejon.mjs).
 // PROTO: sin medición. Alturas a ojo; posición de los contrafuertes y de la portada lateral, aproximada.
 // Uso: node docs/design/ciudad-3d/san-agustin-409/propuesta.mjs
 import { writeFileSync } from 'node:fs';
@@ -47,9 +48,12 @@ const cupula = (mat, r, y) => [[y, r], [y + r * 0.45, r * 0.88], [y + r * 0.8, r
 // 4 m hacia el ábside).
 const NAVE = 17;
 // Nave, crucero y ábside (de cantera rosa; azotea clara).
-caja('cantera', 0, 20, 0, 41, 0, NAVE, 'caliza');
-caja('cantera', 0, 18, 41, 53, 0, NAVE + 3, 'caliza'); // crucero, más alto
-caja('cantera', 1, 17, 53, 62, 0, 13, 'caliza'); // ábside, más bajo
+// Revisión del PR #437: todo el volumen se ajusta a la huella 7033 (antes salían 40.2 m², sobre todo las
+// torres hacia la plazuela y los contrafuertes hacia el callejón). La fachada se mete DF metros.
+const DF = 1.6;
+caja('cantera', 0, 19, DF, 41, 0, NAVE, 'caliza');
+caja('cantera', 0, 16.9, 41, 53, 0, NAVE + 3, 'caliza'); // crucero, más alto
+caja('cantera', 1, 16.8, 53, 62, 0, 13, 'caliza'); // ábside, más bajo
 // Cúpula mayor sobre el crucero: tambor con ventanas y linternilla.
 const [cu, cd] = [9, 47];
 revolve('cantera', cu, cd, [[NAVE + 3, 6.4], [NAVE + 6.5, 6.4], [NAVE + 6.5, 6.9], [NAVE + 7, 6.9], [NAVE + 7, 6.2]]);
@@ -66,31 +70,35 @@ revolve('caliza', 9, 57.5, cupula('caliza', 3.8, 15.9), 10);
 revolve('caliza', 9, 57.5, [[19.7, 0.6], [20.9, 0.6], [20.9, 0.2], [21.8, 0]], 6);
 
 // Fachada principal (sureste): centro liso y claro entre dos cubos de torre de cantera sin campanario.
-caja('caliza', 5, 15, -0.4, 1, 0, NAVE + 1);
-const remate = [[5, NAVE + 1], [7, NAVE + 2.6], [10, NAVE + 3.4], [13, NAVE + 2.6], [15, NAVE + 1]]; // perfil curvo
+const cajaF = (mat, u0, u1, d0, d1, y0, y1, techo) => caja(mat, u0, u1, d0 + DF, d1 + DF, y0, y1, techo);
+cajaF('caliza', 5, 14.3, -0.4, 1, 0, NAVE + 1);
+const remate = [[5, NAVE + 1], [7, NAVE + 2.6], [9.65, NAVE + 3.4], [12.3, NAVE + 2.6], [14.3, NAVE + 1]]; // perfil curvo
 for (const dd of [-0.4, 1]) for (let i = 0; i + 1 < remate.length; i++) {
   const [[u0, y0], [u1, y1]] = [remate[i], remate[i + 1]];
-  if (dd < 0) m.quad('caliza', P(u0, NAVE + 1, dd), P(u1, NAVE + 1, dd), P(u1, y1, dd), P(u0, y0, dd));
-  else m.quad('caliza', P(u1, NAVE + 1, dd), P(u0, NAVE + 1, dd), P(u0, y0, dd), P(u1, y1, dd));
+  if (dd < 0) m.quad('caliza', P(u0, NAVE + 1, dd + DF), P(u1, NAVE + 1, dd + DF), P(u1, y1, dd + DF), P(u0, y0, dd + DF));
+  else m.quad('caliza', P(u1, NAVE + 1, dd + DF), P(u0, NAVE + 1, dd + DF), P(u0, y0, dd + DF), P(u1, y1, dd + DF));
 }
 for (let i = 0; i + 1 < remate.length; i++) {
   const [[u0, y0], [u1, y1]] = [remate[i], remate[i + 1]];
-  m.quad('caliza', P(u0, y0, -0.4), P(u1, y1, -0.4), P(u1, y1, 1), P(u0, y0, 1));
+  m.quad('caliza', P(u0, y0, -0.4 + DF), P(u1, y1, -0.4 + DF), P(u1, y1, 1 + DF), P(u0, y0, 1 + DF));
 }
-caja('carbon', 8.6, 11.4, -0.5, 0.2, 0, 5.2); // puerta
-caja('cantera', 8.2, 11.8, -0.55, 0.2, 5.2, 5.8);
-caja('carbon', 9.2, 10.8, -0.5, 0.2, 12.8, 14.4); // óculo (a ojo; en la foto es redondo)
-for (const [u0, u1, alto] of [[0, 5, NAVE + 2], [15, 20, NAVE + 4]]) { // cubos de torre (PROTO: alturas)
-  caja('cantera', u0, u1, -1.2, 5, 0, alto);
-  caja('cantera', u0 - 0.3, u1 + 0.3, -1.5, 5.3, alto, alto + 0.6); // cornisa
-  caja('cantera', u0 + 0.4, u1 - 0.4, -0.9, 4.7, alto + 0.6, alto + 1.8); // remate tallado (resumido)
-  caja('carbon', (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -1.3, -1, alto - 7, alto - 5.6); // ventanitas
-  caja('carbon', (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -1.3, -1, alto - 12, alto - 10.6);
+cajaF('carbon', 8.25, 11.05, -0.5, 0.2, 0, 5.2); // puerta
+cajaF('cantera', 7.85, 11.45, -0.55, 0.2, 5.2, 5.8);
+cajaF('carbon', 8.85, 10.45, -0.5, 0.2, 12.8, 14.4); // óculo (a ojo; en la foto es redondo)
+for (const [u0, u1, alto] of [[0.4, 5, NAVE + 2], [14.3, 18.5, NAVE + 4]]) { // cubos de torre (PROTO: alturas)
+  cajaF('cantera', u0, u1, -1.2, 5, 0, alto);
+  cajaF('cantera', u0 - 0.3, u1 + 0.3, -1.5, 5.3, alto, alto + 0.6); // cornisa
+  cajaF('cantera', u0 + 0.4, u1 - 0.4, -0.9, 4.7, alto + 0.6, alto + 1.8); // remate tallado (resumido)
+  cajaF('carbon', (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -1.3, -1, alto - 7, alto - 5.6); // ventanitas
+  cajaF('carbon', (u0 + u1) / 2 - 0.5, (u0 + u1) / 2 + 0.5, -1.3, -1, alto - 12, alto - 10.6);
 }
 
 // Costado noreste (Callejón de San Agustín): contrafuertes macizos y la portada lateral entre dos de ellos.
-for (const [d0, d1] of [[7, 11], [17, 21.5], [29.5, 34], [38, 41]]) caja('cantera', 20, 25.6, d0, d1, 0, 14, 'cantera');
-const [pd, PU] = [25.5, 20]; // eje de la portada lateral y cara del muro
+// La cara exterior sigue el borde noreste de la huella (de u 25.2 en d 7 a u 24.0 en d 42), 15 cm adentro:
+// los arbotantes que cruzan el callejón no se modelan.
+const bordeNE = (d) => 25.2 - (1.2 * (d - 7)) / 35 - 0.15;
+for (const [d0, d1] of [[7.2, 11], [17, 21.5], [29.5, 34], [38, 40.9]]) caja('cantera', 19, bordeNE(d1), d0, d1, 0, 14, 'cantera');
+const [pd, PU] = [25.5, 19]; // eje de la portada lateral y cara del muro
 caja('caliza', PU - 0.2, PU + 0.7, pd - 3.6, pd + 3.6, 0, 11.5); // tablero de la portada (cantera clara)
 caja('carbon', PU + 0.6, PU + 0.8, pd - 1.1, pd + 1.1, 0.9, 5.2); // puerta
 for (const s of [-1, 1]) caja('cantera', PU + 0.7, PU + 1.2, pd + s * 2.4 - 0.4, pd + s * 2.4 + 0.4, 0.9, 10.5); // columnas
