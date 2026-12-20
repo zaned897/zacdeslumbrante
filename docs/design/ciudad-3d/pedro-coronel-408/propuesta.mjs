@@ -18,18 +18,21 @@ import { Maqueta, glb, huella, marco, toLocal } from '../../../../scripts/lib-ma
 
 const POSICION = { lat: 22.776316, lng: -102.57372 }; // la del registro actual
 const c = toLocal(POSICION.lat, POSICION.lng);
-const [A, B] = [{ x: -7, z: 43 }, { x: 27, z: -3 }]; // esquinas de la fachada sureste (a ojo, sobre la huella)
+const [A, B] = [{ x: -7.2, z: 43.0 }, { x: 26.7, z: -2.7 }]; // esquinas de la fachada sureste, de la huella 7107
+// Paño de la fachada RET metros adentro de la huella, para que escalera, cornisas y portada no salgan a la
+// plazuela (revisión del PR #436: antes salían 40.7 m²).
+const RET = 2.4;
 const L = Math.hypot(B.x - A.x, B.z - A.z);
 const fr = marco(A, Math.atan2(B.z - A.z, B.x - A.x));
 const m = new Maqueta();
 /** Caja en el marco de la fachada: u a lo largo, d hacia adentro (d < 0 sobresale a la calle). */
 const caja = (mat, u0, u1, d0, d1, y0, y1, techo = mat) => {
-  const p = (u, d) => fr.pt(u, -d); // en este marco v crece hacia afuera
+  const p = (u, d) => fr.pt(u, -(d + RET)); // en este marco v crece hacia afuera
   m.prism(mat, [p(u0, d0), p(u1, d0), p(u1, d1), p(u0, d1)].reverse(), y0, y1, techo);
 };
 /** Prisma triangular (frontón) en el plano de la fachada, de d0 a d1. */
 const fronton = (mat, u0, u1, y0, y1, d0, d1) => {
-  const P = (u, y, d) => { const q = fr.pt(u, -d); return [q.x, y, q.z]; };
+  const P = (u, y, d) => { const q = fr.pt(u, -(d + RET)); return [q.x, y, q.z]; };
   const um = (u0 + u1) / 2;
   m.tri(mat, P(u0, y0, d0), P(u1, y0, d0), P(um, y1, d0));
   m.tri(mat, P(u1, y0, d1), P(u0, y0, d1), P(um, y1, d1));
@@ -43,7 +46,8 @@ const PB = BASE + 6.2; // imposta entre plantas
 const CORNISA = BASE + 12.2;
 
 // Cuerpo: toda la huella, aplanado claro, sin patio.
-const poly = huella(7107).map((p) => ({ x: p.x - c.x, z: p.z - c.z })).reverse();
+const poly = huella(7107).map((p) => ({ x: p.x - c.x, z: p.z - c.z })).reverse()
+  .map((p) => (Math.hypot(p.x - A.x, p.z - A.z) < 1 ? fr.pt(0, -RET) : Math.hypot(p.x - B.x, p.z - B.z) < 1 ? fr.pt(L, -RET) : p));
 m.prism('caliza', poly, 0, CORNISA, 'caliza');
 // Basamento de piedra y escalera que sube por el extremo suroeste.
 caja('cantera', 0, L, -0.6, 0.1, 0, BASE);

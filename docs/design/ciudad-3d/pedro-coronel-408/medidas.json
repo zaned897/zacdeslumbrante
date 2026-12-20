@@ -1,0 +1,18 @@
+{
+  "huella": 2971,
+  "muroComunConTemplo": 24.1,
+  "actual": {
+    "bytes": 3388,
+    "triangulos": 32,
+    "planta": 2998.9,
+    "fuera": 25.3,
+    "sobreTemplo": 25.3
+  },
+  "propuesta": {
+    "bytes": 29580,
+    "triangulos": 654,
+    "planta": 2874.9,
+    "fuera": 0.2,
+    "sobreTemplo": 0
+  }
+}
