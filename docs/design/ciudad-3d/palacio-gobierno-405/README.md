@@ -7,7 +7,8 @@ la propuesta vive en esta carpeta (`propuesta.glb`, receta en `propuesta.mjs`). 
 ## Qué frente da a la Plaza de Armas
 **El poniente** (lado de 41.2 m de la huella 8714, mira al rumbo ~283°). Es el único lado de la huella
 que da a un espacio abierto: el norte y el sur colindan con otras huellas (líneas grises en la planta) y el
-oriente da a una calle angosta. La Catedral queda al suroeste, al otro lado de la plaza.
+oriente da a una calle angosta. Además, el borde oriente de la Plaza de Armas en OpenStreetMap (way
+556155327) coincide con ese lado de la huella. La Catedral queda al suroeste.
 
 **Corrección de esta revisión:** la primera versión del PR ponía la fachada en el lado norte, que es
 medianero. Ahora la fachada, la portada y la espadaña (el remate con campana) están en el lado poniente,
@@ -20,8 +21,8 @@ Fotos (Wikimedia Commons, consultadas el 2026-12-17; solo proporciones, no textu
   Juan Ma Lugo, 2013, CC BY-SA 3.0. Panorámica desde la plaza, con la Catedral a la derecha. Eso concuerda
   con mirar al oriente desde la plaza, con la Catedral al sur.
 
-Las dos fotos son del mismo autor. El lado se decidió por las huellas, y la panorámica lo confirma. No pude
-abrir una tercera foto en esta sesión.
+Las dos fotos son del mismo autor. El lado se decidió por las huellas y el contorno de la plaza en
+OpenStreetMap, y la panorámica lo confirma.
 
 ## Qué cambia
 - **Fachada del lado de la plaza:** dos plantas aplanadas en claro, siete calles con pilastras de cantera,
@@ -41,7 +42,7 @@ la plaza está casi a nivel (sus dos esquinas a 0 m) y el suelo sube 5 m hacia l
 En la planta:
 - Línea roja: huella 8714.
 - Línea negra: Catedral.
-- Línea naranja: explanada de la Plaza de Armas, **aproximada**.
+- Línea naranja: explanada de la Plaza de Armas, contorno de OpenStreetMap (way 556155327, ODbL).
 - Líneas grises: otras huellas.
 
 | | Actual | Propuesta |
@@ -49,7 +50,7 @@ En la planta:
 | Bytes | 3,148 | 48,504 (objetivo ≤150 KB) |
 | Triángulos | 40 | 1,105 (objetivo ≤3,000) |
 | Fuera de la huella 8714 | 117.8 m² | 0.3 m² (cornisas en las esquinas) |
-| Sobre la explanada (aprox.) | 7.6 m² | 0 m² |
+| Sobre la explanada (OSM) | 5.8 m² | 0 m² |
 
 La planta se rasteriza a 10 cm, con 15 cm de tolerancia en el borde.
 
@@ -63,9 +64,8 @@ Cambiar el rumbo le toca a #396.
 ![390](preview-390.jpg)
 
 ## Aproximado o sin confirmar (`PROTO:`)
-- **Explanada:** contorno trazado a mano con el espacio libre entre las huellas y la Av. Hidalgo
-  (`explanada.mjs`). No es el polígono de OpenStreetMap (way 556155327) que pide #396, porque este entorno
-  no llega a openstreetmap.org. Sirve solo para comprobar que el modelo no la invade, sin moverla.
+- **Explanada:** es el contorno de OpenStreetMap (`explanada.mjs`), sin moverla. Desniveles y escalones
+  no están verificados (#396).
 - **Alturas a ojo**, con el zaguán (~4.8 m) como escala: planta baja 6.4 m, cornisa 13.2 m, pretil 14.2 m,
   espadaña 17.4 m.
 - **Calles de la fachada:** se repartieron siete calles en los 41.2 m del lado poniente. Cada una mide
@@ -73,5 +73,5 @@ Cambiar el rumbo le toca a #396.
 - **Detalles simplificados:** frontones, balcones y ondas del pretil van en escalones.
 - **Sin modelar:** patio, cubierta y las fachadas norte, sur y oriente, porque no hay vista que los
   confirme.
-- **Falta:** una vista aérea (patio y cubierta), una foto de la esquina sur con la Catedral que confirme el
-  remate en el eje, y el polígono OSM de la plaza.
+- **Falta:** una vista aérea (patio y cubierta) y una foto de la esquina sur con la Catedral que confirme el
+  remate en el eje.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mide la maqueta actual y la propuesta del Palacio de Gobierno (#405): bytes, triángulos y planta.
 // La planta de cada modelo se rasteriza a 10 cm (proyección vertical de todos sus triángulos) y se
-// compara con la huella 8714 y con la explanada aproximada (EXPLANADA, abajo). Una celda cuenta como
+// compara con la huella 8714 y con la explanada de OpenStreetMap (explanada.mjs). Una celda cuenta como
 // «fuera» si su centro queda a más de 15 cm del polígono (tolerancia de borde, como en #441).
 // Uso: node docs/design/ciudad-3d/palacio-gobierno-405/medir.mjs   (escribe medidas.json aquí)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -78,7 +78,7 @@ function planta(tris) {
 }
 
 const area = (P) => Math.abs(P.reduce((s, [x, z], i) => { const [x2, z2] = P[(i + 1) % P.length]; return s + x * z2 - x2 * z; }, 0)) / 2;
-const out = { huella: Math.round(area(TEMPLO)), explanadaAprox: Math.round(area(EXPLANADA)) };
+const out = { huella: Math.round(area(TEMPLO)), explanada: Math.round(area(EXPLANADA)) };
 for (const [k, ruta] of [['actual', 'public/models/monumentos/palacio-de-gobierno.glb'], ['propuesta', 'docs/design/ciudad-3d/palacio-gobierno-405/propuesta.glb']]) {
   const buf = readFileSync(new URL(ruta, ROOT));
   out[k] = { bytes: buf.length, triangulos: countTriangles(readGlb(buf)), ...planta(triangulos(buf)) };

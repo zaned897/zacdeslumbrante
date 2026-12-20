@@ -2,7 +2,7 @@
 // Láminas antes/después del Palacio de Gobierno (#405) con three + Playwright (Chromium sin GPU).
 // Misma cámara y escala a la izquierda (maqueta actual de public/models) y a la derecha (propuesta.glb).
 // Línea roja: huella 8714 del Palacio; negra: huellas de la Catedral; naranja: explanada de la Plaza de
-// Armas aproximada (explanada.mjs explica de dónde sale); gris claro: otras huellas; franjas grises: calles.
+// Armas de OpenStreetMap (explanada.mjs); gris claro: otras huellas; franjas grises: calles.
 // El suelo es el relieve de public/data/centro-terreno (sin cambios), con y = 0 en la esquina más baja de
 // la huella 8714, que es donde la app asienta la maqueta. Cifras de planta: medidas.json (medir.mjs).
 // Uso: node docs/design/ciudad-3d/palacio-gobierno-405/propuesta.mjs && node docs/design/ciudad-3d/palacio-gobierno-405/render.mjs
@@ -139,7 +139,7 @@ function rotulos(g, k, ox, oy, m) {
   const [ex, ez] = centro(D.explanada2);
   texto('Palacio · huella 8714 (' + D.medidas.huella + ' m²)', tx + 14, tz - 8, '#b00', true);
   texto('Catedral', mx, mz, '#3b3633', true);
-  texto('Plaza de Armas (contorno aprox.)', ex + 6, ez + 10, '#b35f00', true);
+  texto('Plaza de Armas (OSM)', ex - 2, ez + 14, '#b35f00', true);
   texto('← fachada (rumbo 283°)', -45, -4, '#4A403A', false);
   g.font = '15px sans-serif'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(ox + 8, oy + 8, 370, 50);
   g.fillStyle = '#4A403A'; g.fillText('Planta ' + m.planta + ' m² · fuera de la huella ' + m.fuera + ' m²', ox + 16, oy + 28);
@@ -154,7 +154,7 @@ const [fx, fz] = [(-30.0 - 20.7) / 2, (14.6 - 25.5) / 2];
 const VISTAS = {
   frente: [{ rumbo: 283, dist: 70, alto: 6, mira: [fx, 7, fz], fov: 40 }, 'Frente desde la Plaza de Armas (rumbo 283°)'],
   oblicua: [{ rumbo: 240, dist: 110, alto: 50, mira: [0, 6, 0], fov: 38 }, 'Oblicua desde el suroeste, sobre la plaza'],
-  planta: [{ orto: 56 }, 'Planta (norte arriba)'],
+  planta: [{ orto: 68 }, 'Planta (norte arriba)'],
 };
 
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

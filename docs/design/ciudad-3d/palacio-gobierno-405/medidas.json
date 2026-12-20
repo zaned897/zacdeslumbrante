@@ -1,12 +1,12 @@
 {
   "huella": 2060,
-  "explanadaAprox": 1874,
+  "explanada": 2528,
   "actual": {
     "bytes": 3148,
     "triangulos": 40,
     "planta": 2203.9,
     "fuera": 117.8,
-    "sobreExplanada": 7.6
+    "sobreExplanada": 5.8
   },
   "propuesta": {
     "bytes": 48504,
