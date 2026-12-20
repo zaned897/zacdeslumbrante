@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "panamericana-2026",
+  "seasonId": "panamericana",
+  "year": 2026,
+  "name": {
+    "es": "Carrera Panamericana",
+    "en": "Carrera Panamericana"
+  },
+  "dateLabel": {
+    "es": "meta hoy, 22 de oct",
+    "en": "finish today, Oct 22"
+  },
+  "starts": "2026-10-22",
+  "ends": "2026-10-22",
+  "priority": 0,
+  "provisional": false,
+  "source": {
+    "note": "Gobierno de Zacatecas, 21 de octubre de 2026",
+    "url": "https://www.zacatecas.gob.mx/zacatecas-alista-operativo-interinstitucional-para-recibir-la-carrera-panamericana-2026/"
+  },
+  "accent": "#DC2626",
+  "effects": [
+    {
+      "type": "carrera",
+      "params": {
+        "route": "desfile"
+      }
+    }
+  ],
+  "legendaryDrops": true,
+  "_mock": true
+}
