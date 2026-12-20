@@ -10,8 +10,8 @@
 // - «Mercado Gonzalez Ortega.JPG», Monis.naty.sofi, 2012, CC BY-SA 3.0: fachada de cantera de un solo
 //   nivel a la calle, ventanas en arco agrupadas entre pilastras, friso con relieves y remates de urna.
 // - Historia: ciudadespatrimonio.mx (reconstruido en 1886; incendio en 1901 y reapertura en 1902).
-// PROTO: no se confirmó qué calle ve cada fachada; se deduce del trazo (la calle noroeste sigue frente
-// a la Catedral) y del relieve (el lado sureste queda ~4 m más abajo). Alturas a ojo.
+// Calles: en OpenStreetMap (consultado el 2026-12-20) el lado noroeste da a la Avenida Hidalgo y el
+// sureste a la Calle Tacuba; el relieve deja el lado sureste 2 a 6 m más abajo. PROTO: alturas a ojo.
 // Uso: node docs/design/ciudad-3d/mercado-406/propuesta.mjs
 import { writeFileSync } from 'node:fs';
 import { Maqueta, caja, glb, huella, marco, toLocal } from '../../../../scripts/lib-maqueta.mjs';
@@ -41,7 +41,9 @@ const urna = (u, v, y) => {
 // PROTO: alturas en metros sobre la esquina más baja (lado sureste).
 const BAJA = 5.6; // planta de cantera hacia Tacuba (bodegas y locales)
 const ALTA = 11.2; // cornisa; la planta alta queda al nivel de la calle noroeste
-const [U0, U1, V0, V1] = [-36.2, 36.0, -19.4, 18.4]; // rectángulo de trabajo dentro de la huella
+// Rectángulo de trabajo: 1.2 a 1.4 m adentro de la huella (y más en la punta noreste, que es oblicua), para
+// que cornisas, urnas y la galería no salgan a la calle (revisión del PR #435: antes salían 65.9 m²).
+const [U0, U1, V0, V1] = [-35.8, 34.4, -18.0, 17.4];
 const GALERIA = 3.2; // fondo de la galería de hierro del lado sureste
 
 // Planta baja: toda la huella en cantera.

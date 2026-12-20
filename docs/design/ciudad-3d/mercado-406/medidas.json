@@ -1,0 +1,18 @@
+{
+  "huella": 2818,
+  "separacionCatedral": 20.5,
+  "actual": {
+    "bytes": 6752,
+    "triangulos": 112,
+    "planta": 2817.6,
+    "fuera": 0,
+    "sobreCatedral": 0
+  },
+  "propuesta": {
+    "bytes": 57544,
+    "triangulos": 1320,
+    "planta": 2819,
+    "fuera": 0.3,
+    "sobreCatedral": 0
+  }
+}
