@@ -40,6 +40,7 @@ import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
 import { activeSeason, backendEvents, type Season } from '../data/seasons';
 import { SeasonOverlay } from '../scene3d/SeasonOverlay';
+import { forcedNow, lightsOff, loadActivePackage, loadNamedStreets, resolvePieces } from '../data/seasonPackages';
 import {
   BANDERA_A_CUADROS,
   BANDERAZO,
@@ -746,6 +747,36 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       season ? { night: false, petals: season.petals, rainy: season.id === 'lluvias', raceRoute: season.race ? DESFILE_ROUTE : undefined } : null,
     );
   }, [season, status, engineId]);
+
+  // #212: adornos del paquete de temporada encendido (navidad-2026) sobre el mapa de siempre. No
+  // tocan la hora ni la luz. Se quitan solos al apagarse el paquete (Navidad: 7 ene a las 00:00 de
+  // Zacatecas) aunque la vista siga abierta. PROTO: ?ahora=2027-01-07T00:00 fija la hora para probar.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const engine = engineRef.current;
+    if (!engine?.setSeasonPieces) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const forced = forcedNow(window.location.search);
+    void Promise.all([loadActivePackage(forced ?? new Date()), loadNamedStreets()]).then(([pkg, streets]) => {
+      if (cancelled || engineRef.current !== engine) return;
+      if (!pkg) {
+        engine.setSeasonPieces?.(null);
+        return;
+      }
+      const { shapes, skipped } = resolvePieces(pkg, ZACATECAS_PLACES, streets);
+      for (const s of skipped) console.info(`[temporada] ${pkg.id}: «${s.id}» no se dibuja: ${s.reason}`);
+      engine.setSeasonPieces?.({ shapes, palette: pkg.style?.palette });
+      if (forced) return;
+      // setTimeout no aguanta más de ~24 días; un paquete más largo se revisa al volver a abrir la vista.
+      const wait = lightsOff(pkg).getTime() - Date.now();
+      if (wait < 2_147_483_647) timer = window.setTimeout(() => engine.setSeasonPieces?.(null), Math.max(0, wait));
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [status, engineId]);
 
   // Día, tarde o noche según la hora de Zacatecas, sin interruptor (#128). Se revisa cada minuto
   // para cambiar sola al cruzar un corte. PROTO: ?hora=dia|tarde|noche (o ?noche=1) la fija para probar.

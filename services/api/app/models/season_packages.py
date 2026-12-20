@@ -253,3 +253,10 @@ class SeasonPackage(CamelModel):
         if moment.tzinfo is None:
             raise ValueError("la hora lleva zona")
         return self.lights_on <= moment < self.lights_off
+
+
+class ActivePackage(CamelModel):
+    """Respuesta de `GET /season-packages/active` (#212): el paquete encendido en `at`, o null."""
+
+    at: datetime
+    package: SeasonPackage | None

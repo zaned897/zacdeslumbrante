@@ -21,6 +21,7 @@ import type {
   ScenePoi,
   ScenePoiKind,
   SceneSeasonLook,
+  SceneSeasonPieces,
   SceneTimeOfDay,
   SceneWeatherCondition,
 } from '../types/scene3d';
@@ -38,6 +39,7 @@ import {
 import { isTrenecitoRunning } from '../data/trains';
 import { StarSky, skyMoment } from './starSky';
 import { WeatherController } from './weather';
+import { SeasonPieces } from './seasonPieces';
 import { makeTierMarker } from './poiMarkers';
 import { TiledMesh } from './tiles';
 import { AdaptiveResolution, initialPixelRatio } from './adaptiveResolution';
@@ -599,6 +601,9 @@ export class ThreeOsmEngine implements SceneEngine {
   private photoGroup: THREE.Group | null = null;
   private photoGroups: FloatingPhotoGroup[] = [];
   private pendingPhotos: FloatingPhoto[] | null = null;
+  /** Adornos del paquete de temporada (#212); `pendingPieces` guarda los que llegan antes del relieve. */
+  private seasonPieces: SeasonPieces | null = null;
+  private pendingPieces: SceneSeasonPieces | null = null;
   private lastPhotoCheckAt = -PHOTO_CHECK_MS;
   private photoCompact: boolean | null = null;
   private raceParked = false;
@@ -689,6 +694,10 @@ export class ThreeOsmEngine implements SceneEngine {
     if (this.pendingPhotos) {
       this.setFloatingPhotos(this.pendingPhotos);
       this.pendingPhotos = null;
+    }
+    if (this.pendingPieces) {
+      this.setSeasonPieces(this.pendingPieces);
+      this.pendingPieces = null;
     }
 
     const camera = new T.PerspectiveCamera(35, 1, 1, 10000);
@@ -1734,6 +1743,9 @@ export class ThreeOsmEngine implements SceneEngine {
     this.clearFloatingPhotos();
     this.photoGroup = null;
     this.pendingPhotos = null;
+    this.seasonPieces?.dispose();
+    this.seasonPieces = null;
+    this.pendingPieces = null;
     this.Label = null;
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
@@ -1917,6 +1929,21 @@ export class ThreeOsmEngine implements SceneEngine {
     this.vegetation?.updateSeason(look?.rainy === true);
     this.seasonLook = look;
     this.applySeason();
+  }
+
+  /** Dibuja los adornos sobre el relieve; no tocan la luz, la hora ni los materiales de la ciudad. */
+  setSeasonPieces(pieces: SceneSeasonPieces | null): void {
+    const { T, scene } = this;
+    this.seasonPieces?.dispose();
+    this.seasonPieces = null;
+    if (!T || !scene || !this.poiGroup) {
+      this.pendingPieces = pieces;
+      return;
+    }
+    this.pendingPieces = null;
+    if (!pieces || !pieces.shapes.length) return;
+    this.seasonPieces = new SeasonPieces(T, pieces.shapes, pieces.palette, toLocal, (x, z) => this.heightAt(x, z));
+    scene.add(this.seasonPieces.group);
   }
 
   setTimeOfDay(time: SceneTimeOfDay): void {

@@ -7,7 +7,7 @@ Formato de #211 (épica #210), con lo que aprobó el dueño en la propuesta T (#
 - **Paquetes:** `services/api/app/fixtures/temporadas/<seasonId>-<año>.json`. Hoy: las siete temporadas de `src/data/seasons.ts` como ejemplos y `navidad-2026`.
 - **Pruebas:** `services/api/tests/test_season_packages.py`.
 
-`src/data/seasons.ts` no cambia en este paso: el front sigue igual hasta que #212 lea los paquetes.
+`src/data/seasons.ts` no cambia: sigue mandando en el chip y en los efectos. Desde #212 la ciudad 3D lee el paquete encendido y dibuja sus piezas (ver «Cómo llega al mapa»).
 
 ## Cuándo está encendido un paquete
 
@@ -83,6 +83,26 @@ Decisiones del dueño (18 y 19 dic 2026): **solo adornos**, en cantera y oro, so
 - **Verificadas en el texto de la nota:** el árbol de 27 m, la Villa Navideña con el carrusel de dos pisos (Plaza de Armas) y el Nacimiento Gigante (Palacio de Gobierno).
 - **Solo en las fotos:** el túnel de luces de Avenida Hidalgo, el arco con reloj, las cortinas de luz y los arcos de callejón. Van con `verified: false` y su `pending`.
 - **Diferencias con `seasons.ts`, que sigue igual por ahora:** allí la Navidad empieza el 16 de diciembre, lleva `night: true` y acento verde.
+
+## Cómo llega al mapa (#212)
+
+- La ciudad 3D pide `GET /api/py/season-packages/active` al abrir. Si la API no contesta en 1.2 s o no tiene la ruta (la preview de cada PR usa la API de producción), lee la copia de `public/data/temporadas/`. `test_local_copies_match_the_fixtures` falla si la copia difiere del paquete de la API.
+  - Para un paquete nuevo con respaldo: copia el archivo a `public/data/temporadas/` y súmalo a `LOCAL_PACKAGE_IDS` en `src/data/seasonPackages.ts`.
+- Al apagarse el paquete, los adornos se quitan solos aunque la vista siga abierta.
+- **PROTO:** `?ahora=2027-01-07T00:00` fija la hora con que se eligen los adornos (sin zona, hora de Zacatecas).
+- La ciudad 3D **no cambia la hora ni la luz**: de día se ven las líneas doradas y de noche brillan los focos. Solo la ciudad estilizada dibuja piezas; Google 3D y Cesium las ignoran.
+- Mientras no existan los `.glb`, las piezas se dibujan con líneas doradas y focos (`src/scene3d/seasonPieces.ts`):
+
+| `type` | Hoy |
+|---|---|
+| `modelo` | El modelo `arbol-navidad-27m` es un árbol de focos de `heightM` metros con estrella. Otro modelo se salta. |
+| `tunel` | Un arco cada 14 m sobre **todos** los tramos de la calle en `centro-alumbrado.json`. PROTO: hasta que el paquete diga el tramo. |
+| `arco` | Un arco en su ancla; sin ancla se salta. |
+| `zona` | Contorno de focos de 16 m de radio alrededor del ancla. PROTO: hasta que el paquete traiga el área. |
+| `cascada` | Tiras de focos cada 10 m sobre sus calles; sin calles se salta. |
+| `fachada` | Se salta hasta elegir el edificio. |
+
+Cada pieza que se salta lo dice en la consola (`[temporada] navidad-2026: «arco-reloj» no se dibuja: sin lugar`). Ninguna pieza recibe coordenadas que el paquete no tenga.
 
 ## Regenerar el JSON Schema
 
