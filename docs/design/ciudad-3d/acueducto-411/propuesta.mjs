@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Boceto de la maqueta del Acueducto El Cubo (#411, seguimiento de #342). Solo diseño: escribe
 // docs/design/ciudad-3d/acueducto-411/propuesta.glb y NO toca public/models, el registro ni el relieve.
-// Mismo tramo que la maqueta actual: 110 m centrados en la posición del registro, a rumbo ~7° (junto
-// al borde poniente de la plaza de toros, huella 6661). u crece hacia el norte.
+// Tramo (revisión del PR #438): el del eje de OpenStreetMap entre el Callejón del Triunfo y la Av. González
+// Ortega, junto al borde poniente de la plaza de toros (huella 6661), con 5 m libres a cada calle (trazo.mjs).
+// La maqueta actual cruza la Av. González Ortega con sus apoyos; esta no. u crece hacia el norte.
 // El relieve (public/data/centro-terreno, solo lectura) baja unos 5 m de sur a norte en el tramo. La app
 // asienta una maqueta sin huellas a la altura del terreno en su posición (y = 0 aquí). Por eso:
 // - el canal va a nivel (la cornisa a la misma altura en todo el tramo), y
@@ -13,10 +14,13 @@
 // Uso: node docs/design/ciudad-3d/acueducto-411/propuesta.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Maqueta, glb, toLocal, fromLocal } from '../../../../scripts/lib-maqueta.mjs';
+import { TRAMO, enEje } from './trazo.mjs';
 
 const POS = { lat: 22.768801, lng: -102.576075 }; // la del registro actual
-const ANG = -((90 - 6.8) * Math.PI) / 180; // como la maqueta actual
-const LARGO = 110;
+const [S0, S1] = [enEje(TRAMO[0]), enEje(TRAMO[1])]; // extremos sur y norte del tramo
+const ANG = Math.atan2(S1[1] - S0[1], S1[0] - S0[0]);
+const LARGO = Math.hypot(S1[0] - S0[0], S1[1] - S0[1]);
+const MEDIO = [(S0[0] + S1[0]) / 2, (S0[1] + S1[1]) / 2];
 const c = toLocal(POS.lat, POS.lng);
 const ROOT = new URL('../../../../', import.meta.url);
 const meta = JSON.parse(readFileSync(new URL('public/data/centro-terreno.json', ROOT), 'utf8'));
@@ -32,7 +36,7 @@ const alt = (lat, lng) => {
 const BASE = alt(POS.lat, POS.lng);
 const [cu, su] = [Math.cos(ANG), Math.sin(ANG)];
 /** Punto local (relativo a la posición) a u metros por el eje y v metros a su derecha (este). */
-const pt = (u, v) => ({ x: u * cu - v * su, z: u * su + v * cu });
+const pt = (u, v) => ({ x: MEDIO[0] + u * cu - v * su, z: MEDIO[1] + u * su + v * cu });
 const suelo = (u) => { const p = pt(u, 0); const ll = fromLocal({ x: p.x + c.x, z: p.z + c.z }); return alt(ll.lat, ll.lng) - BASE; };
 
 const m = new Maqueta();
@@ -47,7 +51,7 @@ const FONDO = 2.4; // grueso de la arquería
 const R = (VANO - APOYO) / 2; // arco de medio punto
 const ARRANQUE = 7.0; // altura de la imposta sobre y = 0
 const CORNISA = ARRANQUE + R + 1.0; // remate plano, sin pretil visible en las fotos
-const n = Math.floor(LARGO / VANO);
+const n = Math.floor((LARGO - APOYO) / VANO); // vanos que caben con un apoyo en cada extremo
 const u0 = (-n * VANO) / 2;
 const h = FONDO / 2;
 
@@ -86,4 +90,4 @@ for (let k = 0; k < n; k++) {
 const { bytes, triangulos } = glb(m, 'acueducto-el-cubo-propuesta');
 writeFileSync(new URL('./propuesta.glb', import.meta.url), bytes);
 const alturas = [0, n].map((k) => (CORNISA - suelo(u0 + k * VANO)).toFixed(1));
-console.error(`propuesta.glb: ${bytes.length} bytes, ${triangulos} triángulos; ${n} arcos de ${(2 * R).toFixed(1)} m; cornisa a ${alturas[0]} m del suelo al sur y ${alturas[1]} m al norte`);
+console.error(`propuesta.glb: ${bytes.length} bytes, ${triangulos} triángulos; tramo de ${LARGO.toFixed(1)} m, ${n} arcos de ${(2 * R).toFixed(1)} m; cornisa a ${alturas[0]} m del suelo al sur y ${alturas[1]} m al norte`);
