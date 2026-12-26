@@ -1,0 +1,18 @@
+{
+  "huellaTemplo": 2133,
+  "huellaMuseo": 2971,
+  "actual": {
+    "bytes": 8280,
+    "triangulos": 148,
+    "planta": 1760.3,
+    "fuera": 95.5,
+    "sobreMuseo": 5
+  },
+  "propuesta": {
+    "bytes": 41968,
+    "triangulos": 936,
+    "planta": 2131.3,
+    "fuera": 0,
+    "sobreMuseo": 0
+  }
+}
