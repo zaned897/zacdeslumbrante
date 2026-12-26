@@ -37,8 +37,8 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con docs/design/ciudad-3d/palacio-gobierno-405/propuesta.mjs (zacdeslumbrante)",
       "poiId": "plaza-armas",
       "focus": {
         "heading": 250,
@@ -58,12 +58,12 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con docs/design/ciudad-3d/mercado-406/propuesta.mjs (zacdeslumbrante)",
       "poiId": "mercado-gonzalez-ortega",
       "focus": {
-        "heading": 135,
-        "tilt": 58,
+        "heading": 315,
+        "tilt": 40,
         "range": 320
       }
     },
@@ -100,11 +100,11 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con docs/design/ciudad-3d/santo-domingo-407/propuesta.mjs (zacdeslumbrante)",
       "poiId": "parroquia-santo-domingo",
       "focus": {
-        "heading": 210,
+        "heading": 30,
         "tilt": 58,
         "range": 320
       }
@@ -121,12 +121,12 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con docs/design/ciudad-3d/pedro-coronel-408/propuesta.mjs (zacdeslumbrante)",
       "poiId": "museo-pedro-coronel",
       "focus": {
-        "heading": 135,
-        "tilt": 58,
+        "heading": 306,
+        "tilt": 40,
         "range": 340
       }
     },
@@ -142,12 +142,12 @@
       },
       "rotation": 0,
       "scale": 1,
-      "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "license": "CC0 1.0; huella de Overture Maps y OpenStreetMap (ODbL 1.0)",
+      "author": "Maqueta generada con docs/design/ciudad-3d/san-agustin-409/propuesta.mjs (zacdeslumbrante)",
       "poiId": "ex-templo-de-san-agustin",
       "focus": {
-        "heading": 135,
-        "tilt": 58,
+        "heading": 307,
+        "tilt": 40,
         "range": 320
       }
     },
