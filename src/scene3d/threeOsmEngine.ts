@@ -571,6 +571,7 @@ export class ThreeOsmEngine implements SceneEngine {
   /** Las etiquetas HTML solo se recolocan si la cámara se movió (o cada LABEL_IDLE_MS). */
   private labelCamera: THREE.Matrix4 | null = null;
   private labelsAt = -Infinity;
+  private compactNamePlaques: boolean | null = null;
   private shadowKey = '';
   private readonly stats = isStatsEnabled();
   // Día y noche se crean una vez y solo se intercambian (#129).
@@ -2578,6 +2579,11 @@ export class ThreeOsmEngine implements SceneEngine {
     if (this.viewShift.x || this.viewShift.y) camera.setViewOffset(w, h, this.viewShift.x, this.viewShift.y, w, h);
     camera.updateProjectionMatrix();
     const compact = w < 640;
+    // El letrero cambia de tipografía solo al cruzar el corte móvil.
+    if (compact !== this.compactNamePlaques) {
+      this.compactNamePlaques = compact;
+      for (const label of this.poiLabels) label.w = 0;
+    }
     if (compact !== this.photoCompact && this.photoGroups.length) {
       // Cambia cuántas tarjetas salen (#309): se rehacen con el ancho nuevo.
       this.setFloatingPhotos(this.photoList);
@@ -2641,7 +2647,7 @@ export class ThreeOsmEngine implements SceneEngine {
       const cls = markerClass(poi.tier, poi.pointKind);
       if (cls) {
         // #295: marcador HTML por nivel, con el pie en el suelo; sin pin 3D.
-        const marker = makeTierMarker(poi.title[language], cls, { category: poi.category, color: poi.color, icon: poi.icon, stopNumber: poi.stopNumber, dimmed: poi.dimmed, reducedMotion: this.reducedMotion });
+        const marker = makeTierMarker(poi.title[language], cls, { category: poi.category, color: poi.color, icon: poi.icon, stopNumber: poi.stopNumber, dimmed: poi.dimmed, reducedMotion: this.reducedMotion, placePlaque: poi.kind === 'place' });
         marker.root.addEventListener('click', (e) => {
           e.stopPropagation();
           this.clickHandler?.(poi);
