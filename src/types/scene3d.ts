@@ -1,5 +1,6 @@
 // Contrato del modo 3D (ver docs/MAPA3D.md). Compartido: cambios con acuerdo.
 import type { Language, PlaceCategory, PlaceTier, PointKind } from './index';
+import type { PackagePalette, PieceShape } from '../data/seasonPackages';
 
 export interface Localized {
   es: string;
@@ -106,6 +107,12 @@ export interface SceneSeasonLook {
   raceRoute?: Array<{ lat: number; lng: number }>;
 }
 
+/** Adornos del paquete de temporada encendido (#212), ya con coordenadas, y su paleta. */
+export interface SceneSeasonPieces {
+  shapes: PieceShape[];
+  palette?: Partial<PackagePalette>;
+}
+
 /** Hora de la escena (#128, #129): día, tarde o noche. */
 export type SceneTimeOfDay = 'day' | 'dusk' | 'night';
 
@@ -185,6 +192,8 @@ export interface SceneEngine {
   setRoute(points: Array<{ lat: number; lng: number }> | null): void;
   /** Viste la escena según la temporada (#68); null = como siempre. Opcional: Google y Cesium usan un filtro CSS. */
   setSeason?(look: SceneSeasonLook | null): void;
+  /** Adornos del paquete de temporada (#212); null los quita. Opcional: solo la ciudad estilizada los dibuja. */
+  setSeasonPieces?(pieces: SceneSeasonPieces | null): void;
   /** Día, tarde o noche con luz propia (#128, #129). Opcional: Google y Cesium no dejan cambiar su luz. */
   setTimeOfDay?(time: SceneTimeOfDay): void;
   /** Mirar el cielo estrellado desde la plaza (solo de noche). Opcional: solo la ciudad estilizada lo tiene. */

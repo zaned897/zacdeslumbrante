@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "id": "navidad-2026",
+  "seasonId": "navidad",
+  "year": 2026,
+  "name": {
+    "es": "Posadas y Navidad",
+    "en": "Posadas and Christmas"
+  },
+  "dateLabel": {
+    "es": "1 dic – 6 ene",
+    "en": "Dec 1 – Jan 6"
+  },
+  "starts": "2026-12-01",
+  "ends": "2027-01-06",
+  "priority": 10,
+  "provisional": false,
+  "source": {
+    "note": "Gobierno de Zacatecas, 1 de diciembre de 2026: Festival de Luces «Zacatecas Brilla» del 1 de diciembre de 2026 al 6 de enero de 2027",
+    "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/",
+    "reviewedAt": "2026-12-19"
+  },
+  "accent": "#C9A45C",
+  "style": {
+    "id": "cantera-y-oro",
+    "name": {
+      "es": "Cantera y oro",
+      "en": "Quarry stone and gold"
+    },
+    "palette": {
+      "background": "#120B10",
+      "wine": "#3A1420",
+      "gold": "#C9A45C",
+      "light": "#E8CF95",
+      "paper": "#F1E6D2"
+    }
+  },
+  "sky": {
+    "forceNight": false
+  },
+  "effects": [],
+  "legendaryDrops": false,
+  "pieces": [
+    {
+      "id": "arbol-plaza-armas",
+      "type": "modelo",
+      "name": {
+        "es": "Árbol de 27 m",
+        "en": "27 m tree"
+      },
+      "model": "arbol-navidad-27m",
+      "at": {
+        "placeId": "plaza-armas"
+      },
+      "heightM": 27,
+      "verified": true,
+      "source": {
+        "note": "Árbol navideño monumental de 27 metros en Plaza de Armas",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/",
+        "reviewedAt": "2026-12-19"
+      },
+      "pending": "El punto exacto dentro de la plaza; el modelo no existe todavía",
+      "_mock": true
+    },
+    {
+      "id": "villa-navidena",
+      "type": "zona",
+      "name": {
+        "es": "Villa Navideña y carrusel",
+        "en": "Christmas village and carousel"
+      },
+      "at": {
+        "placeId": "plaza-armas"
+      },
+      "models": [
+        "villa-navidena",
+        "carrusel-dos-pisos"
+      ],
+      "skyBeams": false,
+      "verified": true,
+      "source": {
+        "note": "Villa Navideña y carrusel de dos pisos en Plaza de Armas",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/",
+        "reviewedAt": "2026-12-19"
+      },
+      "pending": "El área exacta; los reflectores al cielo del boceto no están en la fuente",
+      "_mock": true
+    },
+    {
+      "id": "nacimiento-palacio",
+      "type": "fachada",
+      "name": {
+        "es": "Palacio de Gobierno y nacimiento",
+        "en": "Government Palace and nativity"
+      },
+      "building": {
+        "placeId": "plaza-armas"
+      },
+      "model": "nacimiento-gigante",
+      "verified": true,
+      "source": {
+        "note": "Nacimiento Gigante en Palacio de Gobierno",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/",
+        "reviewedAt": "2026-12-19"
+      },
+      "pending": "El catálogo junta Plaza de Armas y Palacio de Gobierno en un lugar; falta elegir el edificio",
+      "_mock": true
+    },
+    {
+      "id": "tunel-hidalgo",
+      "type": "tunel",
+      "name": {
+        "es": "Túnel de luces",
+        "en": "Tunnel of lights"
+      },
+      "street": "Avenida Hidalgo",
+      "toward": {
+        "placeId": "plaza-armas"
+      },
+      "verified": false,
+      "source": {
+        "note": "Visto en las fotos de la nota oficial del Festival de Luces 2026; el texto no lo nombra",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/"
+      },
+      "pending": "La nota habla de luces en calles y callejones, sin nombrar el túnel ni su tramo",
+      "_mock": true
+    },
+    {
+      "id": "arco-reloj",
+      "type": "arco",
+      "name": {
+        "es": "Arco con reloj",
+        "en": "Arch with clock"
+      },
+      "model": "arco-reloj",
+      "verified": false,
+      "source": {
+        "note": "Visto en las fotos de la nota oficial del Festival de Luces 2026; el texto no lo nombra",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/"
+      },
+      "pending": "Dónde está; el boceto lo pone a la entrada de Avenida Hidalgo",
+      "_mock": true
+    },
+    {
+      "id": "cortinas-de-luz",
+      "type": "cascada",
+      "name": {
+        "es": "Cortinas de luz",
+        "en": "Light curtains"
+      },
+      "streets": [],
+      "verified": false,
+      "source": {
+        "note": "Visto en las fotos de la nota oficial del Festival de Luces 2026; el texto no lo nombra",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/"
+      },
+      "pending": "En qué calles",
+      "_mock": true
+    },
+    {
+      "id": "arcos-callejon",
+      "type": "arco",
+      "name": {
+        "es": "Arcos de callejón",
+        "en": "Alley arches"
+      },
+      "model": "arco-callejon",
+      "verified": false,
+      "source": {
+        "note": "Visto en las fotos de la nota oficial del Festival de Luces 2026; el texto no lo nombra",
+        "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/"
+      },
+      "pending": "En qué callejones",
+      "_mock": true
+    }
+  ],
+  "activities": [],
+  "rewards": [],
+  "_mock": true
+}
