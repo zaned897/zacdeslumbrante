@@ -1,0 +1,900 @@
+{
+  "$defs": {
+    "Activity": {
+      "description": "Forma mínima; la pantalla y los sellos son #446. Debutan en Semana Santa 2027.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "stops": {
+          "items": {
+            "$ref": "#/$defs/ActivityStop"
+          },
+          "minItems": 1,
+          "title": "Stops",
+          "type": "array"
+        },
+        "rewardId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rewardid"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "stops"
+      ],
+      "title": "Activity",
+      "type": "object"
+    },
+    "ActivityStop": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "pieceId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pieceid"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Anchor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "ActivityStop",
+      "type": "object"
+    },
+    "Anchor": {
+      "description": "Dónde va una pieza: un lugar del catálogo (`places.json`) o un punto. Nunca los dos.",
+      "properties": {
+        "placeId": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeid"
+        },
+        "point": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Anchor",
+      "type": "object"
+    },
+    "Arco": {
+      "description": "Un arco (modelo) en un punto.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pending"
+        },
+        "_mock": {
+          "default": true,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "arco",
+          "title": "Type",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Model",
+          "type": "string"
+        },
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Anchor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "verified",
+        "type",
+        "model"
+      ],
+      "title": "Arco",
+      "type": "object"
+    },
+    "Cascada": {
+      "description": "Cortinas de luz sobre calles (reusa los puntos sobre calles de los pétalos).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pending"
+        },
+        "_mock": {
+          "default": true,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "cascada",
+          "title": "Type",
+          "type": "string"
+        },
+        "streets": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Streets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "verified",
+        "type"
+      ],
+      "title": "Cascada",
+      "type": "object"
+    },
+    "Effect": {
+      "properties": {
+        "type": {
+          "enum": [
+            "petalos",
+            "cohetes",
+            "papelPicado",
+            "carrera",
+            "lluvia"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Effect",
+      "type": "object"
+    },
+    "Fachada": {
+      "description": "Resalta un edificio; puede traer un modelo delante (el nacimiento).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pending"
+        },
+        "_mock": {
+          "default": true,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "fachada",
+          "title": "Type",
+          "type": "string"
+        },
+        "building": {
+          "$ref": "#/$defs/Anchor"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "verified",
+        "type",
+        "building"
+      ],
+      "title": "Fachada",
+      "type": "object"
+    },
+    "LocalizedText": {
+      "properties": {
+        "es": {
+          "title": "Es",
+          "type": "string"
+        },
+        "en": {
+          "title": "En",
+          "type": "string"
+        }
+      },
+      "required": [
+        "es",
+        "en"
+      ],
+      "title": "LocalizedText",
+      "type": "object"
+    },
+    "Modelo": {
+      "description": "Un modelo suelto en un punto (el árbol, un altar).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pending"
+        },
+        "_mock": {
+          "default": true,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "modelo",
+          "title": "Type",
+          "type": "string"
+        },
+        "model": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Model",
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/$defs/Anchor"
+        },
+        "heightM": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Heightm"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "verified",
+        "type",
+        "model",
+        "at"
+      ],
+      "title": "Modelo",
+      "type": "object"
+    },
+    "Palette": {
+      "description": "Cinco colores con papel fijo (propuesta T: oro para líneas, luz para lo que brilla, vino para\nlo sellado, hoja para leer). Es la paleta del paquete: no reemplaza los tokens de la app.",
+      "properties": {
+        "background": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Background",
+          "type": "string"
+        },
+        "wine": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Wine",
+          "type": "string"
+        },
+        "gold": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Gold",
+          "type": "string"
+        },
+        "light": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Light",
+          "type": "string"
+        },
+        "paper": {
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "title": "Paper",
+          "type": "string"
+        }
+      },
+      "required": [
+        "background",
+        "wine",
+        "gold",
+        "light",
+        "paper"
+      ],
+      "title": "Palette",
+      "type": "object"
+    },
+    "Point": {
+      "properties": {
+        "lat": {
+          "title": "Lat",
+          "type": "number"
+        },
+        "lng": {
+          "title": "Lng",
+          "type": "number"
+        }
+      },
+      "required": [
+        "lat",
+        "lng"
+      ],
+      "title": "Point",
+      "type": "object"
+    },
+    "Reward": {
+      "description": "Forma mínima; la medalla por paquete es #447.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Reward",
+      "type": "object"
+    },
+    "Sky": {
+      "description": "`forceNight` solo pinta de noche las superficies 2D de temporada; la ciudad 3D sigue la hora\nreal (Map3DView nunca fuerza la noche por temporada).",
+      "properties": {
+        "forceNight": {
+          "default": false,
+          "title": "Forcenight",
+          "type": "boolean"
+        }
+      },
+      "title": "Sky",
+      "type": "object"
+    },
+    "Source": {
+      "description": "De dónde sale un dato. Sin `url`, la nota dice con qué se confirma.",
+      "properties": {
+        "note": {
+          "minLength": 1,
+          "title": "Note",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "pattern": "^https?://",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        },
+        "reviewedAt": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewedat"
+        }
+      },
+      "required": [
+        "note"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Style": {
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "palette": {
+          "$ref": "#/$defs/Palette"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "palette"
+      ],
+      "title": "Style",
+      "type": "object"
+    },
+    "Tunel": {
+      "description": "Arcos de luz seguidos sobre un tramo de calle (reusa el trazo de la ruta de la carrera).",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pending"
+        },
+        "_mock": {
+          "default": true,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "tunel",
+          "title": "Type",
+          "type": "string"
+        },
+        "street": {
+          "title": "Street",
+          "type": "string"
+        },
+        "toward": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Anchor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "verified",
+        "type",
+        "street"
+      ],
+      "title": "Tunel",
+      "type": "object"
+    },
+    "Zona": {
+      "description": "Un área con varios modelos y, si se pide, reflectores al cielo.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pending"
+        },
+        "_mock": {
+          "default": true,
+          "title": "Mock",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "zona",
+          "title": "Type",
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/$defs/Anchor"
+        },
+        "models": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Models",
+          "type": "array"
+        },
+        "skyBeams": {
+          "default": false,
+          "title": "Skybeams",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "source",
+        "verified",
+        "type",
+        "at",
+        "models"
+      ],
+      "title": "Zona",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "default": 1,
+      "title": "Schemaversion",
+      "type": "integer"
+    },
+    "id": {
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*-\\d{4}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "seasonId": {
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Seasonid",
+      "type": "string"
+    },
+    "year": {
+      "maximum": 2100,
+      "minimum": 2000,
+      "title": "Year",
+      "type": "integer"
+    },
+    "name": {
+      "$ref": "#/$defs/LocalizedText"
+    },
+    "dateLabel": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LocalizedText"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "starts": {
+      "format": "date",
+      "title": "Starts",
+      "type": "string"
+    },
+    "ends": {
+      "format": "date",
+      "title": "Ends",
+      "type": "string"
+    },
+    "priority": {
+      "minimum": 0,
+      "title": "Priority",
+      "type": "integer"
+    },
+    "provisional": {
+      "title": "Provisional",
+      "type": "boolean"
+    },
+    "source": {
+      "$ref": "#/$defs/Source"
+    },
+    "accent": {
+      "pattern": "^#[0-9A-Fa-f]{6}$",
+      "title": "Accent",
+      "type": "string"
+    },
+    "style": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Style"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "sky": {
+      "$ref": "#/$defs/Sky"
+    },
+    "effects": {
+      "items": {
+        "$ref": "#/$defs/Effect"
+      },
+      "title": "Effects",
+      "type": "array"
+    },
+    "legendaryDrops": {
+      "default": false,
+      "title": "Legendarydrops",
+      "type": "boolean"
+    },
+    "petOutfit": {
+      "anyOf": [
+        {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Petoutfit"
+    },
+    "pieces": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "arco": "#/$defs/Arco",
+            "cascada": "#/$defs/Cascada",
+            "fachada": "#/$defs/Fachada",
+            "modelo": "#/$defs/Modelo",
+            "tunel": "#/$defs/Tunel",
+            "zona": "#/$defs/Zona"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Tunel"
+          },
+          {
+            "$ref": "#/$defs/Arco"
+          },
+          {
+            "$ref": "#/$defs/Modelo"
+          },
+          {
+            "$ref": "#/$defs/Zona"
+          },
+          {
+            "$ref": "#/$defs/Cascada"
+          },
+          {
+            "$ref": "#/$defs/Fachada"
+          }
+        ]
+      },
+      "title": "Pieces",
+      "type": "array"
+    },
+    "activities": {
+      "items": {
+        "$ref": "#/$defs/Activity"
+      },
+      "title": "Activities",
+      "type": "array"
+    },
+    "rewards": {
+      "items": {
+        "$ref": "#/$defs/Reward"
+      },
+      "title": "Rewards",
+      "type": "array"
+    },
+    "_mock": {
+      "default": true,
+      "title": "Mock",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "seasonId",
+    "year",
+    "name",
+    "starts",
+    "ends",
+    "priority",
+    "provisional",
+    "source",
+    "accent"
+  ],
+  "title": "SeasonPackage",
+  "type": "object"
+}

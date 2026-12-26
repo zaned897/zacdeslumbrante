@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "lluvias-2026",
+  "seasonId": "lluvias",
+  "year": 2026,
+  "name": {
+    "es": "Temporada de lluvias",
+    "en": "Rainy season"
+  },
+  "dateLabel": {
+    "es": "julio y agosto",
+    "en": "July and August"
+  },
+  "starts": "2026-07-01",
+  "ends": "2026-08-25",
+  "priority": 20,
+  "provisional": true,
+  "source": {
+    "note": "Aproximado; no es una fiesta"
+  },
+  "accent": "#16A34A",
+  "effects": [
+    {
+      "type": "lluvia"
+    }
+  ],
+  "_mock": true
+}
