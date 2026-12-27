@@ -1,0 +1,17 @@
+{
+  "huella": 1424,
+  "actual": {
+    "bytes": 8272,
+    "triangulos": 148,
+    "planta": 1398.2,
+    "fuera": 99.8,
+    "sobreCallejon": 0
+  },
+  "propuesta": {
+    "bytes": 32844,
+    "triangulos": 734,
+    "planta": 1211.4,
+    "fuera": 0,
+    "sobreCallejon": 0
+  }
+}
