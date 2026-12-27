@@ -85,12 +85,13 @@ def test_the_order_of_seasons_ts_is_the_priority() -> None:
 # navidad-2026: decisiones del dueño (18 y 19 dic 2026)
 
 
-def test_christmas_2026_is_only_ornaments() -> None:
+def test_christmas_2026_is_ornaments_and_snow() -> None:
     navidad = _by_season()["navidad"]
     assert navidad.id == "navidad-2026"
     assert navidad.pieces
     assert navidad.activities == [] and navidad.rewards == []
-    assert navidad.effects == []
+    # Nieve solo sobre las piezas (pedido del dueño, 27 dic): es el único efecto de Navidad.
+    assert [e.type for e in navidad.effects] == ["nieve"]
     assert navidad.sky.force_night is False
     assert navidad.style and navidad.style.id == "cantera-y-oro"
 

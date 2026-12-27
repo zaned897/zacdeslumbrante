@@ -38,7 +38,14 @@
   "sky": {
     "forceNight": false
   },
-  "effects": [],
+  "effects": [
+    {
+      "type": "nieve",
+      "params": {
+        "radioM": 45
+      }
+    }
+  ],
   "legendaryDrops": false,
   "pieces": [
     {

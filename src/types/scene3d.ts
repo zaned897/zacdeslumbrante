@@ -1,6 +1,6 @@
 // Contrato del modo 3D (ver docs/MAPA3D.md). Compartido: cambios con acuerdo.
 import type { Language, PlaceCategory, PlaceTier, PointKind } from './index';
-import type { PackagePalette, PieceShape } from '../data/seasonPackages';
+import type { PackagePalette, PieceShape, SnowZone } from '../data/seasonPackages';
 
 export interface Localized {
   es: string;
@@ -111,6 +111,8 @@ export interface SceneSeasonLook {
 export interface SceneSeasonPieces {
   shapes: PieceShape[];
   palette?: Partial<PackagePalette>;
+  /** Zonas con nieve (efecto `nieve` del paquete); vacío o ausente, sin nieve. */
+  snow?: SnowZone[];
 }
 
 /** Hora de la escena (#128, #129): día, tarde o noche. */

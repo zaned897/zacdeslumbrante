@@ -2,7 +2,7 @@
 // Geometría de los adornos de temporada (#212). Corren en CI con `bun run test`.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { archGeometry, discTriangles, piecesGeometry, ribbonTriangles, sampleAlong, treeGeometry, TUNNEL_STEP_M } from './seasonPieces.ts';
+import { archGeometry, discTriangles, snowFlakeCounts, SNOW_MAX_FLAKES, piecesGeometry, ribbonTriangles, sampleAlong, treeGeometry, TUNNEL_STEP_M } from './seasonPieces.ts';
 
 const flat = () => 100;
 const project = (lat: number, lng: number) => ({ x: lng * 100_000, z: -lat * 100_000 });
@@ -82,5 +82,20 @@ describe('franjas sobre el suelo', () => {
   });
   test('el disco del árbol es un abanico de 32 triángulos', () => {
     assert.equal(discTriangles({ x: 0, z: 0 }, 10, flat).length, 32 * 3);
+  });
+});
+
+describe('nieve', () => {
+  test('copos proporcionales al área de cada zona', () => {
+    const [a, b] = snowFlakeCounts([
+      { at: { lat: 0, lng: 0 }, radiusM: 10 },
+      { at: { lat: 0, lng: 0 }, radiusM: 20 },
+    ]);
+    assert.ok(Math.abs(b / a - 4) < 0.1);
+  });
+  test('con muchas zonas no pasa del tope', () => {
+    const zones = Array.from({ length: 200 }, () => ({ at: { lat: 0, lng: 0 }, radiusM: 45 }));
+    const total = snowFlakeCounts(zones).reduce((x, y) => x + y, 0);
+    assert.ok(total <= SNOW_MAX_FLAKES);
   });
 });

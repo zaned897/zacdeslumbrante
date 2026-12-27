@@ -52,6 +52,7 @@ Son los que la ciudad 3D ya dibuja hoy desde las banderas de `seasons.ts`.
 | `papelPicado` | `papelPicado` |
 | `carrera` | `race` (`params.route: "desfile"`, la ruta de `panamericana.ts`) |
 | `lluvia` | sin bandera: `Map3DView` la prende con `season.id === 'lluvias'` |
+| `nieve` | nueva (#212, pedido del dueño del 27 dic): cae solo sobre las piezas dibujadas. Alrededor del árbol, la villa o un arco, un círculo de `params.radioM` (45 m si no viene); sobre una calle, círculos de la mitad cada 30 m. Con movimiento reducido, los copos se quedan quietos. |
 
 Un efecto nuevo de verdad pide código y una entrada aquí. Un `type` que no esté en el catálogo no pasa la validación.
 
@@ -77,7 +78,7 @@ Dónde va una pieza: un **ancla** con `placeId` (un lugar de `services/api/app/f
 
 ## navidad-2026
 
-Decisiones del dueño (18 y 19 dic 2026): **solo adornos**, en cantera y oro, sobre el mapa actual. Sin recorrido, sellos, medallas, GPS ni noche forzada.
+Decisiones del dueño (18 y 19 dic 2026): **solo adornos**, en cantera y oro, sobre el mapa actual. Sin recorrido, sellos, medallas, GPS ni noche forzada. El 27 dic sumó **nieve por zonas** (efecto `nieve`).
 
 - **Fechas:** del 1 de diciembre de 2026 al 6 de enero de 2027, como el Festival de Luces «Zacatecas Brilla» ([Gobierno de Zacatecas, 1 dic 2026](https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/)).
 - **Verificadas en el texto de la nota:** el árbol de 27 m, la Villa Navideña con el carrusel de dos pisos (Plaza de Armas) y el Nacimiento Gigante (Palacio de Gobierno).

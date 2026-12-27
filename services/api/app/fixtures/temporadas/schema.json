@@ -246,7 +246,8 @@
             "cohetes",
             "papelPicado",
             "carrera",
-            "lluvia"
+            "lluvia",
+            "nieve"
           ],
           "title": "Type",
           "type": "string"

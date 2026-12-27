@@ -1949,8 +1949,12 @@ export class ThreeOsmEngine implements SceneEngine {
     }
     this.pendingPieces = null;
     if (!pieces || !pieces.shapes.length) return;
-    const ratio = this.renderer?.getPixelRatio() ?? 1;
-    this.seasonPieces = new SeasonPieces(T, pieces.shapes, pieces.palette, toLocal, (x, z) => this.heightAt(x, z), ratio);
+    this.seasonPieces = new SeasonPieces(T, pieces.shapes, toLocal, (x, z) => this.heightAt(x, z), {
+      palette: pieces.palette,
+      snow: pieces.snow,
+      pixelRatio: this.renderer?.getPixelRatio() ?? 1,
+      reducedMotion: this.reducedMotion,
+    });
     scene.add(this.seasonPieces.group);
   }
 
@@ -2287,6 +2291,7 @@ export class ThreeOsmEngine implements SceneEngine {
     this.trenecito?.tick(now);
     this.monuments?.tick(camera, now);
     this.weather?.tick(dt, camera, controls.target, this.reducedMotion);
+    this.seasonPieces?.tick(dt);
     this.updateShadowMap(renderer);
     this.tiled.forEach((t) => t.beforeRender());
     try {

@@ -23,8 +23,9 @@ SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 # El terreno de la maqueta: el mismo `bbox` que `CENTRO_BBOX` en src/data/centroPoints.ts.
 CENTRO_BBOX = {"west": -102.596, "south": 22.756, "east": -102.548, "north": 22.794}
 
-EffectType = Literal["petalos", "cohetes", "papelPicado", "carrera", "lluvia"]
-"""Catálogo de efectos que ya existen en la ciudad 3D (hoy son banderas de `seasons.ts`)."""
+EffectType = Literal["petalos", "cohetes", "papelPicado", "carrera", "lluvia", "nieve"]
+"""Catálogo de efectos de la ciudad 3D. Los cinco primeros eran banderas de `seasons.ts`; `nieve`
+cae solo sobre las piezas del paquete (#212, pedido del dueño del 27 dic)."""
 
 
 class Source(CamelModel):

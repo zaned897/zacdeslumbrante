@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { LatLng, PackagePalette, PieceShape } from '../data/seasonPackages';
+import type { LatLng, PackagePalette, PieceShape, SnowZone } from '../data/seasonPackages';
 
 /**
  * Adornos del paquete de temporada en la ciudad estilizada (#212, propuesta T del #445): líneas finas
@@ -273,6 +273,103 @@ export function piecesGeometry(shapes: PieceShape[], project: Project, height: H
   return out;
 }
 
+/** Nieve: copos de tamaño fijo en pantalla que caen desde esta altura, a esta velocidad (m/s). */
+export const SNOW_PX = 4;
+export const SNOW_TOP_M = 40;
+const SNOW_SPEED_MPS = 1.6;
+/** Copos por metro cuadrado de zona, con tope para no cargar los celulares. */
+const SNOW_PER_M2 = 0.1;
+export const SNOW_MAX_FLAKES = 4000;
+
+/** Cuántos copos le tocan a cada zona: proporcional a su área, con el tope total. */
+export function snowFlakeCounts(zones: SnowZone[]): number[] {
+  const wanted = zones.map((z) => Math.PI * z.radiusM ** 2 * SNOW_PER_M2);
+  const total = wanted.reduce((a, b) => a + b, 0);
+  const scale = total > SNOW_MAX_FLAKES ? SNOW_MAX_FLAKES / total : 1;
+  return wanted.map((w) => Math.max(1, Math.floor(w * scale)));
+}
+
+/** Copos que caen dentro de sus zonas y vuelven a empezar arriba al tocar el suelo. */
+class SnowFall {
+  readonly points: THREE.Points;
+  private readonly geometry: THREE.BufferGeometry;
+  private readonly material: THREE.PointsMaterial;
+  private readonly positions: Float32Array;
+  /** Por copo: centro x, centro z, radio, suelo y fase del vaivén. */
+  private readonly home: Float32Array;
+  private time = 0;
+
+  constructor(
+    T: Three,
+    zones: Array<{ x: number; z: number; radiusM: number }>,
+    counts: number[],
+    private readonly height: Height,
+    texture: THREE.Texture,
+    pixelRatio: number,
+    private readonly still: boolean,
+  ) {
+    const n = counts.reduce((a, b) => a + b, 0);
+    this.positions = new Float32Array(n * 3);
+    this.home = new Float32Array(n * 5);
+    let i = 0;
+    zones.forEach((zone, k) => {
+      for (let c = 0; c < counts[k]; c++, i++) {
+        this.home.set([zone.x, zone.z, zone.radiusM, 0, Math.random() * Math.PI * 2], i * 5);
+        this.respawn(i, Math.random());
+      }
+    });
+    this.geometry = new T.BufferGeometry();
+    this.geometry.setAttribute('position', new T.BufferAttribute(this.positions, 3));
+    this.material = new T.PointsMaterial({
+      size: SNOW_PX * pixelRatio,
+      map: texture,
+      color: '#FFFFFF',
+      transparent: true,
+      depthWrite: false,
+      sizeAttenuation: false,
+    });
+    this.points = new T.Points(this.geometry, this.material);
+    this.points.renderOrder = 3;
+    this.points.frustumCulled = false;
+  }
+
+  /** Pone el copo en un punto al azar de su zona, a `fraction` de la altura de caída. */
+  private respawn(i: number, fraction: number): void {
+    const h = this.home;
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random()) * h[i * 5 + 2];
+    const x = h[i * 5] + Math.cos(a) * r;
+    const z = h[i * 5 + 1] + Math.sin(a) * r;
+    const ground = this.height(x, z);
+    h[i * 5 + 3] = ground;
+    this.positions.set([x, ground + SNOW_TOP_M * fraction, z], i * 3);
+  }
+
+  tick(dt: number): void {
+    if (this.still || dt <= 0) return;
+    this.time += dt;
+    const p = this.positions;
+    const h = this.home;
+    const n = p.length / 3;
+    for (let i = 0; i < n; i++) {
+      const phase = h[i * 5 + 4];
+      p[i * 3 + 1] -= SNOW_SPEED_MPS * dt * (0.7 + 0.3 * Math.sin(phase));
+      p[i * 3] += Math.sin(this.time * 0.8 + phase) * 0.4 * dt;
+      if (p[i * 3 + 1] < h[i * 5 + 3]) this.respawn(i, 1);
+    }
+    (this.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+  }
+
+  setPixelRatio(ratio: number): void {
+    this.material.size = SNOW_PX * ratio;
+  }
+
+  dispose(): void {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
 /** Halo suave de un foco: centro casi blanco, luz del paquete y borde transparente. */
 function glowTexture(T: Three, light: string): THREE.Texture {
   const canvas = document.createElement('canvas');
@@ -292,13 +389,24 @@ function glowTexture(T: Three, light: string): THREE.Texture {
   return texture;
 }
 
+export interface SeasonPiecesOptions {
+  palette?: Partial<PackagePalette>;
+  /** Zonas con nieve; vacío, sin nieve. */
+  snow?: SnowZone[];
+  /** `pixelRatio` del renderer: focos y copos miden lo mismo en pantalla con cualquier densidad. */
+  pixelRatio?: number;
+  /** Movimiento reducido: la nieve se queda quieta en el aire. */
+  reducedMotion?: boolean;
+}
+
 export class SeasonPieces {
   readonly group: THREE.Group;
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly points: Array<{ material: THREE.PointsMaterial; px: number }> = [];
+  private readonly snow: SnowFall | null = null;
 
-  /** `pixelRatio` del renderer: los focos miden lo mismo en pantalla con cualquier densidad. */
-  constructor(T: Three, shapes: PieceShape[], palette: Partial<PackagePalette> | undefined, project: Project, height: Height, pixelRatio = 1) {
+  constructor(T: Three, shapes: PieceShape[], project: Project, height: Height, options: SeasonPiecesOptions = {}) {
+    const { palette, snow = [], pixelRatio = 1, reducedMotion = false } = options;
     const gold = palette?.gold ?? DEFAULT_PALETTE.gold;
     const light = palette?.light ?? DEFAULT_PALETTE.light;
     const geo = piecesGeometry(shapes, project, height);
@@ -356,11 +464,25 @@ export class SeasonPieces {
       this.points.push({ material: m, px });
       this.disposables.push(g, m);
     }
+    if (snow.length) {
+      const zones = snow.map((z) => ({ ...project(z.at.lat, z.at.lng), radiusM: z.radiusM }));
+      const flake = glowTexture(T, '#FFFFFF');
+      this.disposables.push(flake);
+      this.snow = new SnowFall(T, zones, snowFlakeCounts(snow), height, flake, pixelRatio, reducedMotion);
+      this.group.add(this.snow.points);
+      this.disposables.push(this.snow);
+    }
+  }
+
+  /** Cada cuadro: mueve la nieve. */
+  tick(dt: number): void {
+    this.snow?.tick(dt);
   }
 
   /** La resolución adaptativa cambia la densidad de píxeles: los focos conservan su tamaño en pantalla. */
   setPixelRatio(ratio: number): void {
     for (const p of this.points) p.material.size = p.px * ratio;
+    this.snow?.setPixelRatio(ratio);
   }
 
   dispose(): void {

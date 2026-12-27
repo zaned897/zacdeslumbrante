@@ -58,6 +58,8 @@ export interface SeasonPackage {
   accent: string;
   style?: { id: string; palette: PackagePalette } | null;
   sky?: { forceNight?: boolean };
+  /** Efectos del catálogo (`docs/TEMPORADAS.md`); el front de #212 solo dibuja `nieve`. */
+  effects?: Array<{ type: string; params?: Record<string, string | number | boolean> }>;
   pieces: PackagePiece[];
   _mock?: boolean;
 }
@@ -271,4 +273,55 @@ export function resolvePieces(
     }
   }
   return { shapes, skipped };
+}
+
+/** Una zona donde cae nieve: un círculo sobre el relieve. */
+export interface SnowZone {
+  at: LatLng;
+  radiusM: number;
+}
+
+/** Radio por omisión de la nieve alrededor de una pieza puntual (árbol, villa, arco). */
+const SNOW_RADIUS_M = 45;
+/** Sobre una calle (túnel, cortinas): un círculo cada tantos metros, de la mitad del radio. */
+const SNOW_STREET_STEP_M = 30;
+
+function metersBetween(a: LatLng, b: LatLng): number {
+  const dLat = (b.lat - a.lat) * 111_320;
+  const dLng = (b.lng - a.lng) * 111_320 * Math.cos((a.lat * Math.PI) / 180);
+  return Math.hypot(dLat, dLng);
+}
+
+/**
+ * Nieve por zonas (pedido del dueño, 27 dic): si el paquete trae el efecto `nieve`, cae solo sobre
+ * las piezas que se dibujan, nunca en toda la ciudad. `params.radioM` cambia el radio.
+ */
+export function snowZones(pkg: SeasonPackage, shapes: PieceShape[]): SnowZone[] {
+  const effect = pkg.effects?.find((e) => e.type === 'nieve');
+  if (!effect) return [];
+  const radio = Number(effect.params?.radioM);
+  const radiusM = Number.isFinite(radio) && radio > 0 ? radio : SNOW_RADIUS_M;
+  const zones: SnowZone[] = [];
+  for (const shape of shapes) {
+    if (shape.kind === 'tunel' || shape.kind === 'cascada') {
+      for (const path of shape.paths) {
+        let walked = SNOW_STREET_STEP_M;
+        for (let i = 1; i < path.length; i++) {
+          const d = metersBetween(path[i - 1], path[i]);
+          while (walked <= d) {
+            const f = walked / d;
+            zones.push({
+              at: { lat: path[i - 1].lat + (path[i].lat - path[i - 1].lat) * f, lng: path[i - 1].lng + (path[i].lng - path[i - 1].lng) * f },
+              radiusM: radiusM / 2,
+            });
+            walked += SNOW_STREET_STEP_M;
+          }
+          walked -= d;
+        }
+      }
+    } else {
+      zones.push({ at: shape.at, radiusM: shape.kind === 'zona' ? Math.max(radiusM, shape.radiusM + 10) : radiusM });
+    }
+  }
+  return zones;
 }

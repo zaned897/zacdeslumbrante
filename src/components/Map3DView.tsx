@@ -40,7 +40,7 @@ import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
 import { activeSeason, backendEvents, type Season } from '../data/seasons';
 import { SeasonOverlay } from '../scene3d/SeasonOverlay';
-import { forcedNow, lightsOff, loadActivePackage, loadNamedStreets, resolvePieces } from '../data/seasonPackages';
+import { forcedNow, lightsOff, loadActivePackage, loadNamedStreets, resolvePieces, snowZones } from '../data/seasonPackages';
 import {
   BANDERA_A_CUADROS,
   BANDERAZO,
@@ -766,7 +766,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       }
       const { shapes, skipped } = resolvePieces(pkg, ZACATECAS_PLACES, streets);
       for (const s of skipped) console.info(`[temporada] ${pkg.id}: «${s.id}» no se dibuja: ${s.reason}`);
-      engine.setSeasonPieces?.({ shapes, palette: pkg.style?.palette });
+      engine.setSeasonPieces?.({ shapes, palette: pkg.style?.palette, snow: snowZones(pkg, shapes) });
       if (forced) return;
       // setTimeout no aguanta más de ~24 días; un paquete más largo se revisa al volver a abrir la vista.
       const wait = lightsOff(pkg).getTime() - Date.now();

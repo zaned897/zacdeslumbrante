@@ -12,6 +12,7 @@ import {
   lightsOn,
   loadActivePackage,
   resolvePieces,
+  snowZones,
   type NamedStreet,
   type SeasonPackage,
 } from './seasonPackages.ts';
@@ -120,5 +121,27 @@ describe('resolvePieces con navidad-2026', () => {
   test('un tipo desconocido no rompe nada', () => {
     const raro = { ...NAVIDAD, pieces: [{ id: 'x', type: 'cometa' } as unknown as SeasonPackage['pieces'][number]] };
     assert.deepEqual(resolvePieces(raro, [PLAZA], STREETS), { shapes: [], skipped: [{ id: 'x', reason: 'tipo desconocido cometa' }] });
+  });
+});
+
+describe('nieve por zonas', () => {
+  const { shapes } = resolvePieces(NAVIDAD, [PLAZA], STREETS);
+  test('navidad-2026 trae nieve y cae solo sobre las piezas dibujadas', () => {
+    const zones = snowZones(NAVIDAD, shapes);
+    assert.ok(zones.length > 2);
+    // El árbol y la villa: círculos en Plaza de Armas.
+    assert.equal(zones.filter((z) => z.at.lat === PLAZA.lat && z.at.lng === PLAZA.lng).length, 2);
+    // Ninguna zona queda lejos del centro (las calles del túnel están en Avenida Hidalgo).
+    assert.ok(zones.every((z) => Math.abs(z.at.lat - PLAZA.lat) < 0.01 && Math.abs(z.at.lng - PLAZA.lng) < 0.01));
+  });
+  test('sin el efecto, sin nieve', () => {
+    assert.deepEqual(snowZones({ ...NAVIDAD, effects: [] }, shapes), []);
+  });
+  test('sin piezas dibujadas, sin nieve', () => {
+    assert.deepEqual(snowZones(NAVIDAD, []), []);
+  });
+  test('radioM cambia el radio', () => {
+    const zones = snowZones({ ...NAVIDAD, effects: [{ type: 'nieve', params: { radioM: 60 } }] }, shapes);
+    assert.equal(zones[0].radiusM, 60);
   });
 });
