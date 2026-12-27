@@ -4,10 +4,14 @@ import type { LatLng, PackagePalette, PieceShape } from '../data/seasonPackages'
 /**
  * Adornos del paquete de temporada en la ciudad estilizada (#212, propuesta T del #445): líneas finas
  * en oro y focos como puntos con halo suave, sobre el mapa de siempre. No cambia la luz ni la hora de
- * la escena: de día se ven las líneas doradas y de noche brillan los focos.
+ * la escena.
+ *
+ * Para que se encuentren desde la vista aérea (pedido del dueño, 27 dic): los focos tienen tamaño
+ * fijo en pantalla (no se encogen al alejarse), cada pieza lleva una franja dorada sobre el suelo
+ * (la calle del túnel, el contorno de la villa, un disco bajo el árbol) y el árbol, un faro arriba.
  *
  * La geometría sale de funciones puras (probadas en seasonPieces.test.ts); la clase solo la vuelve
- * dos mallas de three.js: una de puntos y una de segmentos.
+ * mallas de three.js: puntos, segmentos y franjas.
  */
 
 type Three = typeof THREE;
@@ -33,22 +37,90 @@ const CURTAIN_STEP_M = 10;
 const CURTAIN_TOP_M = 8;
 const CURTAIN_LIGHTS = 7;
 
+/** Tamaño de los focos en pantalla, en px CSS: no cambia con la distancia. */
+export const LIGHT_PX = 6;
+export const STAR_PX = 22;
+export const BEACON_PX = 96;
+/** Franjas sobre el suelo: ancho de la del túnel y del contorno, y cuánto flotan sobre el relieve. */
+export const TUNNEL_RIBBON_M = 7;
+export const RING_RIBBON_M = 3;
+const RIBBON_LIFT_M = 0.6;
+const RIBBON_STEP_M = 4;
+
 export interface PieceGeometry {
   /** Focos chicos. */
   lights: Vec3[];
   /** Focos grandes (la estrella del árbol). */
   stars: Vec3[];
+  /** Halos grandes que se ven desde lejos (el faro del árbol). */
+  beacons: Vec3[];
   /** Pares de puntos: cada par es un segmento dorado. */
   lines: Vec3[];
+  /** Triángulos de las franjas sobre el suelo, de tres en tres vértices. */
+  ribbons: Vec3[];
 }
 
-const empty = (): PieceGeometry => ({ lights: [], stars: [], lines: [] });
+const empty = (): PieceGeometry => ({ lights: [], stars: [], beacons: [], lines: [], ribbons: [] });
 
 function merge(into: PieceGeometry, more: PieceGeometry): PieceGeometry {
   into.lights.push(...more.lights);
   into.stars.push(...more.stars);
+  into.beacons.push(...more.beacons);
   into.lines.push(...more.lines);
+  into.ribbons.push(...more.ribbons);
   return into;
+}
+
+/**
+ * Franja de `widthM` metros sobre el relieve a lo largo de una línea local (cerrada si `closed`):
+ * dos triángulos por tramo, a `RIBBON_STEP_M` metros como mucho, para seguir las subidas.
+ */
+export function ribbonTriangles(path: Array<{ x: number; z: number }>, widthM: number, height: Height, closed = false): Vec3[] {
+  const pts = closed && path.length > 2 ? [...path, path[0]] : path;
+  const dense: Array<{ x: number; z: number }> = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / RIBBON_STEP_M));
+    for (let s = 0; s < steps; s++) dense.push({ x: a.x + ((b.x - a.x) * s) / steps, z: a.z + ((b.z - a.z) * s) / steps });
+  }
+  if (pts.length) dense.push(pts[pts.length - 1]);
+  const half = widthM / 2;
+  const edge = (i: number): [Vec3, Vec3] => {
+    const p = dense[i];
+    const prev = dense[Math.max(0, i - 1)];
+    const next = dense[Math.min(dense.length - 1, i + 1)];
+    const len = Math.hypot(next.x - prev.x, next.z - prev.z) || 1;
+    const nx = -(next.z - prev.z) / len;
+    const nz = (next.x - prev.x) / len;
+    const side = (k: number): Vec3 => {
+      const x = p.x + nx * half * k;
+      const z = p.z + nz * half * k;
+      return { x, y: height(x, z) + RIBBON_LIFT_M, z };
+    };
+    return [side(-1), side(1)];
+  };
+  const out: Vec3[] = [];
+  for (let i = 1; i < dense.length; i++) {
+    const [a0, a1] = edge(i - 1);
+    const [b0, b1] = edge(i);
+    out.push(a0, b0, a1, a1, b0, b1);
+  }
+  return out;
+}
+
+/** Disco sobre el relieve (bajo el árbol), en abanico. */
+export function discTriangles(center: { x: number; z: number }, radiusM: number, height: Height): Vec3[] {
+  const out: Vec3[] = [];
+  const at = (x: number, z: number): Vec3 => ({ x, y: height(x, z) + RIBBON_LIFT_M, z });
+  const c = at(center.x, center.z);
+  const n = 32;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const b = ((i + 1) / n) * Math.PI * 2;
+    out.push(c, at(center.x + Math.cos(b) * radiusM, center.z + Math.sin(b) * radiusM), at(center.x + Math.cos(a) * radiusM, center.z + Math.sin(a) * radiusM));
+  }
+  return out;
 }
 
 /** Puntos cada `stepM` metros a lo largo de una línea local, con su rumbo (radianes en el plano xz). */
@@ -96,6 +168,7 @@ export function treeGeometry(base: Vec3, heightM: number): PieceGeometry {
     g.lines.push(p, apex, p, q);
   }
   g.stars.push({ x: apex.x, y: apex.y + 1, z: apex.z });
+  g.beacons.push({ x: apex.x, y: apex.y + 1, z: apex.z });
   return g;
 }
 
@@ -140,6 +213,11 @@ export function ringGeometry(center: Vec3, radiusM: number, height: Height): Pie
     first ??= p;
   }
   if (prev && first) g.lines.push(prev, first);
+  const circle = Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * Math.PI * 2;
+    return { x: center.x + Math.cos(a) * radiusM, z: center.z + Math.sin(a) * radiusM };
+  });
+  g.ribbons.push(...ribbonTriangles(circle, RING_RIBBON_M, height, true));
   return g;
 }
 
@@ -166,9 +244,12 @@ export function piecesGeometry(shapes: PieceShape[], project: Project, height: H
   const out = empty();
   for (const shape of shapes) {
     switch (shape.kind) {
-      case 'arbol':
-        merge(out, treeGeometry(local(shape.at), shape.heightM));
+      case 'arbol': {
+        const base = local(shape.at);
+        merge(out, treeGeometry(base, shape.heightM));
+        out.ribbons.push(...discTriangles(base, shape.heightM * 0.28 + 3, height));
         break;
+      }
       case 'arco':
         merge(out, archGeometry(local(shape.at), 0));
         break;
@@ -177,9 +258,11 @@ export function piecesGeometry(shapes: PieceShape[], project: Project, height: H
         break;
       case 'tunel':
         for (const path of shape.paths) {
-          for (const s of sampleAlong(path.map((p) => project(p.lat, p.lng)), TUNNEL_STEP_M)) {
+          const local2d = path.map((p) => project(p.lat, p.lng));
+          for (const s of sampleAlong(local2d, TUNNEL_STEP_M)) {
             merge(out, archGeometry({ x: s.x, y: height(s.x, s.z), z: s.z }, s.angle));
           }
+          out.ribbons.push(...ribbonTriangles(local2d, TUNNEL_RIBBON_M, height));
         }
         break;
       case 'cascada':
@@ -212,36 +295,72 @@ function glowTexture(T: Three, light: string): THREE.Texture {
 export class SeasonPieces {
   readonly group: THREE.Group;
   private readonly disposables: Array<{ dispose(): void }> = [];
+  private readonly points: Array<{ material: THREE.PointsMaterial; px: number }> = [];
 
-  constructor(T: Three, shapes: PieceShape[], palette: Partial<PackagePalette> | undefined, project: Project, height: Height) {
+  /** `pixelRatio` del renderer: los focos miden lo mismo en pantalla con cualquier densidad. */
+  constructor(T: Three, shapes: PieceShape[], palette: Partial<PackagePalette> | undefined, project: Project, height: Height, pixelRatio = 1) {
     const gold = palette?.gold ?? DEFAULT_PALETTE.gold;
     const light = palette?.light ?? DEFAULT_PALETTE.light;
     const geo = piecesGeometry(shapes, project, height);
     this.group = new T.Group();
     this.group.name = 'season-pieces';
     const flat = (pts: Vec3[]) => new T.Float32BufferAttribute(pts.flatMap((p) => [p.x, p.y, p.z]), 3);
+    if (geo.ribbons.length) {
+      // Franja dorada sobre el suelo; sin luz propia de la escena, se ve igual de día y de noche.
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', flat(geo.ribbons));
+      const m = new T.MeshBasicMaterial({
+        color: gold,
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+        side: T.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
+      });
+      const mesh = new T.Mesh(g, m);
+      mesh.renderOrder = 1;
+      this.group.add(mesh);
+      this.disposables.push(g, m);
+    }
     if (geo.lines.length) {
       const g = new T.BufferGeometry();
       g.setAttribute('position', flat(geo.lines));
-      const m = new T.LineBasicMaterial({ color: gold, transparent: true, opacity: 0.9 });
+      const m = new T.LineBasicMaterial({ color: gold, transparent: true, opacity: 0.95 });
       this.group.add(new T.LineSegments(g, m));
       this.disposables.push(g, m);
     }
     const texture = glowTexture(T, light);
     this.disposables.push(texture);
-    for (const [pts, size] of [
-      [geo.lights, 2.2],
-      [geo.stars, 6],
+    for (const [pts, px, opacity] of [
+      [geo.beacons, BEACON_PX, 0.85],
+      [geo.lights, LIGHT_PX, 1],
+      [geo.stars, STAR_PX, 1],
     ] as const) {
       if (!pts.length) continue;
       const g = new T.BufferGeometry();
       g.setAttribute('position', flat(pts));
-      const m = new T.PointsMaterial({ size, map: texture, transparent: true, depthWrite: false, sizeAttenuation: true });
+      const m = new T.PointsMaterial({
+        size: px * pixelRatio,
+        map: texture,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        // Tamaño fijo en pantalla: desde la vista aérea los focos no se pierden.
+        sizeAttenuation: false,
+      });
       const points = new T.Points(g, m);
       points.renderOrder = 2;
       this.group.add(points);
+      this.points.push({ material: m, px });
       this.disposables.push(g, m);
     }
+  }
+
+  /** La resolución adaptativa cambia la densidad de píxeles: los focos conservan su tamaño en pantalla. */
+  setPixelRatio(ratio: number): void {
+    for (const p of this.points) p.material.size = p.px * ratio;
   }
 
   dispose(): void {

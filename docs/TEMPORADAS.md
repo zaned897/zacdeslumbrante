@@ -91,6 +91,7 @@ Decisiones del dueño (18 y 19 dic 2026): **solo adornos**, en cantera y oro, so
 - Al apagarse el paquete, los adornos se quitan solos aunque la vista siga abierta.
 - **PROTO:** `?ahora=2027-01-07T00:00` fija la hora con que se eligen los adornos (sin zona, hora de Zacatecas).
 - La ciudad 3D **no cambia la hora ni la luz**: de día se ven las líneas doradas y de noche brillan los focos. Solo la ciudad estilizada dibuja piezas; Google 3D y Cesium las ignoran.
+- Para encontrarlas desde la vista aérea (pedido del dueño, 27 dic): los focos miden lo mismo en pantalla a cualquier distancia, cada pieza deja una franja dorada sobre el suelo (la calle del túnel, el contorno de la villa, un disco bajo el árbol) y el árbol lleva un faro en la punta.
 - Mientras no existan los `.glb`, las piezas se dibujan con líneas doradas y focos (`src/scene3d/seasonPieces.ts`):
 
 | `type` | Hoy |

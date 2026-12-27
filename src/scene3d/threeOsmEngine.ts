@@ -255,13 +255,19 @@ const SKIES: Record<SceneTimeOfDay, string[]> = {
   dusk: ['#6C7DB5', '#F6A35C', '#FCD9A0'],
   night: ['#0B1026', '#1B2347', '#0B1022'],
 };
+// Día. El dueño pidió más luz en la ciudad (27 dic, #212): día, tarde y noche suben ~15–50 % sobre
+// los valores de #128, #129 y #136. PROTO: valores a ojo.
+const DAY = {
+  hemiIntensity: 1.85, // antes 1.6
+  sunIntensity: 2.05, // antes 1.8
+};
 // Tarde (#128): la misma ciudad de día con luz baja y dorada. PROTO: valores a ojo.
 const DUSK = {
   hemiSky: '#FFD2A0',
   hemiGround: '#8A6A5A',
-  hemiIntensity: 1.25,
+  hemiIntensity: 1.45, // antes 1.25
   sun: '#FFB066',
-  sunIntensity: 1.6,
+  sunIntensity: 1.85, // antes 1.6
 };
 
 // Noche (#136, cambia la de #129): la ciudad queda oscura y solo las calles principales del centro
@@ -270,17 +276,17 @@ const NIGHT = {
   sky: '#0B1022',
   hemiSky: '#4C4F8A',
   hemiGround: '#1E1A1C',
-  hemiIntensity: 0.3,
+  hemiIntensity: 0.45, // antes 0.3
   sun: '#AFC0F0', // luna
-  sunIntensity: 0.3,
-  road: '#80643F', // calles secundarias: luz tenue y cálida (#268)
+  sunIntensity: 0.45, // antes 0.3
+  road: '#957549', // calles secundarias: luz tenue y cálida (#268); antes #80643F
 };
 // PROTO: valores a ojo, no medición; afinar con fotos de referencia.
 const STREET_LIGHT = {
   warm: [1.0, 0.7, 0.38] as const, // lámpara de calle, por unidad de brillo
-  dark: [0.045, 0.05, 0.085] as const, // fachada sin luz, apenas azulada
-  roof: [0.075, 0.08, 0.125] as const, // techos con luz de luna
-  reachM: 14, // hasta dónde llega la luz pasando el borde de la calle: las fachadas inmediatas
+  dark: [0.07, 0.078, 0.13] as const, // fachada sin luz, apenas azulada (antes 0.045, 0.05, 0.085)
+  roof: [0.11, 0.118, 0.18] as const, // techos con luz de luna (antes 0.075, 0.08, 0.125)
+  reachM: 18, // hasta dónde llega la luz pasando el borde de la calle (antes 14)
   lampHeightM: 7, // arriba de esto la fachada se va apagando
   lampSpacingM: 24,
   stepM: 4, // un punto de la cinta cada tanto, para que se noten los charcos de luz
@@ -641,10 +647,10 @@ export class ThreeOsmEngine implements SceneEngine {
     const scene = new T.Scene();
     scene.background = new T.Color(COLORS.sky);
     scene.fog = new T.Fog(COLORS.sky, 1200, 3500);
-    const hemi = new T.HemisphereLight('#FFF7ED', '#B8A48C', 1.6);
+    const hemi = new T.HemisphereLight('#FFF7ED', '#B8A48C', DAY.hemiIntensity);
     scene.add(hemi);
     this.hemi = hemi;
-    const sun = new T.DirectionalLight('#FFFFFF', 1.8);
+    const sun = new T.DirectionalLight('#FFFFFF', DAY.sunIntensity);
     sun.position.set(-600, 900, 400);
     scene.add(sun);
     this.sun = sun;
@@ -719,6 +725,7 @@ export class ThreeOsmEngine implements SceneEngine {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resolution = new AdaptiveResolution(renderer.getPixelRatio(), window.location.search, (ratio) => {
       renderer.setPixelRatio(ratio);
+      this.seasonPieces?.setPixelRatio(ratio);
       this.resize();
     });
     this.resizeObserver.observe(container);
@@ -1942,7 +1949,8 @@ export class ThreeOsmEngine implements SceneEngine {
     }
     this.pendingPieces = null;
     if (!pieces || !pieces.shapes.length) return;
-    this.seasonPieces = new SeasonPieces(T, pieces.shapes, pieces.palette, toLocal, (x, z) => this.heightAt(x, z));
+    const ratio = this.renderer?.getPixelRatio() ?? 1;
+    this.seasonPieces = new SeasonPieces(T, pieces.shapes, pieces.palette, toLocal, (x, z) => this.heightAt(x, z), ratio);
     scene.add(this.seasonPieces.group);
   }
 
@@ -2094,9 +2102,9 @@ export class ThreeOsmEngine implements SceneEngine {
     } else {
       hemi.color.set('#FFF7ED');
       hemi.groundColor.set('#B8A48C');
-      hemi.intensity = 1.6;
+      hemi.intensity = DAY.hemiIntensity;
       sun.color.set('#FFFFFF');
-      sun.intensity = 1.8;
+      sun.intensity = DAY.sunIntensity;
     }
     this.applyLook();
     if (this.nightLights) this.nightLights.visible = night;

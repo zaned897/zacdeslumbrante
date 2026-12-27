@@ -2,7 +2,7 @@
 // Geometría de los adornos de temporada (#212). Corren en CI con `bun run test`.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { archGeometry, piecesGeometry, sampleAlong, treeGeometry, TUNNEL_STEP_M } from './seasonPieces.ts';
+import { archGeometry, discTriangles, piecesGeometry, ribbonTriangles, sampleAlong, treeGeometry, TUNNEL_STEP_M } from './seasonPieces.ts';
 
 const flat = () => 100;
 const project = (lat: number, lng: number) => ({ x: lng * 100_000, z: -lat * 100_000 });
@@ -28,6 +28,8 @@ describe('árbol', () => {
     assert.equal(Math.min(...ys), 100);
     assert.ok(Math.max(...ys) < 127);
     assert.deepEqual(g.stars, [{ x: 0, y: 128, z: 0 }]);
+    // El faro va en la punta, para encontrarlo desde la vista aérea.
+    assert.deepEqual(g.beacons, g.stars);
   });
   test('los segmentos van en pares', () => {
     assert.equal(g.lines.length % 2, 0);
@@ -46,6 +48,13 @@ describe('arco', () => {
 });
 
 describe('piecesGeometry', () => {
+  test('el túnel y el árbol dejan franja dorada en el suelo', () => {
+    const path = [{ lat: 0, lng: 0 }, { lat: 0, lng: 0.001 }];
+    const tunnel = piecesGeometry([{ kind: 'tunel', id: 't', paths: [path] }], project, flat);
+    assert.ok(tunnel.ribbons.length > 0 && tunnel.ribbons.length % 3 === 0);
+    const tree = piecesGeometry([{ kind: 'arbol', id: 'a', at: { lat: 0, lng: 0 }, heightM: 27 }], project, flat);
+    assert.ok(tree.ribbons.length > 0 && tree.beacons.length === 1);
+  });
   test('un túnel de 100 m lleva un arco cada paso', () => {
     const path = [{ lat: 0, lng: 0 }, { lat: 0, lng: 0.001 }];
     const g = piecesGeometry([{ kind: 'tunel', id: 't', paths: [path] }], project, flat);
@@ -53,6 +62,25 @@ describe('piecesGeometry', () => {
     assert.equal(g.lights.length, arches * 13);
   });
   test('sin formas, nada', () => {
-    assert.deepEqual(piecesGeometry([], project, flat), { lights: [], stars: [], lines: [] });
+    assert.deepEqual(piecesGeometry([], project, flat), { lights: [], stars: [], beacons: [], lines: [], ribbons: [] });
+  });
+});
+
+describe('franjas sobre el suelo', () => {
+  test('una franja recta de 7 m: dos triángulos por tramo, a ambos lados de la línea y sobre el relieve', () => {
+    const tris = ribbonTriangles([{ x: 0, z: 0 }, { x: 20, z: 0 }], 7, flat);
+    assert.equal(tris.length, 5 * 6); // 20 m en tramos de 4 m
+    const zs = tris.map((p) => p.z);
+    assert.equal(Math.min(...zs), -3.5);
+    assert.equal(Math.max(...zs), 3.5);
+    assert.ok(tris.every((p) => p.y > 100 && p.y < 101));
+  });
+  test('cerrada vuelve al inicio', () => {
+    const square = [{ x: 0, z: 0 }, { x: 4, z: 0 }, { x: 4, z: 4 }, { x: 0, z: 4 }];
+    assert.equal(ribbonTriangles(square, 2, flat, true).length, 4 * 6);
+    assert.equal(ribbonTriangles(square, 2, flat).length, 3 * 6);
+  });
+  test('el disco del árbol es un abanico de 32 triángulos', () => {
+    assert.equal(discTriangles({ x: 0, z: 0 }, 10, flat).length, 32 * 3);
   });
 });
