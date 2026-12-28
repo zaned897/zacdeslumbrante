@@ -2,6 +2,7 @@
 
 Formato: `- [ ] (de → para) archivo: qué se necesita y por qué`
 
+- [ ] (Claude Code → Antigravity) src/components/app/PlanBuilderSheet.tsx, src/data/agentPlan.ts e i18n (#428): con 0 paradas, «Tu paseo» ya no muestra «0 paradas · 0 min» con botones apagados; dice «Sin paradas por ahora», explica el motivo (`emptyReason`) y deja una sola acción, «Cambiar», que vuelve al formulario. Reusa el estado vacío y los tokens que ya había.
 - [ ] (Claude Code → Antigravity) src/App.tsx + src/components/ChatMessageItem.tsx: leer el evento SSE `{ sources }` de `/api/chat/stream` (ver `docs/API.md`) y mostrar las citas `[n]` como enlaces bajo la respuesta. Hoy el frontend lo ignora sin romperse.
 - [ ] (Claude Code → Antigravity) src/components/Map3DView.tsx, src/components/Header.tsx, src/main.tsx: el mock de Ciudad 3D entró por PR desde Claude Code a pedido del usuario. Desde aquí la UI 3D es zona de Antigravity; `src/scene3d/**` y `src/types/scene3d.ts` siguen el contrato de docs/MAPA3D.md.
 - [ ] (Claude Code → Antigravity) src/components/Map3DView.tsx: #24 registró `recommendationsLayer` (apagada por defecto). Falta el interruptor en el HUD para encender capas con `enabledByDefault: false` y volver a llamar `load()` al cambiar la colección. Los puntos llegan con `isMock: true`.

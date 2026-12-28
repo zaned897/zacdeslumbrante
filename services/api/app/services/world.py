@@ -127,11 +127,11 @@ def active_promotion(vendor_id: str, moment: datetime) -> ActivePromotion | None
     return None
 
 
-def _recommendations(target_id: str, moment: datetime) -> Recommendations:
+def _recommendations(target_id: str, moment: datetime, live_only: bool = False) -> Recommendations:
     since = moment.date() - timedelta(days=reports.RECOMMENDATION_DAYS)
     valid: list[Recommendation] = [
         r
-        for r in _reports().recommendations
+        for r in ([] if live_only else _reports().recommendations)
         if r.target_id == target_id
         and since <= datetime.fromisoformat(r.date).date() <= moment.date()
     ]
@@ -220,17 +220,19 @@ def until_text(end: datetime, moment: datetime) -> tuple[str, str]:
     )
 
 
-def with_signals(item: NearbyItem, moment: datetime) -> NearbyItem:
+def with_signals(item: NearbyItem, moment: datetime, live_only: bool = False) -> NearbyItem:
+    """Afluencia, espera y recomendaciones. Con `live_only`, solo lo que reportaron visitantes
+    (#174): sin los patrones ni los votos inventados del fixture (#428)."""
     if item.open is not False:
         # Un reporte reciente de un visitante (#174) manda sobre el patrón de la franja.
         live = reports.live_crowd(item.id, moment)
-        slot = _slot(item.id, moment)
+        slot = None if live_only else _slot(item.id, moment)
         if live and live.value in reports.WAIT_BY_CROWD:
             item.crowd, item.signal = live.value, "live"
             item.wait_min = reports.WAIT_BY_CROWD[live.value]
         elif slot:
             item.crowd, item.wait_min, item.signal = slot.crowd, slot.wait_min, slot.kind
-    item.recommendations = _recommendations(item.id, moment)
+    item.recommendations = _recommendations(item.id, moment, live_only)
     item.reason = _reason(item, moment)
     return item
 

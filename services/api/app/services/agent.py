@@ -14,13 +14,14 @@ ordena nada: solo entra como espera.
 """
 
 import json
+import os
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from functools import cache
 from math import ceil
 from pathlib import Path
 
-from app.models.agent import Plan, PlanPlace, PlanPlaceFile, PlanRequest, PlanStop
+from app.models.agent import EmptyReason, Plan, PlanPlace, PlanPlaceFile, PlanRequest, PlanStop
 from app.models.common import LocalizedText
 from app.models.events import Event
 from app.models.nearby import NearbyItem, Recommendations
@@ -120,6 +121,16 @@ def _fee_range(fee_mxn: int) -> PriceRange:
     return next((r for top, r in FEE_RANGES if fee_mxn <= top), "$$$")
 
 
+def mock_world() -> bool:
+    """¿Se permiten los datos de prueba en el plan? Solo para pruebas y demos locales (#428).
+
+    Para el visitante, nada marcado `_mock` es elegible: ni puestos inventados, ni eventos de
+    muestra, ni los patrones de afluencia o los votos del fixture. Con `PLAN_MOCK_WORLD=1` el plan
+    vuelve al mundo de prueba (#170), como antes.
+    """
+    return os.environ.get("PLAN_MOCK_WORLD") == "1"
+
+
 def _vendor_candidate(v: Vendor) -> Candidate:
     stay = VENDOR_STAY[v.kind]
     if v.kind in ("food", "drinks") and "comer-rapido" in v.interests:
@@ -157,7 +168,8 @@ def _candidates() -> list[Candidate]:
         )
         for p in plan_places()
     ]
-    return [_vendor_candidate(v) for v in published_vendors()] + places
+    vendors = [v for v in published_vendors() if mock_world() or not v.mock]
+    return [_vendor_candidate(v) for v in vendors] + places
 
 
 def _start_town(lat: float, lng: float) -> str | None:
@@ -181,7 +193,7 @@ def _with_events(candidates: list[Candidate], day: date, town: str | None) -> li
     catalog = {p["id"]: p for p in catalog_places()}
     extra: list[Candidate] = []
     for e in events.active(day, town):
-        if e.place_id is None:
+        if e.place_id is None or (e.mock and not mock_world()):
             continue
         if e.place_id in by_id:
             base = by_id[e.place_id]
@@ -249,7 +261,7 @@ def _option(
         recommendations=Recommendations(count=0, reasons=[]),
         reason=blank,
     )
-    item = with_signals(item, arrive)
+    item = with_signals(item, arrive, live_only=not mock_world())
     wait = item.wait_min or 0
     leave = arrive + timedelta(minutes=wait + c.stay_min)
     reasons = {r.reason for r in item.recommendations.reasons}
@@ -322,11 +334,12 @@ def plan(request: PlanRequest, moment: datetime) -> Plan:
         wanted.add("hambre")
     avoid = set(request.avoid)
     budget = PRICE_ORDER[request.budget] if request.budget else 3
+    eligible = _with_events(
+        _candidates(), moment.date(), _start_town(request.start.lat, request.start.lng)
+    )
     pool = [
         c
-        for c in _with_events(
-            _candidates(), moment.date(), _start_town(request.start.lat, request.start.lng)
-        )
+        for c in eligible
         if c.id not in avoid
         and PRICE_ORDER[c.price] <= budget
         and not (
@@ -388,11 +401,16 @@ def plan(request: PlanRequest, moment: datetime) -> Plan:
         lat, lng, now = c.lat, c.lng, best.leave
         left -= best.cost
 
+    # Sin paradas no hay éxito vacío (#428): se dice por qué.
+    empty: EmptyReason | None = None
+    if not stops:
+        empty = "no-caben" if eligible else "sin-verificados"
     return Plan(
         at=moment.isoformat(),
         stops=stops,
         total_min=request.minutes - left,
-        notes=_notes(request, stops, long_waits, need_food, left, _season(moment.date())),
+        notes=_notes(request, stops, long_waits, need_food, left, _season(moment.date()), empty),
+        empty_reason=empty,
     )
 
 
@@ -424,10 +442,20 @@ def _notes(
     missing_food: bool,
     left: int,
     season: Event | None = None,
+    empty: EmptyReason | None = None,
 ) -> list[LocalizedText]:
     # La temporada no cambia el orden del plan: solo avisa (#164).
     notes: list[LocalizedText] = [_season_note(season)] if season else []
-    if not stops:
+    if empty == "sin-verificados":
+        notes.append(
+            LocalizedText(
+                es="Por ahora no tenemos paradas verificadas que recomendarte aquí. "
+                "No te proponemos lugares de prueba.",
+                en="We don't have verified stops to recommend here yet. "
+                "We won't suggest sample places.",
+            )
+        )
+    elif not stops:
         notes.append(
             LocalizedText(
                 es="No encontramos paradas abiertas que quepan en ese tiempo. "
