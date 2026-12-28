@@ -29,6 +29,8 @@ export interface TelefericoStation {
   lat: number;
   elevationM: number;
   overtureId: string;
+  /** Huellas de centro-edificios.json que ocupa la estación. */
+  buildingIds: number[];
   source: TelefericoSourceId[];
 }
 

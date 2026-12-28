@@ -910,7 +910,7 @@ export class ThreeOsmEngine implements SceneEngine {
       this.cableCarAbort = cableCarAbort;
       // Espera el posible ajuste del relieve de rail antes de comprobar el gálibo.
       void railReady.then(() => import('./cableCar')).then(async ({ loadCableCar }) => {
-        const layer = await loadCableCar({ T, scene, ground, buildings: this.buildings, project: toLocal,
+        const layer = await loadCableCar({ T, scene, ground, buildings: this.buildings, starts, project: toLocal,
           height: (x, z) => this.heightAt(x, z), elevationY: elevation => terrain.elevationY(elevation) }, cableCarAbort.signal);
         if (!cableCarAbort.signal.aborted) {
           this.cableCar = layer;

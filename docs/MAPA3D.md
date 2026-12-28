@@ -150,6 +150,13 @@ La altura es piso menos DEM en las mismas coordenadas métricas; no es una medic
 En desarrollo `?hora=12` / `?hora=20` fuerzan horario e iluminación; producción ignora la hora numérica.
 Las cabinas llevan `_mock: true`; la UI informa de la simulación y del horario pendiente de confirmar.
 
+**La línea real (28 dic 2026).** El cable cruza la ciudad de un solo tramo: no hay postes en medio. Los dos
+apoyos que existen (P1 y P2) son mástiles de tubo pegados a las estaciones, según el reportaje de
+remontees-mecaniques.net y las fotos de POMA; la capa rechaza un mástil a más de 40 m de su estación. Las piezas
+(`cableCarModel.ts`) copian esas fotos: lomos de madera y vidrio ahumado, cabinas rojas y, en La Bufa, el edificio
+de cantera de 1979 y el cobertizo verde. Son `PROTO:` a ojo: medidas, distancia exacta de los mástiles y curva del
+cable. La maqueta oculta las huellas de `stations[].buildingIds`.
+
 ## maqueta-v1 (#276)
 Primera versión etiquetada de la ciudad 3D estilizada (motor three.js). El tag `maqueta-v1` y la release los crea el dueño sobre `main`.
 

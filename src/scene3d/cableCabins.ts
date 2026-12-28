@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { CableCarLayer } from './cableCar';
 import type { CabinState, CabinView, SceneTimeOfDay } from '../types/scene3d';
+import { CABLE_HALF_GAUGE_M, STATION_RAIL_M } from './cableCarModel.ts';
 import { forcedClockMinutes, zacatecasMinutes, zacatecasWeekday } from './timeOfDay.ts';
 
 export interface CabinConfig {
@@ -37,6 +38,8 @@ export function cabinsOpen(config: CabinConfig, now: Date, search: string, devel
 // PROTO: 18 s station turnaround and a smooth speed ramp, not live operational telemetry.
 export const CABIN_TURN_SECONDS = 18;
 export const CABIN_FLOOR_Y = -5.2;
+/** Parte más ancha de la cabina. */
+const CABIN_WAIST_Y = -4.2;
 /** Integrated trapezoidal speed: nearly stopped at each platform, cruising on the line. */
 export function cabinProgress(t: number): number {
   const u = Math.max(0, Math.min(1, t)), ramp = 0.15, slow = 0.04;
@@ -71,7 +74,7 @@ export const CABIN_ABOVE_DROP_M = 150;
 export const CABIN_CAMERA_EASE = 3;
 /** Metros horizontales desde el centro de la estación y altura mínima bajo la cámara para ver la ciudad. */
 export const CABIN_VIEW_CLEAR_M = 30;
-export const CABIN_VIEW_HEIGHT_M = 40;
+export const CABIN_VIEW_HEIGHT_M = 33;
 export function cabinPhase(seconds: number, index: number, config: CabinConfig): { leg: number; t: number } {
   const half = config.tripSeconds + CABIN_TURN_SECONDS, period = 2 * half;
   const phase = ((seconds + index * period / config.count) % period + period) % period;
@@ -152,9 +155,9 @@ export class CableCabins {
     this.group = new T.Group(); this.group.name = 'cable-cabins'; this.group.userData = { _mock: true };
     this.shifts = Array.from({ length: layer.cabinConfig.count }, () => 0);
     this.rideIndex = layer.cabinConfig.glassIndex;
-    this.materials = ['#9A3412', '#F5EFE6', '#57534E', '#86B8C4'].map(color => new T.MeshLambertMaterial({ color }));
-    const [clay, cream, steel, glass] = this.materials;
-    glass.transparent = true; glass.opacity = 0.3; glass.depthWrite = false;
+    this.materials = ['#A6192E', '#F5EFE6', '#8A9096', '#2F3A42'].map(color => new T.MeshLambertMaterial({ color }));
+    const [red, cream, steel, glass] = this.materials;
+    glass.transparent = true; glass.opacity = 0.75; glass.depthWrite = false;
     this.direction = layer.stations[1].position.clone().sub(layer.stations[0].position).setY(0).normalize();
     this.normal = new T.Vector3(-this.direction.z, 0, this.direction.x);
     this.south = this.normal.clone().multiplyScalar(this.normal.z >= 0 ? 1 : -1);
@@ -177,26 +180,30 @@ export class CableCabins {
       while (last > first && !clear(last, layer.stations[1].position)) last--;
       return [this.lengths[side][first] / total, this.lengths[side][last] / total];
     });
-    // Rendimiento: las 15 piezas de una cabina se unen en una malla por material (4 draw calls por
-    // cabina en vez de 15). Todas las cabinas son iguales (#311), así que comparten las 4 geometrías.
+    // Rendimiento: las piezas de una cabina se unen en una malla por material (4 draw calls por
+    // cabina). Todas las cabinas son iguales (#311), así que comparten las 4 geometrías.
     const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    // Cabina roja de vidrio ahumado (fotos de POMA): más ancha a media altura que en el techo y el piso.
+    const width = (y: number) => y < CABIN_WAIST_Y
+      ? Math.max(0.8, 1 - 0.2 * (CABIN_WAIST_Y - y) / 1.1) : Math.max(0.8, 1 - 0.2 * (y - CABIN_WAIST_Y) / 1.7);
     const box = (size: [number, number, number], at: [number, number, number], material: THREE.Material) => {
       const list = parts.get(material) ?? [];
-      list.push(new T.BoxGeometry(1, 1, 1).scale(...size).translate(...at)); parts.set(material, list);
+      const geometry = new T.BoxGeometry(...size).translate(...at), p = geometry.getAttribute('position');
+      if (material !== steel) {
+        for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * width(p.getY(i)), p.getY(i), p.getZ(i) * width(p.getY(i)));
+        geometry.computeVertexNormals();
+      }
+      list.push(geometry); parts.set(material, list);
     };
     box([0.18, 2.4, 0.18], [0, -1.2, 0], steel);
-    box([3.3, 0.25, 3.3], [0, -2.5, 0], cream);
+    box([3.4, 0.3, 3.4], [0, -2.4, 0], red);
     // #311: ya no hay piso de cristal; todas las cabinas son iguales.
-    box([3, 0.2, 3], [0, CABIN_FLOOR_Y, 0], clay);
-    for (const x of [-1.5, 1.5]) {
-      box([0.12, 2.5, 3], [x, -3.85, 0], glass);
-      box([0.18, 0.65, 3], [x, -4.7, 0], clay);
-      for (const z of [-1.5, 1.5]) box([0.15, 2.6, 0.15], [x, -3.85, z], cream);
-    }
-    for (const z of [-1.5, 1.5]) {
-      box([3, 2.5, 0.12], [0, -3.85, z], glass);
-      box([3, 0.65, 0.18], [0, -4.7, z], clay);
-    }
+    box([3.2, 1.1, 3.2], [0, CABIN_WAIST_Y - 0.55, 0], red);
+    box([3.4, 0.15, 3.4], [0, CABIN_WAIST_Y, 0], steel);
+    box([3.1, 1.7, 3.1], [0, CABIN_WAIST_Y + 0.85, 0], glass);
+    for (const x of [-1.5, 1.5]) for (const z of [-1.5, 1.5]) box([0.25, 1.7, 0.25], [x, CABIN_WAIST_Y + 0.85, z], red);
+    // Franja clara al frente y atrás, donde la cabina real lleva el nombre de la ciudad.
+    for (const z of [-1.62, 1.62]) box([1.8, 0.4, 0.1], [0, CABIN_WAIST_Y + 0.35, z], cream);
     const pieces = [...parts].map(([material, list]) => {
       const geometry = mergeGeometries(list);
       list.forEach(g => g.dispose());
@@ -294,7 +301,7 @@ export class CableCabins {
       let position: THREE.Vector3;
       if (!open) {
         position = this.layer.stations[0].position.clone().addScaledVector(this.normal, (i % 4 - 1.5) * 4)
-          .addScaledVector(this.direction, -5 - Math.floor(i / 4) * 5); position.y += 14;
+          .addScaledVector(this.direction, -5 - Math.floor(i / 4) * 5); position.y += STATION_RAIL_M;
       } else if (reduced) {
         position = this.sample(i % 2, (Math.floor(i / 2) + 1) / (Math.ceil(config.count / 2) + 1));
       } else if (phase.leg % 2 === 0) {
@@ -304,8 +311,8 @@ export class CableCabins {
         const a = this.layer.cables[0][atBufa ? this.layer.cables[0].length - 1 : 0];
         const b = this.layer.cables[1][atBufa ? this.layer.cables[1].length - 1 : 0];
         position = a.clone().add(b).multiplyScalar(0.5)
-          .addScaledVector(this.normal, (atBufa ? -1 : 1) * 7 * Math.cos(angle))
-          .addScaledVector(this.direction, (atBufa ? 1 : -1) * 7 * Math.sin(angle));
+          .addScaledVector(this.normal, (atBufa ? -1 : 1) * CABLE_HALF_GAUGE_M * Math.cos(angle))
+          .addScaledVector(this.direction, (atBufa ? 1 : -1) * CABLE_HALF_GAUGE_M * Math.sin(angle));
       }
       cabin.position.copy(position);
       cabin.rotation.y = Math.atan2(this.direction.x, this.direction.z) + (phase.leg >= 2 ? Math.PI : 0);
