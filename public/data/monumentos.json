@@ -202,10 +202,10 @@
       "rotation": 0,
       "scale": 1,
       "license": "CC0 1.0; medidas de las huellas de Overture Maps y OpenStreetMap (ODbL 1.0)",
-      "author": "Maqueta generada con scripts/gen-maquetas.mjs (zacdeslumbrante)",
+      "author": "Maqueta generada con docs/design/ciudad-3d/fatima-412/receta-fatima.mjs (zacdeslumbrante, propuesta aprobada en #441); alturas por proporción en fotos",
       "poiId": "parroquia-fatima",
       "focus": {
-        "heading": 135,
+        "heading": 240,
         "tilt": 58,
         "range": 320
       }
