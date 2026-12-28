@@ -107,9 +107,11 @@ class Index {
     const urls = new Set<string>();
     // diversidad: máximo `perSource` fragmentos por fuente y uno por página, sin repetidos
     for (const h of scored) {
-      if (texts.has(h.chunk.text) || urls.has(h.chunk.url)) continue;
+      // Con y sin «www» es la misma página.
+      const page = h.chunk.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+      if (texts.has(h.chunk.text) || urls.has(page)) continue;
       texts.add(h.chunk.text);
-      urls.add(h.chunk.url);
+      urls.add(page);
       const n = seen.get(h.chunk.sourceId) ?? 0;
       if (n < perSource) {
         out.push(h);
