@@ -114,3 +114,9 @@ def test_evento_de_prueba_no_es_parada() -> None:
     body = ask(at="2026-12-08T12:00:00-06:00")
     assert all(s["kind"] == "place" for s in body["stops"])
     assert not any(s["reason"]["es"].startswith("Hoy hay") for s in body["stops"])
+
+
+def test_temporada_de_muestra_no_se_avisa() -> None:
+    # Las temporadas del fixture son `_mock`: el aviso «Es temporada de…» no sale.
+    body = ask(at="2026-12-20T12:00:00-06:00")
+    assert not any(n["es"].startswith("Es temporada") for n in body["notes"])

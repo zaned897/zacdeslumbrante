@@ -450,7 +450,7 @@ El agente arma el paseo con **reglas simples, sin LLM**. Las reglas son las de `
 ```
 - **Nada de datos de prueba para el visitante (#428):** se descarta todo lo marcado `_mock` **antes de ordenar**:
   - los puestos inventados del mundo de prueba (#170);
-  - los eventos de muestra;
+  - los eventos de muestra, como paradas y en el aviso de temporada de `notes`;
   - los patrones de afluencia y espera de la franja;
   - los votos del fixture.
 

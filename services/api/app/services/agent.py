@@ -416,7 +416,15 @@ def plan(request: PlanRequest, moment: datetime) -> Plan:
 
 def _season(day: date) -> Event | None:
     """La fiesta o temporada de la capital que cae ese día, si hay (la primera, como en /events)."""
-    return next((e for e in events.active(day) if e.kind in ("festival", "season")), None)
+    # Una temporada de muestra tampoco se le dice al visitante como real (#428).
+    return next(
+        (
+            e
+            for e in events.active(day)
+            if e.kind in ("festival", "season") and (mock_world() or not e.mock)
+        ),
+        None,
+    )
 
 
 def _season_note(e: Event) -> LocalizedText:
