@@ -35,65 +35,92 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // Baja al llegar un mensaje o mientras se escribe el último; al «Ampliar» uno anterior, no se mueve.
+  const messageCount = useRef(0);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const grew = messages.length !== messageCount.current;
+    messageCount.current = messages.length;
+    if (grew || messages[messages.length - 1]?.isStreaming) endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const send = async (question: string) => {
-    const q = question.trim();
-    if (!q || busy) return;
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', content: q, timestamp: Date.now() };
-    const aId = `a-${Date.now()}`;
-    const history = messages;
-    setMessages((prev) => [
-      ...prev,
-      userMsg,
-      { id: aId, role: 'assistant', content: '', timestamp: Date.now(), isStreaming: true },
-    ]);
-    setInput('');
+  /** Llena el globo `id` con la respuesta: breve al preguntar, completa al «Ampliar» (#158). */
+  const stream = async (id: string, question: string, history: ChatMessage[], brief: boolean) => {
     setBusy(true);
     const controller = new AbortController();
     abortRef.current = controller;
-    const contextualQuestion = chatGreeting(q) ? q : language === 'es' ? `Sobre ${place.nameEs}: ${q}` : `About ${place.name}: ${q}`;
+    let received = false;
     const update = (patch: Partial<ChatMessage>) =>
-      setMessages((prev) => prev.map((m) => (m.id === aId ? { ...m, ...patch } : m)));
+      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
     try {
       await streamChat({
-        // El modelo no ve el mapa: el lugar va explícito en la pregunta.
-        message: contextualQuestion,
+        message: question,
         history,
         language,
+        // El modelo no ve el mapa: el lugar viaja aparte para no cambiar el idioma de la pregunta.
+        placeName: chatGreeting(question) ? undefined : place.nameEs,
+        brief,
         activeKnowledgeUrls: getStoredKnowledgeBase()
           .filter((k) => k.isEnabled)
           .map((k) => k.url),
         signal: controller.signal,
-        onText: (content) => update({ content }),
+        onText: (content) => {
+          received ||= content.length > 0;
+          update({ content });
+        },
         onSources: (citations) => update({ citations }),
       });
       update({ isStreaming: false });
+      return { ok: true, received };
     } catch (err: unknown) {
       if ((err as Error)?.name !== 'AbortError') {
         // Si el flujo se cortó a medias, se conserva lo recibido y se marca el error debajo.
         setMessages((prev) =>
           prev.map((m) =>
-            m.id === aId
+            m.id === id
               ? {
                   ...m,
-                  content: m.content ? `${m.content}
-
-⚠️ ${t.mapAssistantError}` : `⚠️ ${t.mapAssistantError}`,
+                  content: m.content ? `${m.content}\n\n⚠️ ${t.mapAssistantError}` : `⚠️ ${t.mapAssistantError}`,
                   isStreaming: false,
                   isError: true,
                 }
               : m,
           ),
         );
-      } else {
-        update({ isStreaming: false });
+        return { ok: false, received: false };
       }
+      update({ isStreaming: false });
+      return { ok: false, received };
     } finally {
-      setBusy(false);
+      // Al cambiar de lugar ya corre otra conversación: su estado no se toca.
+      if (abortRef.current === controller) setBusy(false);
     }
+  };
+
+  const send = async (question: string) => {
+    const q = question.trim();
+    if (!q || busy) return;
+    const now = Date.now();
+    const aId = `a-${now}`;
+    const history = messages;
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${now}`, role: 'user', content: q, timestamp: now },
+      { id: aId, role: 'assistant', content: '', timestamp: now, isStreaming: true, brief: true, question: q },
+    ]);
+    setInput('');
+    await stream(aId, q, history, true);
+  };
+
+  // «Ampliar»: la misma pregunta, completa, en el mismo globo; si falla, vuelve la breve.
+  const expand = async (id: string) => {
+    const index = messages.findIndex((m) => m.id === id);
+    const target = messages[index];
+    if (busy || !target?.question) return;
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, content: '', citations: undefined, isStreaming: true, brief: false } : m)),
+    );
+    const result = await stream(id, target.question, messages.slice(0, Math.max(0, index - 1)), false);
+    if (!result.ok && !result.received) setMessages((prev) => prev.map((m) => (m.id === id ? target : m)));
   };
 
   const suggestions = [t.mapAssistantSuggest1, t.mapAssistantSuggest2, t.mapAssistantSuggest3];
@@ -135,7 +162,13 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
           </div>
         ) : (
           messages.map((m) => (
-            <ChatMessageItem key={m.id} message={m} language={language} onPlaceClick={() => undefined} />
+            <ChatMessageItem
+              key={m.id}
+              message={m}
+              language={language}
+              onPlaceClick={() => undefined}
+              onExpand={busy || chatGreeting(m.question ?? '') ? undefined : () => expand(m.id)}
+            />
           ))
         )}
         <div ref={endRef} />

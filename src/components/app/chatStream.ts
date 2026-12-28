@@ -7,6 +7,10 @@ interface StreamChatOptions {
   history: ChatMessage[];
   language: Language;
   activeKnowledgeUrls: string[];
+  /** Respuesta en 2 o 3 líneas (#158); sin él, la completa. */
+  brief?: boolean;
+  /** Lugar abierto en el mapa: el servidor busca y contesta sobre él. */
+  placeName?: string;
   signal?: AbortSignal;
   onText: (accumulated: string) => void;
   onSources: (citations: SourceCitation[]) => void;
@@ -25,6 +29,8 @@ export async function streamChat(opts: StreamChatOptions): Promise<string> {
       history: opts.history.slice(-6),
       language: opts.language,
       activeKnowledgeUrls: opts.activeKnowledgeUrls,
+      brief: opts.brief ?? false,
+      placeName: opts.placeName,
     }),
     signal: opts.signal,
   });

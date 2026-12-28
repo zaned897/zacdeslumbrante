@@ -77,11 +77,18 @@ class Index {
     for (const [t, f] of df) this.idf.set(t, Math.log(1 + (n - f + 0.5) / (f + 0.5)));
   }
 
-  search(query: string, k = 3, sourceUrls?: Set<string>, perSource = 2): KnowledgeHit[] {
+  search(
+    query: string,
+    k = 3,
+    sourceUrls?: Set<string>,
+    perSource = 2,
+    keep: (c: KnowledgeChunk) => boolean = () => true,
+  ): KnowledgeHit[] {
     const terms = tokenize(query);
     const scored: KnowledgeHit[] = [];
     this.docs.forEach((d, i) => {
       if (sourceUrls && !sourceUrls.has(this.chunks[i].sourceUrl)) return;
+      if (!keep(this.chunks[i])) return;
       let s = 0;
       for (const t of terms) {
         const tf = d.get(t);
@@ -135,10 +142,16 @@ function loadIndex(): Index | null {
   return cached.index;
 }
 
-export function searchKnowledge(query: string, k = 4, activeUrls: string[] = []): KnowledgeHit[] {
+/** `keep` descarta fragmentos antes de ordenar (p. ej. los que no hablan del lugar de la pregunta). */
+export function searchKnowledge(
+  query: string,
+  k = 4,
+  activeUrls: string[] = [],
+  keep?: (c: KnowledgeChunk) => boolean,
+): KnowledgeHit[] {
   const index = loadIndex();
   if (!index) return [];
-  return index.search(query, k, activeUrls.length ? new Set(activeUrls) : undefined);
+  return index.search(query, k, activeUrls.length ? new Set(activeUrls) : undefined, undefined, keep);
 }
 
 // Fragmentos cargados ahora mismo (0 sin corpus); lo expone /api/health para diagnosticar Render.
