@@ -68,7 +68,8 @@ def test_sin_esperas_ni_votos_inventados() -> None:
 
 def test_un_reporte_en_vivo_si_se_dice() -> None:
     first = ask()["stops"][0]["placeId"]
-    report = {"placeId": first, "kind": "crowd", "value": "alta", "at": NOON}
+    # «media»: espera corta, la parada se queda en el plan.
+    report = {"placeId": first, "kind": "crowd", "value": "media", "at": NOON}
     assert client.post("/reports", json=report).status_code == 201
     stop = next(s for s in ask()["stops"] if s["placeId"] == first)
     assert stop["signal"] == "live" and stop["waitMin"]
