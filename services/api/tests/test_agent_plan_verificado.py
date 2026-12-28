@@ -67,12 +67,12 @@ def test_sin_esperas_ni_votos_inventados() -> None:
 
 
 def test_un_reporte_en_vivo_si_se_dice() -> None:
-    first = ask()["stops"][0]["placeId"]
-    # «media»: espera corta, la parada se queda en el plan.
-    report = {"placeId": first, "kind": "crowd", "value": "media", "at": NOON}
-    assert client.post("/reports", json=report).status_code == 201
-    stop = next(s for s in ask()["stops"] if s["placeId"] == first)
-    assert stop["signal"] == "live" and stop["waitMin"]
+    # Un reporte de visitante (#174) en cada lugar verificado: el plan sí lo usa como «ahora».
+    for place in agent.plan_places():
+        report = {"placeId": place.id, "kind": "crowd", "value": "media", "at": NOON}
+        assert client.post("/reports", json=report).status_code == 201
+    stops = ask()["stops"]
+    assert stops and all(s["signal"] == "live" and s["waitMin"] for s in stops)
 
 
 def test_solo_de_prueba_no_da_paradas_y_dice_por_que(monkeypatch: pytest.MonkeyPatch) -> None:
