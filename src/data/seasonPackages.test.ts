@@ -126,18 +126,31 @@ describe('resolvePieces con navidad-2026', () => {
 
 describe('nieve por zonas', () => {
   const { shapes } = resolvePieces(NAVIDAD, [PLAZA], STREETS);
-  test('navidad-2026 trae nieve y cae solo sobre las piezas dibujadas', () => {
-    const zones = snowZones(NAVIDAD, shapes);
-    assert.ok(zones.length > 2);
-    // El árbol y la villa: círculos en Plaza de Armas.
-    assert.equal(zones.filter((z) => z.at.lat === PLAZA.lat && z.at.lng === PLAZA.lng).length, 2);
-    // Ninguna zona queda lejos del centro (las calles del túnel están en Avenida Hidalgo).
-    assert.ok(zones.every((z) => Math.abs(z.at.lat - PLAZA.lat) < 0.01 && Math.abs(z.at.lng - PLAZA.lng) < 0.01));
+  const MONUMENTS = (read('../../public/data/monumentos.json') as { monuments: Array<{ position: { lat: number; lng: number } }> })
+    .monuments.map((m) => m.position);
+  const near = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lng - b.lng) < 1e-6;
+
+  test('navidad-2026: Plaza de Armas y las maquetas, no las calles del túnel', () => {
+    const zones = snowZones(NAVIDAD, shapes, MONUMENTS);
+    // Árbol y villa en Plaza de Armas.
+    assert.equal(zones.filter((z) => near(z.at, PLAZA)).length, 2);
+    // Cada otra zona es una maqueta.
+    const others = zones.filter((z) => !near(z.at, PLAZA));
+    assert.ok(others.length > 5);
+    assert.ok(others.every((z) => MONUMENTS.some((m) => near(m, z.at)) && z.radiusM === 30));
+  });
+  test('una maqueta dentro de Plaza de Armas no suma otra zona', () => {
+    const zones = snowZones(NAVIDAD, shapes, [{ lat: PLAZA.lat + 0.0001, lng: PLAZA.lng }]);
+    assert.equal(zones.length, 2);
+  });
+  test('con calles: true también cae sobre el túnel', () => {
+    const conCalles = { ...NAVIDAD, effects: [{ type: 'nieve', params: { calles: true } }] };
+    assert.ok(snowZones(conCalles, shapes).length > 2);
   });
   test('sin el efecto, sin nieve', () => {
-    assert.deepEqual(snowZones({ ...NAVIDAD, effects: [] }, shapes), []);
+    assert.deepEqual(snowZones({ ...NAVIDAD, effects: [] }, shapes, MONUMENTS), []);
   });
-  test('sin piezas dibujadas, sin nieve', () => {
+  test('sin piezas ni maquetas, sin nieve', () => {
     assert.deepEqual(snowZones(NAVIDAD, []), []);
   });
   test('radioM cambia el radio', () => {

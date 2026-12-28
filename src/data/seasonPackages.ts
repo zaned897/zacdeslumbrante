@@ -283,6 +283,8 @@ export interface SnowZone {
 
 /** Radio por omisión de la nieve alrededor de una pieza puntual (árbol, villa, arco). */
 const SNOW_RADIUS_M = 45;
+/** Radio por omisión sobre cada maqueta (`params.radioMaquetasM`). */
+const SNOW_MODEL_RADIUS_M = 30;
 /** Sobre una calle (túnel, cortinas): un círculo cada tantos metros, de la mitad del radio. */
 const SNOW_STREET_STEP_M = 30;
 
@@ -292,18 +294,26 @@ function metersBetween(a: LatLng, b: LatLng): number {
   return Math.hypot(dLat, dLng);
 }
 
+const positive = (v: unknown, fallback: number): number => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
 /**
- * Nieve por zonas (pedido del dueño, 27 dic): si el paquete trae el efecto `nieve`, cae solo sobre
- * las piezas que se dibujan, nunca en toda la ciudad. `params.radioM` cambia el radio.
+ * Nieve por zonas (pedidos del dueño, 27 y 28 dic): si el paquete trae el efecto `nieve`, cae sobre
+ * las piezas puntuales que se dibujan (árbol, villa, arco) y, con `params.maquetas`, sobre cada
+ * maqueta de `public/data/monumentos.json`. Sobre las calles del túnel y las cortinas solo con
+ * `params.calles`. Nunca en toda la ciudad. Una maqueta que ya cae dentro de otra zona no suma otra.
  */
-export function snowZones(pkg: SeasonPackage, shapes: PieceShape[]): SnowZone[] {
+export function snowZones(pkg: SeasonPackage, shapes: PieceShape[], models: ReadonlyArray<LatLng> = []): SnowZone[] {
   const effect = pkg.effects?.find((e) => e.type === 'nieve');
   if (!effect) return [];
-  const radio = Number(effect.params?.radioM);
-  const radiusM = Number.isFinite(radio) && radio > 0 ? radio : SNOW_RADIUS_M;
+  const params = effect.params ?? {};
+  const radiusM = positive(params.radioM, SNOW_RADIUS_M);
   const zones: SnowZone[] = [];
   for (const shape of shapes) {
     if (shape.kind === 'tunel' || shape.kind === 'cascada') {
+      if (params.calles !== true) continue;
       for (const path of shape.paths) {
         let walked = SNOW_STREET_STEP_M;
         for (let i = 1; i < path.length; i++) {
@@ -323,5 +333,28 @@ export function snowZones(pkg: SeasonPackage, shapes: PieceShape[]): SnowZone[] 
       zones.push({ at: shape.at, radiusM: shape.kind === 'zona' ? Math.max(radiusM, shape.radiusM + 10) : radiusM });
     }
   }
+  if (params.maquetas === true) {
+    const modelRadius = positive(params.radioMaquetasM, SNOW_MODEL_RADIUS_M);
+    for (const at of models) {
+      if (zones.some((z) => metersBetween(z.at, at) < z.radiusM)) continue;
+      zones.push({ at, radiusM: modelRadius });
+    }
+  }
   return zones;
+}
+
+/** Dónde está cada maqueta (`public/data/monumentos.json`); sin el archivo, ninguna. */
+export async function loadModelPoints(fetcher: Fetch = fetch): Promise<LatLng[]> {
+  try {
+    const res = await fetcher('/data/monumentos.json');
+    if (!res.ok) return [];
+    const body = (await res.json()) as { monuments?: Array<{ position?: { lat?: unknown; lng?: unknown } }> };
+    return (body.monuments ?? []).flatMap((m) => {
+      const lat = Number(m.position?.lat);
+      const lng = Number(m.position?.lng);
+      return Number.isFinite(lat) && Number.isFinite(lng) ? [{ lat, lng }] : [];
+    });
+  } catch {
+    return [];
+  }
 }

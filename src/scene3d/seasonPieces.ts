@@ -279,7 +279,8 @@ export const SNOW_TOP_M = 40;
 const SNOW_SPEED_MPS = 1.6;
 /** Copos por metro cuadrado de zona, con tope para no cargar los celulares. */
 const SNOW_PER_M2 = 0.1;
-export const SNOW_MAX_FLAKES = 4000;
+/** Tope total de copos: el bucle de cada cuadro y el búfer que se sube a la GPU crecen con él. */
+export const SNOW_MAX_FLAKES = 3000;
 
 /** Cuántos copos le tocan a cada zona: proporcional a su área, con el tope total. */
 export function snowFlakeCounts(zones: SnowZone[]): number[] {

@@ -52,7 +52,7 @@ Son los que la ciudad 3D ya dibuja hoy desde las banderas de `seasons.ts`.
 | `papelPicado` | `papelPicado` |
 | `carrera` | `race` (`params.route: "desfile"`, la ruta de `panamericana.ts`) |
 | `lluvia` | sin bandera: `Map3DView` la prende con `season.id === 'lluvias'` |
-| `nieve` | nueva (#212, pedido del dueño del 27 dic): cae solo sobre las piezas dibujadas. Alrededor del árbol, la villa o un arco, un círculo de `params.radioM` (45 m si no viene); sobre una calle, círculos de la mitad cada 30 m. Con movimiento reducido, los copos se quedan quietos. |
+| `nieve` | nueva (#212, pedidos del dueño del 27 y 28 dic): cae solo por zonas. Alrededor del árbol, la villa o un arco, un círculo de `params.radioM` (45 m si no viene). Con `params.maquetas`, también sobre cada maqueta de `monumentos.json` (`params.radioMaquetasM`, 30 m). Sobre las calles del túnel y las cortinas solo con `params.calles`. Hasta 3000 copos. Con movimiento reducido, se quedan quietos. |
 
 Un efecto nuevo de verdad pide código y una entrada aquí. Un `type` que no esté en el catálogo no pasa la validación.
 

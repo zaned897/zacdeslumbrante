@@ -42,7 +42,9 @@
     {
       "type": "nieve",
       "params": {
-        "radioM": 45
+        "radioM": 45,
+        "maquetas": true,
+        "radioMaquetasM": 30
       }
     }
   ],

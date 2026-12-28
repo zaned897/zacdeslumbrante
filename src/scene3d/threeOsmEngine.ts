@@ -279,7 +279,7 @@ const NIGHT = {
   hemiIntensity: 0.45, // antes 0.3
   sun: '#AFC0F0', // luna
   sunIntensity: 0.45, // antes 0.3
-  road: '#957549', // calles secundarias: luz tenue y cálida (#268); antes #80643F
+  road: '#A07E4D', // todas las calles: luz tenue y cálida (#268); antes #80643F
 };
 // PROTO: valores a ojo, no medición; afinar con fotos de referencia.
 const STREET_LIGHT = {
@@ -291,6 +291,13 @@ const STREET_LIGHT = {
   lampSpacingM: 24,
   stepM: 4, // un punto de la cinta cada tanto, para que se noten los charcos de luz
   window: '#E9B56A',
+  /**
+   * Todas las demás calles (pedido del dueño, 28 dic): luz más tenue y corta que la de las principales,
+   * sin lámparas dibujadas. Solo cambia el color nocturno de las fachadas, calculado una vez al cargar.
+   */
+  sideWeight: 0.6,
+  sideReachM: 10,
+  sideStepM: 12,
   windowEvery: 6, // uno de cada tantos edificios a oscuras tiene una ventana encendida
 };
 
@@ -322,14 +329,13 @@ class StreetLights {
   private readonly segments: Array<{ ax: number; az: number; bx: number; bz: number; half: number }> = [];
   private readonly cells = new Map<number, number[]>();
 
-  constructor(readonly lines: RibbonLine[]) {
-    const reach = STREET_LIGHT.reachM;
+  constructor(readonly lines: RibbonLine[], private readonly reach: number = STREET_LIGHT.reachM) {
     for (const { half, pts } of lines) {
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1];
         const b = pts[i];
         const id = this.segments.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, half }) - 1;
-        const pad = half + reach;
+        const pad = half + this.reach;
         for (let cx = this.cell(Math.min(a.x, b.x) - pad); cx <= this.cell(Math.max(a.x, b.x) + pad); cx++) {
           for (let cz = this.cell(Math.min(a.z, b.z) - pad); cz <= this.cell(Math.max(a.z, b.z) + pad); cz++) {
             const key = this.key(cx, cz);
@@ -353,7 +359,7 @@ class StreetLights {
       const dz = s.bz - s.az;
       const t = Math.min(1, Math.max(0, ((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)));
       const d = Math.hypot(x - (s.ax + t * dx), z - (s.az + t * dz));
-      best = Math.max(best, 1 - Math.max(0, d - s.half) / STREET_LIGHT.reachM);
+      best = Math.max(best, 1 - Math.max(0, d - s.half) / this.reach);
     }
     return best ** 1.5;
   }
@@ -745,7 +751,22 @@ export class ThreeOsmEngine implements SceneEngine {
         pts: densify(s.p, STREET_LIGHT.stepM),
       })),
     );
-    const lit = (x: number, z: number) => lights.at(x, z);
+    // El resto de las calles alumbra las fachadas inmediatas, más tenue (sideWeight).
+    const sideLights = new StreetLights(
+      (roads?.roads ?? []).map((r) => ({ half: (ROAD_WIDTH_M[r.c] ?? 4) / 2 + 1, pts: densify(r.p, STREET_LIGHT.sideStepM) })),
+      STREET_LIGHT.sideReachM,
+    );
+    // Cada esquina de una huella aparece en varios vértices (base, techo, muros): se calcula una vez.
+    const litCache = new Map<number, number>();
+    const lit = (x: number, z: number) => {
+      const key = (Math.round(x * 4) + 40000) * 100000 + (Math.round(z * 4) + 40000);
+      let value = litCache.get(key);
+      if (value === undefined) {
+        value = Math.max(lights.at(x, z), STREET_LIGHT.sideWeight * sideLights.at(x, z));
+        litCache.set(key, value);
+      }
+      return value;
+    };
     const windows: Array<{ x: number; y: number; z: number; angle: number }> = [];
     const geometries = data.buildings.map((b, i) => {
       const corners = b.p.map(([lng, lat]) => toLocal(lat, lng));
@@ -765,10 +786,11 @@ export class ThreeOsmEngine implements SceneEngine {
       if (i % STREET_LIGHT.windowEvery === 0) {
         const cx = corners.reduce((sum, c) => sum + c.x, 0) / corners.length;
         const cz = corners.reduce((sum, c) => sum + c.z, 0) / corners.length;
-        if (lit(cx, cz) === 0) windows.push(...this.windowSpots(corners, top));
+        if (lights.at(cx, cz) === 0) windows.push(...this.windowSpots(corners, top));
       }
       return geometry;
     });
+    litCache.clear();
     // polygonOffset: la calle va pegada al suelo sin parpadear contra él.
     const roadOffset = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     this.looks = {
