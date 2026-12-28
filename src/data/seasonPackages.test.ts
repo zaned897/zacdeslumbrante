@@ -13,6 +13,7 @@ import {
   loadActivePackage,
   resolvePieces,
   snowZones,
+  type ClassedRoad,
   type NamedStreet,
   type SeasonPackage,
 } from './seasonPackages.ts';
@@ -156,5 +157,24 @@ describe('nieve por zonas', () => {
   test('radioM cambia el radio', () => {
     const zones = snowZones({ ...NAVIDAD, effects: [{ type: 'nieve', params: { radioM: 60 } }] }, shapes);
     assert.equal(zones[0].radiusM, 60);
+  });
+});
+
+describe('callejones (pedido del dueño, 28 dic)', () => {
+  const ROADS = (read('../../public/data/centro-calles.json') as { roads: ClassedRoad[] }).roads;
+  const { shapes, skipped } = resolvePieces(NAVIDAD, [PLAZA], STREETS, ROADS);
+  test('la lluvia de luces y los arcos de callejón van en los callejones peatonales cerca de Plaza de Armas', () => {
+    const cortinas = shapes.find((s) => s.id === 'cortinas-de-luz');
+    const arcos = shapes.find((s) => s.id === 'arcos-callejon');
+    assert.ok(cortinas && cortinas.kind === 'cascada' && cortinas.paths.length > 10);
+    assert.ok(arcos && arcos.kind === 'arcos' && arcos.paths.length === cortinas.paths.length);
+    // Ningún tramo a más de ~500 m de la plaza.
+    for (const path of arcos.paths) {
+      const mid = path[Math.floor(path.length / 2)];
+      assert.ok(Math.abs(mid.lat - PLAZA.lat) < 0.0055 && Math.abs(mid.lng - PLAZA.lng) < 0.0055);
+    }
+  });
+  test('siguen sin dibujarse el arco con reloj y el nacimiento', () => {
+    assert.deepEqual(skipped.map((s) => s.id), ['nacimiento-palacio', 'arco-reloj']);
   });
 });

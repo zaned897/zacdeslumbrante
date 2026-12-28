@@ -158,12 +158,23 @@
         "en": "Light curtains"
       },
       "streets": [],
+      "alleys": {
+        "near": {
+          "placeId": "plaza-armas"
+        },
+        "radiusM": 500,
+        "roadClasses": [
+          "pedestrian",
+          "living_street",
+          "steps"
+        ]
+      },
       "verified": false,
       "source": {
         "note": "Visto en las fotos de la nota oficial del Festival de Luces 2026; el texto no lo nombra",
         "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/"
       },
-      "pending": "En qué calles",
+      "pending": "En qué callejones; mientras, van en los callejones peatonales a 500 m de Plaza de Armas según OpenStreetMap",
       "_mock": true
     },
     {
@@ -174,12 +185,23 @@
         "en": "Alley arches"
       },
       "model": "arco-callejon",
+      "alleys": {
+        "near": {
+          "placeId": "plaza-armas"
+        },
+        "radiusM": 500,
+        "roadClasses": [
+          "pedestrian",
+          "living_street",
+          "steps"
+        ]
+      },
       "verified": false,
       "source": {
         "note": "Visto en las fotos de la nota oficial del Festival de Luces 2026; el texto no lo nombra",
         "url": "https://www.zacatecas.gob.mx/se-ilumina-zacatecas-con-la-navidad-y-el-festival-de-luces-2026/"
       },
-      "pending": "En qué callejones",
+      "pending": "En qué callejones; mientras, van en los callejones peatonales a 500 m de Plaza de Armas según OpenStreetMap",
       "_mock": true
     }
   ],

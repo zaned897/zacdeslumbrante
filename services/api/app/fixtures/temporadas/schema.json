@@ -81,6 +81,41 @@
       "title": "ActivityStop",
       "type": "object"
     },
+    "Alleys": {
+      "description": "Callejones por tipo de vía de OSM, porque `public/data/centro-calles.json` no trae nombres:\nlas vías de esos tipos cuyo punto medio queda a `radius_m` del ancla.\nPedido del dueño del 28 dic (#212).",
+      "properties": {
+        "near": {
+          "$ref": "#/$defs/Anchor"
+        },
+        "radiusM": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "title": "Radiusm",
+          "type": "number"
+        },
+        "roadClasses": {
+          "items": {
+            "enum": [
+              "pedestrian",
+              "living_street",
+              "steps",
+              "footway"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Roadclasses",
+          "type": "array"
+        }
+      },
+      "required": [
+        "near",
+        "radiusM",
+        "roadClasses"
+      ],
+      "title": "Alleys",
+      "type": "object"
+    },
     "Anchor": {
       "description": "Dónde va una pieza: un lugar del catálogo (`places.json`) o un punto. Nunca los dos.",
       "properties": {
@@ -167,6 +202,17 @@
             }
           ],
           "default": null
+        },
+        "alleys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Alleys"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -226,6 +272,17 @@
           },
           "title": "Streets",
           "type": "array"
+        },
+        "alleys": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Alleys"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [

@@ -90,6 +90,19 @@ class Anchor(CamelModel):
         return self
 
 
+AlleyClass = Literal["pedestrian", "living_street", "steps", "footway"]
+
+
+class Alleys(CamelModel):
+    """Callejones por tipo de vía de OSM, porque `public/data/centro-calles.json` no trae nombres:
+    las vías de esos tipos cuyo punto medio queda a `radius_m` del ancla.
+    Pedido del dueño del 28 dic (#212)."""
+
+    near: Anchor
+    radius_m: float = Field(gt=0, le=2000)
+    road_classes: list[AlleyClass] = Field(min_length=1)
+
+
 class PieceBase(CamelModel):
     id: str = Field(pattern=SLUG)
     name: LocalizedText
@@ -121,6 +134,8 @@ class Arco(PieceBase):
     type: Literal["arco"]
     model: str = Field(pattern=SLUG)
     at: Anchor | None = None
+    # En vez de un punto: un arco cada tantos metros sobre los callejones.
+    alleys: Alleys | None = None
 
 
 class Modelo(PieceBase):
@@ -146,6 +161,7 @@ class Cascada(PieceBase):
 
     type: Literal["cascada"]
     streets: list[str] = Field(default_factory=list)
+    alleys: Alleys | None = None
 
 
 class Fachada(PieceBase):

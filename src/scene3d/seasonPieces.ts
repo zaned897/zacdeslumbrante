@@ -10,8 +10,12 @@ import type { LatLng, PackagePalette, PieceShape, SnowZone } from '../data/seaso
  * fijo en pantalla (no se encogen al alejarse), cada pieza lleva una franja dorada sobre el suelo
  * (la calle del túnel, el contorno de la villa, un disco bajo el árbol) y el árbol, un faro arriba.
  *
+ * Para que se distingan (pedido del dueño, 28 dic): cada tipo de pieza tiene su color (árbol verde,
+ * villa roja, arcos de Hidalgo dorados, arcos de callejón naranjas, lluvia de luces azul hielo), los
+ * trazos son tubos con grosor y los focos, más grandes.
+ *
  * La geometría sale de funciones puras (probadas en seasonPieces.test.ts); la clase solo la vuelve
- * mallas de three.js: puntos, segmentos y franjas.
+ * mallas de three.js: puntos, tubos y franjas.
  */
 
 type Three = typeof THREE;
@@ -23,14 +27,37 @@ export interface Vec3 {
 type Project = (lat: number, lng: number) => { x: number; z: number };
 type Height = (x: number, z: number) => number;
 
-/** Oro y luz de «Cantera y oro», por si el paquete no trae paleta. */
-const DEFAULT_PALETTE: Pick<PackagePalette, 'gold' | 'light'> = { gold: '#C9A45C', light: '#E8CF95' };
+/** Grupos de color: un arco suelto se ve como los de callejón. */
+export type StyleKind = 'arbol' | 'zona' | 'tunel' | 'arcos' | 'cascada';
+const styleKind = (kind: PieceShape['kind']): StyleKind => (kind === 'arco' ? 'arcos' : kind);
+
+/**
+ * Color de los focos, de los tubos y de la franja de cada tipo, y grosor del tubo (radio en metros).
+ * PROTO: colores a ojo, saturados para separarse entre sí y del cantera del mapa.
+ */
+export const KIND_STYLE: Record<StyleKind, { light: string; line: string; ribbon: string; tubeM: number }> = {
+  arbol: { light: '#8CFFB4', line: '#1E9E5A', ribbon: '#1E9E5A', tubeM: 0.45 },
+  zona: { light: '#FF7A8C', line: '#D0243F', ribbon: '#D0243F', tubeM: 0.35 },
+  tunel: { light: '#FFE066', line: '#E3A008', ribbon: '#E3A008', tubeM: 0.35 },
+  arcos: { light: '#FFB347', line: '#E0700A', ribbon: '#E0700A', tubeM: 0.25 },
+  cascada: { light: '#A8ECFF', line: '#3BA7D6', ribbon: '#3BA7D6', tubeM: 0.08 },
+};
+/** Estrella y faro: dorado del paquete (o el de «Cantera y oro»). */
+const DEFAULT_GOLD = '#FFD54A';
 
 /** Arcos del túnel: cada tantos metros, con este medio ancho de calle y esta altura. */
 export const TUNNEL_STEP_M = 14;
-const ARCH_HALF_WIDTH_M = 4.5;
-const ARCH_POST_M = 4;
-const ARCH_RISE_M = 2.5;
+export interface ArchSize {
+  halfWidthM: number;
+  postM: number;
+  riseM: number;
+}
+/** Arco de avenida (túnel) y arco de callejón, más angosto y bajo. */
+export const AVENUE_ARCH: ArchSize = { halfWidthM: 4.5, postM: 4, riseM: 2.5 };
+export const ALLEY_ARCH: ArchSize = { halfWidthM: 2.2, postM: 3.2, riseM: 1.6 };
+/** Arcos de callejón: uno cada tantos metros. */
+export const ALLEY_STEP_M = 22;
+const ARCH_HALF_WIDTH_M = AVENUE_ARCH.halfWidthM;
 const ARCH_LIGHTS = 13;
 /** Cortinas: una tira de focos cada tantos metros, colgada de este alto. */
 const CURTAIN_STEP_M = 10;
@@ -38,9 +65,9 @@ const CURTAIN_TOP_M = 8;
 const CURTAIN_LIGHTS = 7;
 
 /** Tamaño de los focos en pantalla, en px CSS: no cambia con la distancia. */
-export const LIGHT_PX = 6;
-export const STAR_PX = 22;
-export const BEACON_PX = 96;
+export const LIGHT_PX = 9;
+export const STAR_PX = 30;
+export const BEACON_PX = 120;
 /** Franjas sobre el suelo: ancho de la del túnel y del contorno, y cuánto flotan sobre el relieve. */
 export const TUNNEL_RIBBON_M = 7;
 export const RING_RIBBON_M = 3;
@@ -176,19 +203,20 @@ export function treeGeometry(base: Vec3, heightM: number): PieceGeometry {
  * Un arco que cruza la calle en `center`; `angle` es el rumbo de la calle, así el arco queda de lado
  * a lado. Dos postes y una curva de focos.
  */
-export function archGeometry(center: Vec3, angle: number): PieceGeometry {
+export function archGeometry(center: Vec3, angle: number, size: ArchSize = AVENUE_ARCH): PieceGeometry {
   const g = empty();
   // Perpendicular a la calle en el plano xz.
   const px = -Math.sin(angle);
   const pz = Math.cos(angle);
   const at = (s: number, y: number): Vec3 => ({ x: center.x + px * s, y, z: center.z + pz * s });
-  const top = center.y + ARCH_POST_M;
-  g.lines.push(at(-ARCH_HALF_WIDTH_M, center.y), at(-ARCH_HALF_WIDTH_M, top));
-  g.lines.push(at(ARCH_HALF_WIDTH_M, center.y), at(ARCH_HALF_WIDTH_M, top));
+  const half = size.halfWidthM;
+  const top = center.y + size.postM;
+  g.lines.push(at(-half, center.y), at(-half, top));
+  g.lines.push(at(half, center.y), at(half, top));
   let prev: Vec3 | null = null;
   for (let i = 0; i < ARCH_LIGHTS; i++) {
     const a = (i / (ARCH_LIGHTS - 1)) * Math.PI;
-    const p = at(-Math.cos(a) * ARCH_HALF_WIDTH_M, top + Math.sin(a) * ARCH_RISE_M);
+    const p = at(-Math.cos(a) * half, top + Math.sin(a) * size.riseM);
     g.lights.push(p);
     if (prev) g.lines.push(prev, p);
     prev = p;
@@ -222,11 +250,11 @@ export function ringGeometry(center: Vec3, radiusM: number, height: Height): Pie
 }
 
 /** Cortinas: tiras verticales de focos colgadas a un lado de la calle. */
-export function curtainGeometry(path: Array<{ x: number; z: number }>, height: Height): PieceGeometry {
+export function curtainGeometry(path: Array<{ x: number; z: number }>, height: Height, offsetM = ARCH_HALF_WIDTH_M): PieceGeometry {
   const g = empty();
   for (const s of sampleAlong(path, CURTAIN_STEP_M)) {
-    const x = s.x - Math.sin(s.angle) * ARCH_HALF_WIDTH_M;
-    const z = s.z + Math.cos(s.angle) * ARCH_HALF_WIDTH_M;
+    const x = s.x - Math.sin(s.angle) * offsetM;
+    const z = s.z + Math.cos(s.angle) * offsetM;
     const y0 = height(x, z);
     const topP = { x, y: y0 + CURTAIN_TOP_M, z };
     for (let i = 0; i < CURTAIN_LIGHTS; i++) g.lights.push({ x, y: y0 + CURTAIN_TOP_M - i * 0.8, z });
@@ -235,14 +263,21 @@ export function curtainGeometry(path: Array<{ x: number; z: number }>, height: H
   return g;
 }
 
-/** Toda la geometría de las formas, en coordenadas de la escena. */
-export function piecesGeometry(shapes: PieceShape[], project: Project, height: Height): PieceGeometry {
+/** La geometría de las formas por grupo de color, en coordenadas de la escena. */
+export function piecesGeometryByKind(shapes: PieceShape[], project: Project, height: Height): Map<StyleKind, PieceGeometry> {
   const local = (p: LatLng): Vec3 => {
     const { x, z } = project(p.lat, p.lng);
     return { x, y: height(x, z), z };
   };
-  const out = empty();
+  const byKind = new Map<StyleKind, PieceGeometry>();
+  const into = (kind: PieceShape['kind']): PieceGeometry => {
+    const key = styleKind(kind);
+    let g = byKind.get(key);
+    if (!g) byKind.set(key, (g = empty()));
+    return g;
+  };
   for (const shape of shapes) {
+    const out = into(shape.kind);
     switch (shape.kind) {
       case 'arbol': {
         const base = local(shape.at);
@@ -251,25 +286,46 @@ export function piecesGeometry(shapes: PieceShape[], project: Project, height: H
         break;
       }
       case 'arco':
-        merge(out, archGeometry(local(shape.at), 0));
+        merge(out, archGeometry(local(shape.at), 0, ALLEY_ARCH));
+        break;
+      case 'arcos':
+        for (const path of shape.paths) {
+          for (const s of sampleAlong(path.map((p) => project(p.lat, p.lng)), ALLEY_STEP_M)) {
+            merge(out, archGeometry({ x: s.x, y: height(s.x, s.z), z: s.z }, s.angle, ALLEY_ARCH));
+          }
+        }
         break;
       case 'zona':
         merge(out, ringGeometry(local(shape.at), shape.radiusM, height));
         break;
-      case 'tunel':
+      case 'tunel': {
+        let longest: Array<{ x: number; z: number }> = [];
         for (const path of shape.paths) {
           const local2d = path.map((p) => project(p.lat, p.lng));
+          if (local2d.length > longest.length) longest = local2d;
           for (const s of sampleAlong(local2d, TUNNEL_STEP_M)) {
             merge(out, archGeometry({ x: s.x, y: height(s.x, s.z), z: s.z }, s.angle));
           }
           out.ribbons.push(...ribbonTriangles(local2d, TUNNEL_RIBBON_M, height));
         }
+        // Un faro a media calle, para encontrar el túnel desde la vista aérea.
+        const mid = longest[Math.floor(longest.length / 2)];
+        if (mid) out.beacons.push({ x: mid.x, y: height(mid.x, mid.z) + AVENUE_ARCH.postM + AVENUE_ARCH.riseM + 2, z: mid.z });
         break;
+      }
       case 'cascada':
-        for (const path of shape.paths) merge(out, curtainGeometry(path.map((p) => project(p.lat, p.lng)), height));
+        // En callejones angostos las tiras cuelgan más cerca del centro de la vía.
+        for (const path of shape.paths) merge(out, curtainGeometry(path.map((p) => project(p.lat, p.lng)), height, ALLEY_ARCH.halfWidthM));
         break;
     }
   }
+  return byKind;
+}
+
+/** Toda la geometría junta (para pruebas y conteos). */
+export function piecesGeometry(shapes: PieceShape[], project: Project, height: Height): PieceGeometry {
+  const out = empty();
+  for (const g of piecesGeometryByKind(shapes, project, height).values()) merge(out, g);
   return out;
 }
 
@@ -400,6 +456,52 @@ export interface SeasonPiecesOptions {
   reducedMotion?: boolean;
 }
 
+/**
+ * Tubos con grosor para los segmentos (los trazos de WebGL miden 1 px): un cilindro por segmento en
+ * una sola malla instanciada.
+ */
+function tubes(T: Three, lines: Vec3[], radiusM: number, color: string): { mesh: THREE.InstancedMesh; dispose(): void } {
+  const count = lines.length / 2;
+  const geometry = new T.CylinderGeometry(1, 1, 1, 6, 1, true);
+  const material = new T.MeshBasicMaterial({ color });
+  const mesh = new T.InstancedMesh(geometry, material, count);
+  const m = new T.Matrix4();
+  const q = new T.Quaternion();
+  const up = new T.Vector3(0, 1, 0);
+  const dir = new T.Vector3();
+  const mid = new T.Vector3();
+  const scale = new T.Vector3();
+  for (let i = 0; i < count; i++) {
+    const a = lines[i * 2];
+    const b = lines[i * 2 + 1];
+    dir.set(b.x - a.x, b.y - a.y, b.z - a.z);
+    const len = dir.length() || 0.001;
+    q.setFromUnitVectors(up, dir.normalize());
+    mid.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    m.compose(mid, q, scale.set(radiusM, len, radiusM));
+    mesh.setMatrixAt(i, m);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  return {
+    mesh,
+    dispose: () => {
+      geometry.dispose();
+      material.dispose();
+      mesh.dispose();
+    },
+  };
+}
+
+export interface SeasonPiecesOptions {
+  palette?: Partial<PackagePalette>;
+  /** Zonas con nieve; vacío, sin nieve. */
+  snow?: SnowZone[];
+  /** `pixelRatio` del renderer: focos y copos miden lo mismo en pantalla con cualquier densidad. */
+  pixelRatio?: number;
+  /** Movimiento reducido: la nieve se queda quieta en el aire. */
+  reducedMotion?: boolean;
+}
+
 export class SeasonPieces {
   readonly group: THREE.Group;
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -407,47 +509,14 @@ export class SeasonPieces {
   private readonly snow: SnowFall | null = null;
 
   constructor(T: Three, shapes: PieceShape[], project: Project, height: Height, options: SeasonPiecesOptions = {}) {
-    const { palette, snow = [], pixelRatio = 1, reducedMotion = false } = options;
-    const gold = palette?.gold ?? DEFAULT_PALETTE.gold;
-    const light = palette?.light ?? DEFAULT_PALETTE.light;
-    const geo = piecesGeometry(shapes, project, height);
+    // La paleta del paquete (cantera y oro) quedó tenue sobre el mapa: los colores van por tipo.
+    const { snow = [], pixelRatio = 1, reducedMotion = false } = options;
+    const gold = DEFAULT_GOLD;
     this.group = new T.Group();
     this.group.name = 'season-pieces';
     const flat = (pts: Vec3[]) => new T.Float32BufferAttribute(pts.flatMap((p) => [p.x, p.y, p.z]), 3);
-    if (geo.ribbons.length) {
-      // Franja dorada sobre el suelo; sin luz propia de la escena, se ve igual de día y de noche.
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', flat(geo.ribbons));
-      const m = new T.MeshBasicMaterial({
-        color: gold,
-        transparent: true,
-        opacity: 0.8,
-        depthWrite: false,
-        side: T.DoubleSide,
-        polygonOffset: true,
-        polygonOffsetFactor: -4,
-        polygonOffsetUnits: -4,
-      });
-      const mesh = new T.Mesh(g, m);
-      mesh.renderOrder = 1;
-      this.group.add(mesh);
-      this.disposables.push(g, m);
-    }
-    if (geo.lines.length) {
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', flat(geo.lines));
-      const m = new T.LineBasicMaterial({ color: gold, transparent: true, opacity: 0.95 });
-      this.group.add(new T.LineSegments(g, m));
-      this.disposables.push(g, m);
-    }
-    const texture = glowTexture(T, light);
-    this.disposables.push(texture);
-    for (const [pts, px, opacity] of [
-      [geo.beacons, BEACON_PX, 0.85],
-      [geo.lights, LIGHT_PX, 1],
-      [geo.stars, STAR_PX, 1],
-    ] as const) {
-      if (!pts.length) continue;
+    const addPoints = (pts: Vec3[], px: number, texture: THREE.Texture, opacity = 1) => {
+      if (!pts.length) return;
       const g = new T.BufferGeometry();
       g.setAttribute('position', flat(pts));
       const m = new T.PointsMaterial({
@@ -464,6 +533,40 @@ export class SeasonPieces {
       this.group.add(points);
       this.points.push({ material: m, px });
       this.disposables.push(g, m);
+    };
+    const goldGlow = glowTexture(T, gold);
+    this.disposables.push(goldGlow);
+    for (const [kind, geo] of piecesGeometryByKind(shapes, project, height)) {
+      const style = KIND_STYLE[kind];
+      if (geo.ribbons.length) {
+        // Franja sobre el suelo; sin luz propia de la escena, se ve igual de día y de noche.
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', flat(geo.ribbons));
+        const m = new T.MeshBasicMaterial({
+          color: style.ribbon,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          side: T.DoubleSide,
+          polygonOffset: true,
+          polygonOffsetFactor: -4,
+          polygonOffsetUnits: -4,
+        });
+        const mesh = new T.Mesh(g, m);
+        mesh.renderOrder = 1;
+        this.group.add(mesh);
+        this.disposables.push(g, m);
+      }
+      if (geo.lines.length) {
+        const t = tubes(T, geo.lines, style.tubeM, style.line);
+        this.group.add(t.mesh);
+        this.disposables.push(t);
+      }
+      const glow = glowTexture(T, style.light);
+      this.disposables.push(glow);
+      addPoints(geo.lights, LIGHT_PX, glow);
+      addPoints(geo.stars, STAR_PX, goldGlow);
+      addPoints(geo.beacons, BEACON_PX, glow, 0.85);
     }
     if (snow.length) {
       const zones = snow.map((z) => ({ ...project(z.at.lat, z.at.lng), radiusM: z.radiusM }));
@@ -480,7 +583,7 @@ export class SeasonPieces {
     this.snow?.tick(dt);
   }
 
-  /** La resolución adaptativa cambia la densidad de píxeles: los focos conservan su tamaño en pantalla. */
+  /** La resolución adaptativa cambia la densidad de píxeles: focos y copos conservan su tamaño en pantalla. */
   setPixelRatio(ratio: number): void {
     for (const p of this.points) p.material.size = p.px * ratio;
     this.snow?.setPixelRatio(ratio);

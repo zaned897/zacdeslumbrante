@@ -99,10 +99,13 @@ Decisiones del dueño (18 y 19 dic 2026): **solo adornos**, en cantera y oro, so
 |---|---|
 | `modelo` | El modelo `arbol-navidad-27m` es un árbol de focos de `heightM` metros con estrella. Otro modelo se salta. |
 | `tunel` | Un arco cada 14 m sobre **todos** los tramos de la calle en `centro-alumbrado.json`. PROTO: hasta que el paquete diga el tramo. |
-| `arco` | Un arco en su ancla; sin ancla se salta. |
+| `arco` | Un arco en su ancla. Con `alleys`, un arco de callejón cada 22 m sobre esos callejones. Sin ninguno, se salta. |
 | `zona` | Contorno de focos de 16 m de radio alrededor del ancla. PROTO: hasta que el paquete traiga el área. |
-| `cascada` | Tiras de focos cada 10 m sobre sus calles; sin calles se salta. |
+| `cascada` | Lluvia de luces: tiras de focos cada 10 m sobre sus calles y sus `alleys`; sin ninguna, se salta. |
 | `fachada` | Se salta hasta elegir el edificio. |
+
+- **Callejones** (`alleys`, pedido del dueño del 28 dic): `{ near, radiusM, roadClasses }`. Son las vías de `centro-calles.json` de esas clases de OSM (`pedestrian`, `living_street`, `steps`, `footway`) cuyo punto medio queda a `radiusM` del ancla; ese archivo no trae nombres. En `navidad-2026`, las cortinas y los arcos de callejón van en los callejones peatonales a 500 m de Plaza de Armas, con `verified: false`, hasta saber cuáles son.
+- **Colores por tipo** (pedido del dueño del 28 dic, para que se distingan): árbol verde, villa roja, túnel dorado, arcos de callejón naranjas y lluvia de luces azul hielo, con estrella y faros dorados. Los trazos son tubos con grosor. PROTO: colores a ojo en `KIND_STYLE` de `seasonPieces.ts`; la paleta del paquete ya no colorea las piezas.
 
 Cada pieza que se salta lo dice en la consola (`[temporada] navidad-2026: «arco-reloj» no se dibuja: sin lugar`). Ninguna pieza recibe coordenadas que el paquete no tenga.
 

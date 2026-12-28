@@ -30,12 +30,19 @@ interface PieceCommon {
   _mock?: boolean;
 }
 
+/** Callejones por tipo de vía de OSM, cerca de un ancla (pedido del dueño, 28 dic). */
+export interface PackageAlleys {
+  near: PackageAnchor;
+  radiusM: number;
+  roadClasses: string[];
+}
+
 export type PackagePiece =
   | (PieceCommon & { type: 'tunel'; street: string; toward?: PackageAnchor | null })
-  | (PieceCommon & { type: 'arco'; model: string; at?: PackageAnchor | null })
+  | (PieceCommon & { type: 'arco'; model: string; at?: PackageAnchor | null; alleys?: PackageAlleys | null })
   | (PieceCommon & { type: 'modelo'; model: string; at: PackageAnchor; heightM?: number | null })
   | (PieceCommon & { type: 'zona'; at: PackageAnchor; models: string[]; skyBeams?: boolean })
-  | (PieceCommon & { type: 'cascada'; streets: string[] })
+  | (PieceCommon & { type: 'cascada'; streets: string[]; alleys?: PackageAlleys | null })
   | (PieceCommon & { type: 'fachada'; building: PackageAnchor; model?: string | null });
 
 export interface PackagePalette {
@@ -176,6 +183,24 @@ export async function loadNamedStreets(fetcher: Fetch = fetch): Promise<NamedStr
   }
 }
 
+/** Vías de `public/data/centro-calles.json`: clase de OSM y pares [lng, lat], sin nombre. */
+export interface ClassedRoad {
+  c: string;
+  p: Array<[number, number]>;
+}
+
+/** Todas las vías del centro; sin el archivo, ninguna (y no hay adornos en callejones). */
+export async function loadRoads(fetcher: Fetch = fetch): Promise<ClassedRoad[]> {
+  try {
+    const res = await fetcher('/data/centro-calles.json');
+    if (!res.ok) return [];
+    const body = (await res.json()) as { roads?: unknown };
+    return Array.isArray(body.roads) ? (body.roads as ClassedRoad[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export interface LatLng {
   lat: number;
   lng: number;
@@ -189,6 +214,8 @@ export type PieceShape =
   | { kind: 'tunel'; id: string; paths: LatLng[][] }
   /** Un arco suelto en un punto (`arco` con ancla). */
   | { kind: 'arco'; id: string; at: LatLng }
+  /** Arcos de callejón seguidos sobre varios tramos (`arco` con `alleys`). */
+  | { kind: 'arcos'; id: string; paths: LatLng[][] }
   /** Contorno de luces alrededor del ancla (`zona`). */
   | { kind: 'zona'; id: string; at: LatLng; radiusM: number }
   /** Cortinas de luz colgadas sobre calles (`cascada`). */
@@ -217,6 +244,7 @@ export function resolvePieces(
   pkg: SeasonPackage,
   places: ReadonlyArray<{ id: string; lat: number; lng: number }>,
   streets: ReadonlyArray<NamedStreet>,
+  roads: ReadonlyArray<ClassedRoad> = [],
 ): { shapes: PieceShape[]; skipped: SkippedPiece[] } {
   const shapes: PieceShape[] = [];
   const skipped: SkippedPiece[] = [];
@@ -228,6 +256,16 @@ export function resolvePieces(
   };
   const pathsOf = (names: string[]): LatLng[][] =>
     streets.filter((s) => names.includes(s.name) && s.p.length >= 2).map((s) => s.p.map(([lng, lat]) => ({ lat, lng })));
+  /** Callejones: vías de esas clases cuyo punto medio cae dentro del radio del ancla. */
+  const alleysOf = (alleys: PackageAlleys | null | undefined): LatLng[][] => {
+    if (!alleys) return [];
+    const center = anchor(alleys.near);
+    if (!center) return [];
+    return roads
+      .filter((r) => alleys.roadClasses.includes(r.c) && r.p.length >= 2)
+      .map((r) => r.p.map(([lng, lat]) => ({ lat, lng })))
+      .filter((path) => metersBetween(path[Math.floor(path.length / 2)], center) <= alleys.radiusM);
+  };
 
   for (const piece of pkg.pieces) {
     switch (piece.type) {
@@ -246,8 +284,10 @@ export function resolvePieces(
       }
       case 'arco': {
         const at = anchor(piece.at);
+        const alleyPaths = alleysOf(piece.alleys);
         if (at) shapes.push({ kind: 'arco', id: piece.id, at });
-        else skipped.push({ id: piece.id, reason: 'sin lugar' });
+        else if (alleyPaths.length) shapes.push({ kind: 'arcos', id: piece.id, paths: alleyPaths });
+        else skipped.push({ id: piece.id, reason: piece.alleys ? 'no hay callejones cerca de su ancla' : 'sin lugar' });
         break;
       }
       case 'zona': {
@@ -257,7 +297,7 @@ export function resolvePieces(
         break;
       }
       case 'cascada': {
-        const paths = pathsOf(piece.streets);
+        const paths = [...pathsOf(piece.streets), ...alleysOf(piece.alleys)];
         if (paths.length) shapes.push({ kind: 'cascada', id: piece.id, paths });
         else skipped.push({ id: piece.id, reason: 'sin calles' });
         break;
@@ -312,7 +352,7 @@ export function snowZones(pkg: SeasonPackage, shapes: PieceShape[], models: Read
   const radiusM = positive(params.radioM, SNOW_RADIUS_M);
   const zones: SnowZone[] = [];
   for (const shape of shapes) {
-    if (shape.kind === 'tunel' || shape.kind === 'cascada') {
+    if (shape.kind === 'tunel' || shape.kind === 'cascada' || shape.kind === 'arcos') {
       if (params.calles !== true) continue;
       for (const path of shape.paths) {
         let walked = SNOW_STREET_STEP_M;

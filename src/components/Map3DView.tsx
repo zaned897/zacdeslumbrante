@@ -40,7 +40,7 @@ import { TRANSLATIONS } from '../data/i18n';
 import { SEASONAL_TOURS_3D, TOURS_3D, ZACATECAS_3D_HOME, loadTours } from '../data/tours3d';
 import { activeSeason, backendEvents, type Season } from '../data/seasons';
 import { SeasonOverlay } from '../scene3d/SeasonOverlay';
-import { forcedNow, lightsOff, loadActivePackage, loadModelPoints, loadNamedStreets, resolvePieces, snowZones } from '../data/seasonPackages';
+import { forcedNow, lightsOff, loadActivePackage, loadModelPoints, loadNamedStreets, loadRoads, resolvePieces, snowZones } from '../data/seasonPackages';
 import {
   BANDERA_A_CUADROS,
   BANDERAZO,
@@ -758,20 +758,23 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     let cancelled = false;
     let timer: number | undefined;
     const forced = forcedNow(window.location.search);
-    void Promise.all([loadActivePackage(forced ?? new Date()), loadNamedStreets(), loadModelPoints()]).then(([pkg, streets, models]) => {
+    // centro-calles.json ya lo pidió el motor: el navegador lo sirve de su caché.
+    void Promise.all([loadActivePackage(forced ?? new Date()), loadNamedStreets(), loadModelPoints(), loadRoads()]).then(
+      ([pkg, streets, models, roads]) => {
       if (cancelled || engineRef.current !== engine) return;
       if (!pkg) {
         engine.setSeasonPieces?.(null);
         return;
       }
-      const { shapes, skipped } = resolvePieces(pkg, ZACATECAS_PLACES, streets);
+      const { shapes, skipped } = resolvePieces(pkg, ZACATECAS_PLACES, streets, roads);
       for (const s of skipped) console.info(`[temporada] ${pkg.id}: «${s.id}» no se dibuja: ${s.reason}`);
       engine.setSeasonPieces?.({ shapes, palette: pkg.style?.palette, snow: snowZones(pkg, shapes, models) });
       if (forced) return;
       // setTimeout no aguanta más de ~24 días; un paquete más largo se revisa al volver a abrir la vista.
       const wait = lightsOff(pkg).getTime() - Date.now();
       if (wait < 2_147_483_647) timer = window.setTimeout(() => engine.setSeasonPieces?.(null), Math.max(0, wait));
-    });
+      },
+    );
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
