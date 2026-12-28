@@ -81,7 +81,9 @@ def test_place_without_pattern_gets_crowd_from_a_report() -> None:
     assert (museum["crowd"], museum["signal"], museum["waitMin"]) == ("media", "live", 10)
 
 
-def test_new_report_changes_what_the_agent_proposes() -> None:
+def test_new_report_changes_what_the_agent_proposes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Mide la regla con los puestos inventados (#170); el visitante no los ve (#428).
+    monkeypatch.setenv("PLAN_MOCK_WORLD", "1")
     before = plan(NINE)
     assert before[0]["placeId"] == GORDITAS
     report(placeId=GORDITAS, kind="crowd", value="alta", at=NINE)
