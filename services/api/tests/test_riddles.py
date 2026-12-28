@@ -8,6 +8,11 @@ ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = Path(__file__).resolve().parents[1] / "app" / "fixtures" / "riddles.json"
 PLACES_TS = ROOT / "src" / "data" / "places.ts"
 KNOWLEDGE_TS = ROOT / "src" / "data" / "knowledgeBase.ts"
+# Páginas del INAH consultadas para corregir dos retos; el catálogo no las cita.
+INAH_SOURCES = {
+    "https://lugares.inah.gob.mx/en/pagina-de-elemento/4430",
+    "https://revistas.inah.gob.mx/index.php/boletinmonumentos/article/download/2150/2076/3657",
+}
 
 
 def load_bank() -> RiddleBank:
@@ -30,9 +35,10 @@ def test_place_ids_exist_in_catalog() -> None:
 
 
 def test_every_source_is_cited_in_the_repo() -> None:
-    """Cada sourceUrl es una fuente que ya citan places.ts o knowledgeBase.ts: nada inventado."""
+    """Cada sourceUrl la citan places.ts o knowledgeBase.ts, o está en INAH_SOURCES."""
     cited = set(re.findall(r"https?://[^'\s]+", PLACES_TS.read_text(encoding="utf-8")))
     cited |= set(re.findall(r"https?://[^'\s]+", KNOWLEDGE_TS.read_text(encoding="utf-8")))
+    cited |= INAH_SOURCES
     for r in load_bank().riddles:
         assert str(r.source_url) in cited, f"{r.id}: fuente no citada en el repo"
         assert r.source_note, f"{r.id}: falta sourceNote"

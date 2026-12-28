@@ -66,7 +66,7 @@ flowchart LR
 ## Banco de acertijos y trivias (#224)
 
 - **`riddles.json`:** 15 retos sobre lugares del centro: 8 acertijos (`kind: "riddle"`, la respuesta es el lugar) y 7 trivias (`kind: "trivia"`, la respuesta es un dato).
-  - Cada dato sale de `src/data/places.ts`; `sourceNote` dice de qué lugar y campo, y `sourceUrl` es la fuente oficial que ese lugar cita.
+  - Cada dato sale de `src/data/places.ts`; `sourceNote` dice de qué lugar y campo, y `sourceUrl` es la fuente oficial que ese lugar cita. Dos citan directo al INAH: `acertijo-felguerez` y `trivia-teatro-inauguracion`.
   - Las respuestas van en es y en, con variantes; se comparan sin mayúsculas, acentos ni signos (`normalize_answer` en `app/models/riddles.py`).
   - Lo usarán el acertijo del día (#209), los tesoros (#221) y las misiones (#219).
-- `tests/test_riddles.py` falla si un `placeId` no está en el catálogo, si una fuente no la cita ya el repo o si una respuesta sirve para dos lugares.
+- `tests/test_riddles.py` falla si un `placeId` no está en el catálogo, si una fuente no la cita ya el repo (ni está en `INAH_SOURCES`) o si una respuesta sirve para dos lugares.

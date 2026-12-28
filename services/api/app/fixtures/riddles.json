@@ -1,6 +1,6 @@
 {
   "_mock": true,
-  "_note": "Banco de acertijos y trivias del centro (#224). Cada dato sale de src/data/places.ts (campo indicado en sourceNote) y su sourceUrl es la fuente oficial que ese lugar cita. Las respuestas se comparan sin mayúsculas, acentos ni signos (normalize_answer en app/models/riddles.py).",
+  "_note": "Banco de acertijos y trivias del centro (#224). Cada dato sale de src/data/places.ts (campo indicado en sourceNote) y su sourceUrl es la fuente oficial que ese lugar cita, salvo dos que citan directo al INAH (Museo Felguérez e inauguración del Teatro Calderón). Las respuestas se comparan sin mayúsculas, acentos ni signos (normalize_answer en app/models/riddles.py).",
   "riddles": [
     {
       "id": "acertijo-catedral",
@@ -146,8 +146,8 @@
       "placeId": "museo-felguerez",
       "kind": "riddle",
       "question": {
-        "es": "Fui seminario y luego penal en el siglo XIX; hoy guardo arte abstracto y los Murales de Osaka. ¿Quién soy?",
-        "en": "I was a seminary and then a 19th-century prison; today I hold abstract art and the Osaka Murals. Who am I?"
+        "es": "Fui seminario hasta 1924, luego cuartel y, de 1964 a 1995, cárcel; hoy guardo arte abstracto y los Murales de Osaka. ¿Quién soy?",
+        "en": "I was a seminary until 1924, then barracks and, from 1964 to 1995, a prison; today I hold abstract art and the Osaka Murals. Who am I?"
       },
       "answers": {
         "es": [
@@ -167,8 +167,8 @@
         "es": "Estoy en la calle Colón, esquina con Seminario.",
         "en": "I'm on Calle Colón at the corner of Seminario."
       },
-      "sourceUrl": "https://maamf.com.mx/",
-      "sourceNote": "places.ts · museo-felguerez · descriptionEs, highlights y address"
+      "sourceUrl": "https://lugares.inah.gob.mx/en/pagina-de-elemento/4430",
+      "sourceNote": "INAH, Lugares: seminario, cuartel y cárcel. Murales y dirección: places.ts · museo-felguerez · descriptionEs y address"
     },
     {
       "id": "acertijo-teatro",
@@ -352,12 +352,12 @@
       "sourceNote": "places.ts · museo-francisco-goitia · highlights y descriptionEs"
     },
     {
-      "id": "trivia-teatro-arquitecto",
+      "id": "trivia-teatro-inauguracion",
       "placeId": "teatro-calderon",
       "kind": "trivia",
       "question": {
-        "es": "¿En qué año diseñó Jesús Gómez Velasco el Teatro Fernando Calderón?",
-        "en": "In what year did Jesús Gómez Velasco design the Fernando Calderón Theater?"
+        "es": "¿En qué año se inauguró el actual edificio del Teatro Fernando Calderón?",
+        "en": "In what year did the current Fernando Calderón Theater building open?"
       },
       "answers": {
         "es": [
@@ -371,8 +371,8 @@
         "es": "Fue a finales del siglo XIX, durante el Porfiriato.",
         "en": "It was at the end of the 19th century, during the Porfiriato."
       },
-      "sourceUrl": "https://capitaldezacatecas.gob.mx/municipio/servicios-turisticos/atracciones/",
-      "sourceNote": "places.ts · teatro-calderon · highlights"
+      "sourceUrl": "https://revistas.inah.gob.mx/index.php/boletinmonumentos/article/download/2150/2076/3657",
+      "sourceNote": "INAH, Boletín de Monumentos Históricos 21 (2011): obra de 1891 a 1897. Apertura el 16 de mayo de 1897: Carthalia, andreas-praefcke.de/carthalia/world/mex_zacatecas_calderon.htm"
     },
     {
       "id": "trivia-plaza-festival",
