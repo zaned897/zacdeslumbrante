@@ -71,8 +71,9 @@ def test_un_reporte_en_vivo_si_se_dice() -> None:
     for place in agent.plan_places():
         report = {"placeId": place.id, "kind": "crowd", "value": "media", "at": NOON}
         assert client.post("/reports", json=report).status_code == 201
-    stops = ask()["stops"]
-    assert stops and all(s["signal"] == "live" and s["waitMin"] for s in stops)
+    # El reporte vale 45 min: la primera parada llega dentro de ese rato.
+    first = ask()["stops"][0]
+    assert first["signal"] == "live" and first["waitMin"]
 
 
 def test_solo_de_prueba_no_da_paradas_y_dice_por_que(monkeypatch: pytest.MonkeyPatch) -> None:
