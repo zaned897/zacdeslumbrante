@@ -15,6 +15,8 @@ export function chatDisplayText(raw: string): string {
     // "[1] (https://…)": la URL ya está en la lista de fuentes
     .replace(/(\[\d{1,2}\])\s*\((https?:\/\/[^\s)]+)\)/g, '$1')
     .replace(/\((https?:\/\/[^\s)]+)\)/g, '$1')
+    // «eventos [Fuente: …].» dejaba un espacio antes del punto
+    .replace(/(\S) +(?=[.,;:](?:\s|$))/g, '$1')
     // «[1, 2]» → «[1][2]», que es como se pintan los chips
     .replace(/\[(\d{1,2}(?:\s*,\s*\d{1,2})+)\]/g, (_, list: string) => list.split(',').map((n) => `[${n.trim()}]`).join(''));
 

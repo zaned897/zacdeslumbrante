@@ -44,3 +44,8 @@ test('solo lista las fuentes que la respuesta citó, con su número', () => {
   assert.deepEqual(usedSources('Mira https://maamf.com.mx/ antes de ir.', SOURCES).map((s) => s.n), [1]);
   assert.deepEqual(usedSources('El Felguérez queda cerca.', SOURCES), []);
 });
+
+test('al quitar una cita no queda un espacio antes del punto', () => {
+  assert.equal(chatDisplayText('Hay recitales [Fuente: SIC · Revisado 2026-10-11].'), 'Hay recitales.');
+  assert.equal(chatDisplayText('Hay arte [1] . Abre a las 10:00.'), 'Hay arte [1]. Abre a las 10:00.');
+});

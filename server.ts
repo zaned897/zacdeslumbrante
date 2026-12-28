@@ -258,6 +258,7 @@ Junto al dato que respalda, cita solo la fuente que usaste, con su nombre y SU f
 [Fuente: <nombre de la fuente> · Revisado <AAAA-MM-DD>]
 Ejemplo: [Fuente: Museos de Zacatecas — Red Turística · Revisado 2026-10-15]
 Si una fuente dice «sin fecha de revisión», escríbelo así en la cita.
+Una cita respalda solo lo que ese fragmento dice. Lo que sepas por conocimiento general va en una frase aparte, sin cita, que empiece con «${lang === 'en' ? 'Not confirmed in an official source:' : 'Sin confirmar en una fuente oficial:'}», también en modo breve.
 
 PROTOCOLO DE BRECHA DE DATOS (MISSING DATA PROTOCOL):
 Si un dato específico (horario extraordinario, tarifa reciente no reportada o evento inédito) no está documentado en los portales oficiales de la base de conocimiento, declara de forma explícita la brecha:
