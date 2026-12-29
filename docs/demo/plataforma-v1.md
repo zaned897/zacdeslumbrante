@@ -2,7 +2,7 @@
 
 Primera versión de Zac que un visitante puede **usar**, no solo ver: arma un paseo con la mascota, lo recorre en la ciudad 3D y lo comparte con una liga. Es un **demo**: el paseo funciona en local, con datos de prueba del repo y sin servicios externos; el chat sí necesita la llave de Gemini. El guion de 2 minutos está en [`paseo.md`](./paseo.md).
 
-Tag y release: los publica el dueño. Notas revisadas el 29 de diciembre de 2026 contra `main` en `7d2d422`.
+Tag y release: los publica el dueño. Notas revisadas el 29 de diciembre de 2026 contra `main` en `c85ed42`.
 
 ## Qué hace
 
@@ -20,7 +20,7 @@ Tag y release: los publica el dueño. Notas revisadas el 29 de diciembre de 2026
 - **Maquetas nuevas o rehechas**: la Catedral, que carga su detalle al elegirla (#395); el Teatro Calderón (#399); el Museo Goitia (#444); cinco del centro: Palacio de Gobierno, Mercado González Ortega, Santo Domingo, Museo Pedro Coronel y San Agustín (#450); la Parroquia de Fátima (#454); y en La Bufa, el Patrocinio (#374), el Mausoleo (#375), el Museo Toma (#382) y las estatuas ecuestres (#383).
 - **Teleférico** (#458): cable directo entre las dos estaciones, sin postes en medio de la ciudad.
 - **Adornos de Navidad** (#450, #466): luces, árbol y nieve hasta el 6 de enero, más ligeros en celular.
-- **Chat**: saluda sin buscar y no muestra JSON (#443); contesta corto y con las fuentes que citó (#456); ofrece botones según el tipo de lugar (#461), y responde sobre PlataBús con horario, tarifa y transbordo con fuente (#462). Todavía no arma el paseo: manda a Planes → «Arma tu paseo».
+- **Chat**: saluda sin buscar y no muestra JSON (#443); contesta corto y con las fuentes que citó (#456); si le falta un dato, lo dice en una frase (#469); ofrece botones según el tipo de lugar (#461), y responde sobre PlataBús con horario, tarifa y transbordo con fuente (#462). Todavía no arma el paseo: manda a Planes → «Arma tu paseo».
 
 ## Qué es de prueba (`_mock`)
 

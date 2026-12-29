@@ -1,6 +1,6 @@
 # Guion: paseo de punta a punta (#279)
 
-Demo de 2 minutos para la release `plataforma-v1`. Solo usa lo que ya está en `main`: la mascota en la ciudad, «Arma tu paseo», la ruta numerada, «Otra opción» y compartir con liga. Todo sale de los datos de prueba del repo, sin red externa. Revisado el 29 de diciembre de 2026 en `7d2d422`.
+Demo de 2 minutos para la release `plataforma-v1`. Solo usa lo que ya está en `main`: la mascota en la ciudad, «Arma tu paseo», la ruta numerada, «Otra opción» y compartir con liga. Todo sale de los datos de prueba del repo, sin red externa. Revisado el 29 de diciembre de 2026 en `c85ed42`.
 
 **Antes de empezar**
 
