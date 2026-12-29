@@ -8,6 +8,7 @@ import { getStoredKnowledgeBase } from '../../data/knowledgeBase';
 import { ChatMessageItem } from '../ChatMessageItem';
 import { streamChat } from './chatStream';
 import { TopicButtons } from './TopicButtons';
+import { useFollowEnd } from './useFollowEnd';
 
 interface MapAssistantSheetProps {
   language: Language;
@@ -26,7 +27,6 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
 
   // Otro lugar, otra conversación.
   useEffect(() => {
@@ -36,14 +36,6 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
   }, [place.id]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
-
-  // Baja al llegar un mensaje o mientras se escribe el último; al «Ampliar» uno anterior, no se mueve.
-  const messageCount = useRef(0);
-  useEffect(() => {
-    const grew = messages.length !== messageCount.current;
-    messageCount.current = messages.length;
-    if (grew || messages[messages.length - 1]?.isStreaming) endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
 
   /** Llena el globo `id` con la respuesta: breve al preguntar, completa al «Ampliar» (#158). */
   const stream = async (id: string, question: string, history: ChatMessage[], brief: boolean) => {
@@ -131,6 +123,8 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
     busy || (last && (last.isStreaming || last.isError))
       ? []
       : nextTopics(place.category, messages.filter((m) => m.role === 'assistant' && !m.isError).map((m) => m.question ?? ''));
+
+  const endRef = useFollowEnd(messages, topics.length > 0);
 
   // text-carbon: Map3DView fija text-stone-900; sin esto, en modo oscuro el texto escrito
   // salía casi negro sobre el fondo oscuro de la hoja y parecía que no se escribía nada.

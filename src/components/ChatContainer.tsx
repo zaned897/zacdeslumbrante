@@ -6,6 +6,7 @@ import { chatGreeting } from '../data/chatGreeting';
 import { ChatMessageItem } from './ChatMessageItem';
 import { answeredPlace, askedAbout, nextTopics } from '../data/placeTopics';
 import { TopicButtons } from './app/TopicButtons';
+import { useFollowEnd } from './app/useFollowEnd';
 import { AnimalSprite } from './pet/AnimalSprite';
 import { activeSeason } from '../data/seasons';
 import { moodOf, toPetState } from '../pet/petEngine';
@@ -42,7 +43,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   // La mascota adoptada saluda en el chat; sin mascota, el logo (#113).
   const [pet, setPet] = useState(() => toPetState(progress.read<unknown>('pet')));
   const season = useMemo(() => activeSeason(new Date())?.id ?? null, []);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const t = TRANSLATIONS[language];
@@ -55,17 +55,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
       }),
     [],
   );
-
-  // Baja al final cuando llega un mensaje nuevo o mientras se escribe el último. Al «Ampliar»
-  // una respuesta anterior (#158) solo crece ese globo: la vista se queda donde está.
-  const messageCount = useRef(messages.length);
-  useEffect(() => {
-    const grew = messages.length !== messageCount.current;
-    messageCount.current = messages.length;
-    if (grew || messages[messages.length - 1]?.isStreaming) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages]);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -105,6 +94,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     lastMsg?.role === 'assistant' && !lastMsg.isStreaming && !lastMsg.isError && !isStreaming && !chatGreeting(lastMsg.question ?? '');
   const topicPlace = canFollowUp ? answeredPlace(lastMsg) : undefined;
   const followUps = canFollowUp && !topicPlace ? [t.followUpItinerary, t.followUpLegend, t.followUpFood] : [];
+  const messagesEndRef = useFollowEnd(messages, canFollowUp);
 
   return (
     <div className="flex-1 min-w-0 flex flex-col h-full bg-papel overflow-hidden relative">
