@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -93,6 +93,10 @@ import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
 import { IntentFilterCard, IntentFilterChips } from './map3d/IntentFilters';
 import { TodayChip, TodaySheet } from './map3d/TodaySheet';
+import { PlatabusRoutesChip } from './map3d/PlatabusRoutesChip';
+
+// Submenú de rutas de PlataBús (#474): la lista se carga solo al tocar el botón.
+const PlatabusRoutesSheet = lazy(() => import('./map3d/PlatabusRoutesSheet'));
 import { loadAgenda, type Agenda, type PlanWanted } from '../data/todayAgenda';
 import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
 import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
@@ -290,6 +294,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   /** «Hoy en Zacatecas» (#163): hoy y el fin de semana; null sin API, y entonces no hay chip. */
   const [agenda, setAgenda] = useState<Agenda | null>(null);
   const [todayOpen, setTodayOpen] = useState(false);
+  const [busRoutesOpen, setBusRoutesOpen] = useState(false);
+  const [busRoutes, setBusRoutes] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     void loadAgenda().then((a) => live && setAgenda(a));
@@ -1392,6 +1398,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               </button>
             )}
             <div className="pointer-events-auto">
+              <PlatabusRoutesChip language={language} active={busRoutes.length > 0} onOpen={() => { setMobileFiltersOpen(false); setBusRoutesOpen(true); }} />
+            </div>
+            <div className="pointer-events-auto">
               <TodayChip language={language} agenda={agenda} onOpen={() => { setMobileFiltersOpen(false); setTodayOpen(true); }} />
             </div>
           </div>
@@ -1415,7 +1424,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <IntentFilterChips
           language={language}
           filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
-          leading={<TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />}
+          leading={
+            <>
+              <PlatabusRoutesChip language={language} active={busRoutes.length > 0} onOpen={() => setBusRoutesOpen(true)} />
+              <TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />
+            </>
+          }
           active={activeIntent}
           onChange={changeIntent}
           className="absolute left-3 top-14 z-10 md:left-4 md:top-[4.25rem]"
@@ -1430,6 +1444,18 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           todayEvents={(todayEvents ?? []).map((e) => e.name[language])}
           className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
         />
+      )}
+
+      {busRoutesOpen && showFilters && (
+        <Suspense fallback={null}>
+          <PlatabusRoutesSheet
+            open
+            onClose={() => setBusRoutesOpen(false)}
+            language={language}
+            selected={busRoutes}
+            onToggle={(code) => setBusRoutes((on) => (on.includes(code) ? on.filter((c) => c !== code) : [...on, code]))}
+          />
+        </Suspense>
       )}
 
       {agenda && (
