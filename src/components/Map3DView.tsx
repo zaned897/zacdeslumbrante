@@ -756,7 +756,15 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     let cancelled = false;
     void import('../data/platabusRoutes').then(({ routeTrazo, clipToMaqueta }) => {
       const trazo = routeTrazo(code);
-      if (!cancelled && trazo) engine.setRoute(clipToMaqueta(trazo.points));
+      if (cancelled || !trazo) return;
+      const part = clipToMaqueta(trazo.points);
+      engine.setRoute(part);
+      // Encuadra el tramo visible, como el plan: desde la vista de inicio solo se veía una esquina.
+      const cam = planCamera(
+        part.map((pt, i) => ({ number: i + 1, place: { id: `${code}-${i}`, name: code, nameEs: code, lat: pt.lat, lng: pt.lng }, inCity: true })),
+        ZACATECAS_3D_HOME,
+      );
+      if (cam) void engine.flyTo(cam, 2000);
     });
     return () => {
       cancelled = true;
