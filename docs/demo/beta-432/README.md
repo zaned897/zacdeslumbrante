@@ -2,11 +2,13 @@
 
 En esta ronda pasan las 14 pruebas de la Ciudad, «Hoy» y el chat en un Android físico, con cinco observaciones para corregir. El visto bueno lo decide el dueño.
 
-- **Candidato:** `main` en `34cec96`, publicado en https://zacdes-web.onrender.com
+- **Candidato:** `main` en `34cec96`, publicado en https://zacdes-web.onrender.com durante las pruebas
 - **Fecha:** 28 de diciembre de 2026
 - **Probó:** Arturo (@arturojurardz-crypto)
 - **Teléfono:** Samsung Galaxy A55 5G (SM-A556E), Android 17 (CP2A.260605.016), Chrome 159.0.8154.112
 - **Alcance:** lo que ya está en `main`, como pidió el dueño en el issue el 28 de diciembre
+
+> **`main` cambió después de las pruebas.** Las pruebas terminaron cerca de las 19:26 y entre las 19:38 y las 19:41 (hora de Zacatecas) entraron, entre otros, el chat breve (#456) y los adornos de Navidad (#450). Este registro no cubre esos cambios. Conviene repetir las pruebas del chat (9 a 13) y agregar los adornos.
 
 «Reporte» quiere decir que Arturo lo probó y lo contó, sin captura.
 
@@ -42,6 +44,8 @@ Se recorrieron la bienvenida, la ciudad, los filtros, la ficha, el asistente y l
 
 ## Observaciones
 
+Son de `34cec96`. El #456 cambió el largo de las respuestas, las fuentes y el formato del texto, así que puede haber resuelto los puntos 2, 3 y 4. No se ha comprobado en el teléfono.
+
 1. **El chat se contradice con las fechas de la Catedral.** Dice que se construyó entre los siglos XVII y XVIII en [una respuesta](android-leyenda.jpg), y entre los siglos XVIII y XIX en [otra](android-horario-inicio.jpg).
 2. **Un enlace sale mal formado.** El de turismo.zacatecas.gob.mx termina en [`/.*`](android-horario.jpg). `src/components/ChatMessageItem.tsx` toma el asterisco como parte de la dirección.
 3. **Hay fuentes que no parecen del tema.** En la pregunta del horario salen «Trámites y Servicios Catastrales» y un título con texto de menú, «BoletinesMenú Acordeón INAH CompletoBanner 37 FILAH» ([captura](android-fuentes.jpg)).
@@ -58,7 +62,7 @@ Se recorrieron la bienvenida, la ciudad, los filtros, la ficha, el asistente y l
 
 - «Arma tu paseo» y compartir el paseo de tres paradas: esperan al #428.
 - La hoja «Hoy en Zacatecas» con un evento: falta uno vigente con fuente.
-- Adornos de Navidad: no están en `main` (PR #450).
+- Adornos de Navidad: no estaban en `34cec96`; entraron después con el #450.
 - Safari en iPhone.
 - Red lenta y primera visita sin archivos guardados.
 - LCP, INP y CLS: no se midieron, ni en campo ni en laboratorio.
