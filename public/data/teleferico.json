@@ -1,6 +1,6 @@
 {
  "_mock": false,
- "updatedAt": "2026-11-13",
+ "updatedAt": "2026-12-28",
  "note": "Datos públicos con fuente. Lo marcado con verify:true hay que confirmarlo con la operadora antes de presentarlo como vigente.",
  "sources": {
   "poma": {
@@ -10,7 +10,7 @@
   },
   "rm": {
    "name": "remontees-mecaniques.net, reportaje TCD8 Teleférico Zacatecas",
-   "url": "https://www.remontees-mecaniques.net/bdd/reportage-7765.html",
+   "url": "https://www.remontees-mecaniques.net/bdd/reportage-tcd8-teleferico-zacatecas-poma-7765.html",
    "date": "2018"
   },
   "tbn": {
@@ -39,6 +39,7 @@
    "lng": -102.57352,
    "lat": 22.7785,
    "elevationM": 2486,
+   "buildingIds": [7617],
    "overtureId": "f81f0680-1c11-427d-a6e3-497e1c3a4252",
    "source": [
     "overture",
@@ -54,6 +55,7 @@
    "lng": -102.56742,
    "lat": 22.77879,
    "elevationM": 2582,
+   "buildingIds": [7724, 7725, 7726, 11439],
    "overtureId": "d18b0a49-fd39-45f6-b47e-43f92cd32d26",
    "source": [
     "overture",
@@ -64,17 +66,17 @@
  "towers": [
   {
    "id": "P1",
-   "lng": -102.57149,
-   "lat": 22.7786,
+   "lng": -102.573286,
+   "lat": 22.778511,
    "_mock": true,
-   "note": "posición aproximada"
+   "note": "mástil pegado a la estación (rm y foto de POMA); posición aproximada, a unos 24 m"
   },
   {
    "id": "P2",
-   "lng": -102.56945,
-   "lat": 22.77869,
+   "lng": -102.567654,
+   "lat": 22.778779,
    "_mock": true,
-   "note": "posición aproximada"
+   "note": "mástil pegado a la estación (rm y foto de POMA); posición aproximada, a unos 24 m"
   }
  ],
  "line": {
