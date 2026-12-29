@@ -416,13 +416,14 @@ export default function App() {
   );
 
   const handleSendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, label?: string) => {
       if (!text.trim() || isStreaming) return;
 
       const userMsg: ChatMessage = {
         id: `user-${Date.now()}`,
         role: 'user',
         content: text.trim(),
+        ...(label ? { label } : {}),
         timestamp: Date.now(),
       };
 

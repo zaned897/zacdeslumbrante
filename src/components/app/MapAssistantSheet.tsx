@@ -3,9 +3,11 @@ import { ArrowUp, Square, X } from 'lucide-react';
 import { ChatMessage, Language, Place } from '../../types';
 import { TRANSLATIONS } from '../../data/i18n';
 import { chatGreeting } from '../../data/chatGreeting';
+import { nextTopics } from '../../data/placeTopics';
 import { getStoredKnowledgeBase } from '../../data/knowledgeBase';
 import { ChatMessageItem } from '../ChatMessageItem';
 import { streamChat } from './chatStream';
+import { TopicButtons } from './TopicButtons';
 
 interface MapAssistantSheetProps {
   language: Language;
@@ -96,7 +98,7 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
     }
   };
 
-  const send = async (question: string) => {
+  const send = async (question: string, label?: string) => {
     const q = question.trim();
     if (!q || busy) return;
     const now = Date.now();
@@ -104,7 +106,7 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
     const history = messages;
     setMessages((prev) => [
       ...prev,
-      { id: `u-${now}`, role: 'user', content: q, timestamp: now },
+      { id: `u-${now}`, role: 'user', content: q, timestamp: now, ...(label ? { label } : {}) },
       { id: aId, role: 'assistant', content: '', timestamp: now, isStreaming: true, brief: true, question: q },
     ]);
     setInput('');
@@ -123,7 +125,12 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
     if (!result.ok && !result.received) setMessages((prev) => prev.map((m) => (m.id === id ? target : m)));
   };
 
-  const suggestions = [t.mapAssistantSuggest1, t.mapAssistantSuggest2, t.mapAssistantSuggest3];
+  // «Saber más» (#429): al abrir y bajo la última respuesta, sin los temas ya contestados.
+  const last = messages[messages.length - 1];
+  const topics =
+    busy || (last && (last.isStreaming || last.isError))
+      ? []
+      : nextTopics(place.category, messages.filter((m) => m.role === 'assistant' && !m.isError).map((m) => m.question ?? ''));
 
   // text-carbon: Map3DView fija text-stone-900; sin esto, en modo oscuro el texto escrito
   // salía casi negro sobre el fondo oscuro de la hoja y parecía que no se escribía nada.
@@ -147,30 +154,15 @@ export const MapAssistantSheet: React.FC<MapAssistantSheetProps> = ({ language, 
       </header>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-3 pt-3">
-        {messages.length === 0 ? (
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => send(s)}
-                className="px-3 py-1.5 text-xs font-semibold text-cantera bg-superficie border border-linea rounded-full hover:bg-caliza cursor-pointer"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        ) : (
-          messages.map((m) => (
-            <ChatMessageItem
-              key={m.id}
-              message={m}
-              language={language}
-              onPlaceClick={() => undefined}
-              onExpand={busy || chatGreeting(m.question ?? '') ? undefined : () => expand(m.id)}
-            />
-          ))
-        )}
+        {messages.map((m) => (
+          <ChatMessageItem
+            key={m.id}
+            message={m}
+            language={language}
+            onExpand={busy || chatGreeting(m.question ?? '') ? undefined : () => expand(m.id)}
+          />
+        ))}
+        <TopicButtons language={language} placeName={name} topics={topics} onAsk={send} />
         <div ref={endRef} />
       </div>
 
