@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "morismas-2026",
+  "seasonId": "morismas",
+  "year": 2026,
+  "name": {
+    "es": "Morismas de Bracho",
+    "en": "Morismas de Bracho"
+  },
+  "dateLabel": {
+    "es": "fin de agosto",
+    "en": "late August"
+  },
+  "starts": "2026-08-26",
+  "ends": "2026-08-31",
+  "priority": 10,
+  "provisional": true,
+  "source": {
+    "note": "Por confirmar con el calendario oficial de la Secretaría de Turismo de Zacatecas y la cofradía de San Juan Bautista"
+  },
+  "accent": "#DC2626",
+  "effects": [
+    {
+      "type": "papelPicado"
+    }
+  ],
+  "_mock": true
+}

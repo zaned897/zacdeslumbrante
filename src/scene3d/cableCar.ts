@@ -1,5 +1,7 @@
 import type * as THREE from 'three';
+import { setFootprints } from './buildingFocus';
 import { parseCabinConfig, type CabinConfig } from './cableCabins';
+import { addMast, addStation, CABLE_HALF_GAUGE_M, PieceKit, STATION_RAIL_M, type CableCarMaterials } from './cableCarModel';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { TRANSLATIONS } from '../data/i18n';
 import type { Language } from '../types';
@@ -7,7 +9,8 @@ import type { SceneTimeOfDay } from '../types/scene3d';
 
 interface Site { id: string; lat: number; lng: number }
 interface CableCarFile {
-  stations: Array<Site & { elevationM: number }>;
+  /** `buildingIds`: huellas de centro-edificios.json que ocupa la estación; la maqueta las sustituye. */
+  stations: Array<Site & { elevationM: number; buildingIds: number[] }>;
   towers: Array<Site & { _mock: true }>;
   line: { lengthM: number };
 }
@@ -30,6 +33,8 @@ export interface CableCarLayer {
 
 /** Tolerancia en píxeles para tocar el cable, que mide menos de un píxel a la distancia habitual. */
 const CABLE_PICK_PX = 14;
+/** Un mástil más lejos que esto de su estación ya estaría sobre la ciudad, donde no hay ninguno. */
+const MAST_MAX_FROM_STATION_M = 40;
 interface Options {
   T: typeof THREE;
   scene: THREE.Scene;
@@ -38,6 +43,8 @@ interface Options {
   height(x: number, z: number): number;
   ground: THREE.Mesh;
   buildings: THREE.Mesh | null;
+  /** Primer vértice de cada huella en `buildings` (como en monuments.ts). */
+  starts: Int32Array;
 }
 const record = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -48,7 +55,8 @@ const site = (v: unknown): v is Record<string, unknown> & Site => record(v)
 export function parseCableCarFile(value: unknown): CableCarFile {
   if (!record(value) || value._mock !== false || !Array.isArray(value.stations)
     || value.stations.length !== 2 || !value.stations.every(s => site(s)
-      && finite(s.elevationM) && s.elevationM > 2300 && s.elevationM < 2800)
+      && finite(s.elevationM) && s.elevationM > 2300 && s.elevationM < 2800
+      && Array.isArray(s.buildingIds) && s.buildingIds.every(id => Number.isInteger(id) && Number(id) >= 0))
     || value.stations[0].id !== 'grillo' || value.stations[1].id !== 'bufa'
     || !Array.isArray(value.towers) || value.towers.length !== 2
     || !value.towers.every(t => site(t) && t._mock === true)
@@ -72,20 +80,24 @@ const overlaps = (a: Bounds, b: Bounds) => a.minX <= b.maxX && a.maxX >= b.minX
 function build(options: Options, data: CableCarFile): CableCarLayer {
   const { T, project, height } = options;
   const group = new T.Group(); group.name = 'cableCar';
-  // PROTO #262: arquitectura, gálibo, tensión y torres ilustrativos; cotas y estaciones del JSON.
-  group.userData = { _mock: true, note: 'Estaciones ilustrativas; P1/P2 en posición aproximada' };
+  // PROTO #262: medidas, gálibo y tensión ilustrativos; cotas y estaciones del JSON.
+  group.userData = { _mock: true, note: 'Estaciones ilustrativas; mástiles junto a su estación, en posición aproximada' };
   const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
   const instances: THREE.InstancedMesh[] = [], labels: CSS2DObject[] = [];
   const lights: THREE.PointLight[] = [], stationGroups: THREE.Object3D[] = [];
   let selectHandler: (() => void) | null = null;
+  const footprints = options.buildings?.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
+  const saved = new Map<number, Float32Array>(), replaced = data.stations.flatMap(s => s.buildingIds);
   let disposed = false;
   const dispose = () => {
     if (disposed) return; disposed = true;
     selectHandler = null;
+    if (footprints) setFootprints(footprints, options.starts, saved, replaced, true);
     group.removeFromParent(); labels.forEach(l => l.element.remove()); lights.forEach(l => l.dispose());
     instances.forEach(m => m.dispose()); geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());
   };
   try {
+    if (footprints) setFootprints(footprints, options.starts, saved, replaced, false);
     const stations = data.stations.map(s => {
       const p = project(s.lat, s.lng);
       return { id: s.id, elevationM: s.elevationM, position: new T.Vector3(p.x, options.elevationY(s.elevationM), p.z) };
@@ -98,12 +110,14 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
     const supports = [start.clone(), ...data.towers.map(t => {
       const p = project(t.lat, t.lng);
       const f = ((p.x - start.x) * direction.x + (p.z - start.z) * direction.z) / span;
-      if (f <= 0 || f >= 1) throw new Error('Torre fuera de la línea');
-      return new T.Vector3(p.x, Math.max(start.y + (end.y - start.y) * f + 20, height(p.x, p.z) + 20), p.z);
+      // Los dos apoyos reales están pegados a las estaciones: el cable cruza la ciudad de un solo tramo.
+      if (f <= 0 || f >= 1) throw new Error('Mástil fuera de la línea');
+      if (Math.min(f, 1 - f) * span > MAST_MAX_FROM_STATION_M) throw new Error('Mástil lejos de su estación');
+      return new T.Vector3(p.x, f < 0.5 ? start.y : end.y, p.z);
     }), end.clone()];
-    // Piso a cota real; riel ilustrativo 14 m sobre el piso. No se cambian las cotas para eludir obstáculos.
-    supports[0].y += 14; supports[3].y += 14;
-    if (supports[2].clone().sub(supports[1]).dot(direction) <= 0) throw new Error('Torres desordenadas');
+    // Piso a cota real y cable ilustrativo a STATION_RAIL_M del piso. No se cambian las cotas para eludir obstáculos.
+    supports.forEach(p => { p.y += STATION_RAIL_M; });
+    if (supports[2].clone().sub(supports[1]).dot(direction) <= 0) throw new Error('Mástiles desordenados');
     const corridor: Bounds = { minX: Math.min(...supports.map(p => p.x)) - 12,
       maxX: Math.max(...supports.map(p => p.x)) + 12, minZ: Math.min(...supports.map(p => p.z)) - 12,
       maxZ: Math.max(...supports.map(p => p.z)) + 12, top: 0 };
@@ -122,7 +136,8 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
           b.minX = Math.min(b.minX, vertex.x); b.maxX = Math.max(b.maxX, vertex.x);
           b.minZ = Math.min(b.minZ, vertex.z); b.maxZ = Math.max(b.maxZ, vertex.z); b.top = Math.max(b.top, vertex.y);
         }
-        if (overlaps(b, corridor)) obstacles.push(b);
+        // Una huella oculta queda en un solo punto: ya no estorba.
+        if ((b.minX < b.maxX || b.minZ < b.maxZ) && overlaps(b, corridor)) obstacles.push(b);
       }
     }
     // #263: include the hanging cabin (5.2 m), sway and its rotated footprint.
@@ -139,47 +154,31 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
         const count = Math.ceil(length / 2);
         for (let i = s ? 1 : 0; i <= count; i++) {
           const t = i / count;
-          points.push(p.clone().lerp(q, t).addScaledVector(normal, side * 7)
+          points.push(p.clone().lerp(q, t).addScaledVector(normal, side * CABLE_HALF_GAUGE_M)
             .setY(catenaryY(t, length, p.y, q.y, length * 5)));
         }
       }
       return points;
     };
-    let cables: [THREE.Vector3[], THREE.Vector3[]] = [makeCable(-1), makeCable(1)];
-    const safe = () => cables.every(points => points.slice(1).every((q, i) =>
+    const cables: [THREE.Vector3[], THREE.Vector3[]] = [makeCable(-1), makeCable(1)];
+    const safe = cables.every(points => points.slice(1).every((q, i) =>
       Math.min(points[i].y, q.y) >= clearance(points[i], q)));
-    // Solo las torres aproximadas pueden crecer; nunca se aplana la catenaria sobre el relieve.
-    for (let attempt = 0; !safe() && attempt < 20; attempt++) {
-      supports[1].y += 5; supports[2].y += 5;
-      cables = [makeCable(-1), makeCable(1)];
-    }
-    if (!safe()) throw new Error('No hay gálibo seguro con las cotas publicadas de las estaciones');
+    if (!safe) throw new Error('No hay gálibo seguro con las cotas publicadas de las estaciones');
     const material = (color: string) => {
       const m = new T.MeshLambertMaterial({ color }); materials.add(m); return m;
     };
-    const stone = material('#C98B78'), roof = material('#9A3412'), steel = material('#57534E');
+    const stone = material('#C98B78'), roof = material('#9A3412'), steel = material('#8A9096');
+    const wood = material('#B07A43'), smoke = material('#4A5157'), shed = material('#3F7F61');
     const cableMat = material('#1C1917'), windowMat = material('#3F2A1E');
-    const boxGeometry = new T.BoxGeometry(1, 1, 1); geometries.add(boxGeometry);
-    const box = (parent: THREE.Object3D, size: [number, number, number], p: [number, number, number], mat: THREE.Material) => {
-      const mesh = new T.Mesh(boxGeometry, mat); mesh.scale.set(...size); mesh.position.set(...p); parent.add(mesh);
-    };
-    const beams: Array<[THREE.Vector3, THREE.Vector3]> = [];
-    for (const p of supports.slice(1, -1)) {
-      const base = height(p.x, p.z), tall = p.y - base - 1;
-      const corner = (x: number, z: number, y: number) => new T.Vector3(p.x + x, base + y, p.z + z);
-      for (const x of [-3, 3]) for (const z of [-3, 3]) beams.push([corner(x, z, 0), corner(x, z, tall)]);
-      for (let y = 0; y < tall; y += 8) {
-        const top = Math.min(tall, y + 8);
-        for (const sign of [-1, 1]) {
-          beams.push([corner(-3, sign * 3, y), corner(3, sign * 3, top)],
-            [corner(3, sign * 3, y), corner(-3, sign * 3, top)],
-            [corner(sign * 3, -3, y), corner(sign * 3, 3, top)],
-            [corner(sign * 3, 3, y), corner(sign * 3, -3, top)]);
-        }
-      }
-      beams.push([p.clone().addScaledVector(normal, -10).add(new T.Vector3(0, -1, 0)),
-        p.clone().addScaledVector(normal, 10).add(new T.Vector3(0, -1, 0))]);
-    }
+    const materials3d: CableCarMaterials = { stone, roof, steel, wood, smoke, shed, window: windowMat };
+    const own = (geometry: THREE.BufferGeometry) => { geometries.add(geometry); };
+    supports.slice(1, -1).forEach((p, i) => {
+      const mast = new T.Group(); mast.name = `mast-${data.towers[i].id}`; mast.position.copy(p);
+      mast.rotation.y = Math.atan2(direction.x, direction.z); group.add(mast);
+      const kit = new PieceKit(T);
+      addMast(kit, materials3d, p.y - height(p.x, p.z) + 1);
+      kit.merge(mast, own);
+    });
     const batch = (segments: Array<[THREE.Vector3, THREE.Vector3]>, radius: number, mat: THREE.Material) => {
       const geometry = new T.CylinderGeometry(radius, radius, 1, 6); geometries.add(geometry);
       const mesh = new T.InstancedMesh(geometry, mat, segments.length); instances.push(mesh);
@@ -192,26 +191,22 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
       });
       mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); group.add(mesh);
     };
-    batch(beams, 0.45, steel);
-    batch(cables.flatMap(points => points.slice(1).map((q, i): [THREE.Vector3, THREE.Vector3] => [points[i], q])), 0.65, cableMat);
+    batch(cables.flatMap(points => points.slice(1).map((q, i): [THREE.Vector3, THREE.Vector3] => [points[i], q])), 0.4, cableMat);
     stations.forEach((station, i) => {
       const g = new T.Group(); g.position.copy(station.position);
       g.rotation.y = Math.atan2(direction.x, direction.z) + (i ? Math.PI : 0); group.add(g); stationGroups.push(g);
       // Basamento hasta la ladera: el piso conserva su cota aunque el DEM esté más abajo.
-      const groundY = Math.min(...[-15, 15].flatMap(x => [-20, 10].map(z => {
+      const groundY = Math.min(...[-25, 25].flatMap(x => [-20, 10].map(z => {
         const wx = station.position.x + x * Math.cos(g.rotation.y) + z * Math.sin(g.rotation.y);
         const wz = station.position.z - x * Math.sin(g.rotation.y) + z * Math.cos(g.rotation.y);
         return height(wx, wz);
       })));
       const foundation = Math.max(2, station.position.y - groundY + 1);
-      box(g, [30, foundation, 30], [0, -foundation / 2, -5], stone);
-      // Sala abierta hacia +Z: el cable entra sin atravesar una pared ni el techo.
-      box(g, [3, 21, 30], [-13.5, 10.5, -5], stone); box(g, [3, 21, 30], [13.5, 10.5, -5], stone);
-      box(g, [24, 21, 3], [0, 10.5, -18.5], stone);
-      box(g, [34, 3, 34], [0, 22.5, -5], roof);
-      for (const x of [-15.1, 15.1]) for (const z of [-12, -4, 4]) box(g, [0.3, 5, 4], [x, 12, z], windowMat);
+      const kit = new PieceKit(T);
+      addStation(kit, materials3d, foundation, i === 1);
+      kit.merge(g, own);
     });
-    const anchors = [start.clone().add(new T.Vector3(0, 36, 0)), end.clone().add(new T.Vector3(0, 36, 0)),
+    const anchors = [start.clone().add(new T.Vector3(0, 26, 0)), end.clone().add(new T.Vector3(0, 26, 0)),
       cables[0][Math.floor(cables[0].length / 2)].clone().add(new T.Vector3(0, 25, 0))];
     anchors.forEach(p => {
       const el = document.createElement('button');
@@ -228,12 +223,12 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
         .forEach((text, i) => { labels[i].element.textContent = text; });
     };
     // De noche (pedido del dueño): estaciones bañadas de luz cálida, focos a lo largo del cable y
-    // balizas rojas en las torres, para que la línea se lea sobre la ciudad oscura. PROTO: ilustrativo.
+    // balizas rojas en los mástiles, para que la línea se lea sobre la ciudad oscura. PROTO: ilustrativo.
     const lampMat = new T.MeshBasicMaterial({ color: '#FFD08A' }); materials.add(lampMat);
     const beaconMat = new T.MeshBasicMaterial({ color: '#FF4D2E' }); materials.add(beaconMat);
     const lampGeometry = new T.SphereGeometry(2.4, 6, 4); geometries.add(lampGeometry);
     const lampPoints = cables.flatMap(points => points.filter((_, i) => i % 2 === 1));
-    const beaconPoints = supports.slice(1, -1).map(p => p.clone().add(new T.Vector3(0, 1.5, 0)));
+    const beaconPoints = supports.slice(1, -1).map(p => p.clone().add(new T.Vector3(0, 4.5, 0)));
     const lamps = new T.Group(); group.add(lamps);
     for (const [points, mat, scale] of [[lampPoints, lampMat, 1], [beaconPoints, beaconMat, 1.6]] as const) {
       if (!points.length) continue;
@@ -244,7 +239,7 @@ function build(options: Options, data: CableCarFile): CableCarLayer {
     }
     const stationLights = stations.map(station => {
       const light = new T.PointLight('#FFC27A', 0, 140, 1.4); light.visible = false;
-      light.position.copy(station.position).add(new T.Vector3(0, 30, 0)); group.add(light); lights.push(light); return light;
+      light.position.copy(station.position).add(new T.Vector3(0, 20, 0)); group.add(light); lights.push(light); return light;
     });
     const setTimeOfDay = (time: SceneTimeOfDay) => {
       const night = time === 'night', dusk = time === 'dusk';

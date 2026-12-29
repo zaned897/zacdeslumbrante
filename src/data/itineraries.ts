@@ -93,8 +93,8 @@ export const SUGGESTED_ITINERARIES: SuggestedItinerary[] = [
             placeName: 'Museo de Arte Abstracto Manuel Felguérez',
             activityEs: 'Encuentro con las vanguardias del siglo XX y los monumentales Murales de Osaka.',
             activityEn: 'Experience 20th-century Latin American abstract art and the monumental Osaka Murals.',
-            tipsEs: 'El edificio combina una antigua penitenciaría porfiriana con arquitectura contemporánea.',
-            tipsEn: 'The compound combines a 19th-century penitentiary with skylit contemporary galleries.',
+            tipsEs: 'El edificio, antiguo seminario y cárcel de 1964 a 1995, combina muros históricos con arquitectura contemporánea.',
+            tipsEn: 'The building, a former seminary and a prison from 1964 to 1995, combines historic walls with skylit contemporary galleries.',
           },
           {
             time: '19:30 - 21:30',
