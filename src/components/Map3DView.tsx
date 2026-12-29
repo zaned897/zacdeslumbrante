@@ -757,6 +757,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     if (!engine?.setSeasonPieces) return;
     let cancelled = false;
     let timer: number | undefined;
+    // PROTO: ?adornos=0 los apaga, para comparar los fps con ?stats=1.
+    if (new URLSearchParams(window.location.search).get('adornos') === '0') return;
     const forced = forcedNow(window.location.search);
     // centro-calles.json ya lo pidió el motor: el navegador lo sirve de su caché.
     void Promise.all([loadActivePackage(forced ?? new Date()), loadNamedStreets(), loadModelPoints(), loadRoads()]).then(

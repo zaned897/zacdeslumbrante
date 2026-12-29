@@ -107,6 +107,9 @@ Decisiones del dueño (18 y 19 dic 2026): **solo adornos**, en cantera y oro, so
 - **Callejones** (`alleys`, pedido del dueño del 28 dic): `{ near, radiusM, roadClasses }`. Son las vías de `centro-calles.json` de esas clases de OSM (`pedestrian`, `living_street`, `steps`, `footway`) cuyo punto medio queda a `radiusM` del ancla; ese archivo no trae nombres. En `navidad-2026`, las cortinas y los arcos de callejón van en los callejones peatonales a 500 m de Plaza de Armas, con `verified: false`, hasta saber cuáles son.
 - **Colores por tipo** (pedido del dueño del 28 dic, para que se distingan): árbol verde, villa roja, túnel dorado, arcos de callejón naranjas y lluvia de luces azul hielo, con estrella y faros dorados. Los trazos son tubos con grosor. PROTO: colores a ojo en `KIND_STYLE` de `seasonPieces.ts`; la paleta del paquete ya no colorea las piezas.
 
+- **Celular** (la noche iba lenta en el celular del dueño, 28 dic): con pantalla táctil y lado corto menor de 820 px se usa `LITE_BUDGET` de `seasonPieces.ts`: arcos de callejón cada 32 m con 7 focos, tiras de luz cada 18 m con 4 focos, focos de 7 px, faros de 80 px y hasta 1000 copos de 3 px. En computadora, `FULL_BUDGET` (cada 22 m con 9 focos, tiras cada 12 m con 5, focos de 9 px, hasta 2400 copos). Los focos descartan el borde transparente del halo (`alphaTest`).
+  - **PROTO:** `?adornos=ligero` o `?adornos=completo` fijan el presupuesto, y `?adornos=0` apaga los adornos, para comparar con `?stats=1` (fps) y `?hora=noche`.
+
 Cada pieza que se salta lo dice en la consola (`[temporada] navidad-2026: «arco-reloj» no se dibuja: sin lugar`). Ninguna pieza recibe coordenadas que el paquete no tenga.
 
 ## Regenerar el JSON Schema

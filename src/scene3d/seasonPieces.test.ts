@@ -2,7 +2,7 @@
 // Geometría de los adornos de temporada (#212). Corren en CI con `bun run test`.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { archGeometry, discTriangles, snowFlakeCounts, SNOW_MAX_FLAKES, piecesGeometry, ribbonTriangles, sampleAlong, treeGeometry, TUNNEL_STEP_M } from './seasonPieces.ts';
+import { archGeometry, discTriangles, FULL_BUDGET, LITE_BUDGET, pieceBudget, snowFlakeCounts, SNOW_MAX_FLAKES, piecesGeometry, ribbonTriangles, sampleAlong, treeGeometry, TUNNEL_STEP_M } from './seasonPieces.ts';
 
 const flat = () => 100;
 const project = (lat: number, lng: number) => ({ x: lng * 100_000, z: -lat * 100_000 });
@@ -97,5 +97,27 @@ describe('nieve', () => {
     const zones = Array.from({ length: 200 }, () => ({ at: { lat: 0, lng: 0 }, radiusM: 45 }));
     const total = snowFlakeCounts(zones).reduce((x, y) => x + y, 0);
     assert.ok(total <= SNOW_MAX_FLAKES);
+  });
+});
+
+describe('presupuesto (celular)', () => {
+  test('celular con toque usa el ligero; computadora o ?adornos los fija', () => {
+    assert.equal(pieceBudget('', true, 390), LITE_BUDGET);
+    assert.equal(pieceBudget('', false, 390), FULL_BUDGET);
+    assert.equal(pieceBudget('', true, 1024), FULL_BUDGET);
+    assert.equal(pieceBudget('?adornos=completo', true, 390), FULL_BUDGET);
+    assert.equal(pieceBudget('?adornos=ligero', false, 1440), LITE_BUDGET);
+  });
+  test('el ligero dibuja menos focos en callejones y menos copos', () => {
+    const path = [{ lat: 0, lng: 0 }, { lat: 0, lng: 0.002 }];
+    const shapes = [
+      { kind: 'arcos' as const, id: 'a', paths: [path] },
+      { kind: 'cascada' as const, id: 'c', paths: [path] },
+    ];
+    const full = piecesGeometry(shapes, project, flat, FULL_BUDGET).lights.length;
+    const lite = piecesGeometry(shapes, project, flat, LITE_BUDGET).lights.length;
+    assert.ok(lite < full * 0.6);
+    const zones = Array.from({ length: 50 }, () => ({ at: { lat: 0, lng: 0 }, radiusM: 45 }));
+    assert.ok(snowFlakeCounts(zones, LITE_BUDGET.maxFlakes).reduce((a, b) => a + b, 0) <= LITE_BUDGET.maxFlakes);
   });
 });
