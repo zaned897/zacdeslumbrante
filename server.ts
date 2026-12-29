@@ -224,7 +224,7 @@ app.post('/api/chat/stream', async (req, res) => {
 FRAGMENTOS RECUPERADOS DE LAS FUENTES OFICIALES (de la última ingesta):
 ${promptContext(hits)}
 
-Basa tu respuesta primero en estos fragmentos y cita con su número, p. ej. [1], solo los que de verdad usaste. Cada fragmento trae la fecha de revisión de su fuente («Revisado AAAA-MM-DD»): úsala tal cual en la cita. Lo que no esté en ellos y venga de tu conocimiento general, márcalo como tal; si el dato no aparece, aplica el protocolo de brecha de datos.`
+Basa tu respuesta primero en estos fragmentos y cita con su número, p. ej. [1], solo los que de verdad usaste. Cada fragmento trae la fecha de revisión de su fuente («Revisado AAAA-MM-DD»): úsala tal cual en la cita. Lo que no esté en ellos y venga de tu conocimiento general, márcalo como tal; si el dato no aparece, dilo como indica «SI FALTA EL DATO».`
       : platabus
       ? platabusInstruction(lang, zacatecasToday())
       : place
@@ -269,9 +269,8 @@ Ejemplo: [Fuente: Museos de Zacatecas — Red Turística · Revisado 2026-10-15]
 Si una fuente dice «sin fecha de revisión», escríbelo así en la cita.
 Una cita respalda solo lo que ese fragmento dice. Lo que sepas por conocimiento general va en una frase aparte, sin cita, que empiece con «${lang === 'en' ? 'Not confirmed in an official source:' : 'Sin confirmar en una fuente oficial:'}», también en modo breve.
 
-PROTOCOLO DE BRECHA DE DATOS (MISSING DATA PROTOCOL):
-Si un dato específico (horario extraordinario, tarifa reciente no reportada o evento inédito) no está documentado en los portales oficiales de la base de conocimiento, declara de forma explícita la brecha:
-"Dato no disponible en los registros oficiales consultados; por favor verifique directamente en [dominio oficial]."
+SI FALTA EL DATO:
+Solo si lo que se preguntó no está en ninguna fuente, dilo al final en una frase corta y natural, nombrando el dato: ${lang === 'en' ? '«I couldn\'t find <detail> in the official sources; please check <official domain>.»' : '«No encontré <dato> en las fuentes oficiales; confírmalo en <dominio oficial>.»'}
 
 METADATOS ESPACIALES PARA EL MAPA:
 Al final de tu respuesta, en una línea separada, incluye los identificadores de lugares de Zacatecas que mencionaste para que el mapa interactivo los enfoque automáticamente:

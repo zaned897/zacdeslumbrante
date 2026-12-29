@@ -1,5 +1,5 @@
 import React, { useId, useState } from 'react';
-import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, AlertTriangle, Box, ChevronDown, Ellipsis, Flag, Maximize2 } from 'lucide-react';
+import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, Box, ChevronDown, Ellipsis, Flag, Maximize2 } from 'lucide-react';
 import { ChatMessage, KnowledgeBaseURL, Language, Place, SourceCitation } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
 import { chatDisplayText, namedSources, usedSources } from '../data/chatDisplayText';
@@ -157,8 +157,6 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
   }
   const matchedPlaces = ZACATECAS_PLACES.filter((p) => placeIds.includes(p.id));
 
-  const hasDataGap = /\[GAP_DECLARADO:[^\]]+\]|Dato no disponible en los registros oficiales/i.test(rawText);
-
   const sources = resolveSources(message, rawText, knowledgeBase);
 
   const cleaned = chatDisplayText(rawText);
@@ -222,16 +220,6 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
               <span key={i} className="w-1.5 h-1.5 rounded-full bg-linea animate-bounce" style={{ animationDelay: `${i * 120}ms` }} />
             ))}
           </span>
-        )}
-
-        {hasDataGap && (
-          <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-950 dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">{t.dataGapTitle}</p>
-              <p className="text-[11px]">{t.dataGapNotice}</p>
-            </div>
-          </div>
         )}
 
         {/* Pie (#429): fuentes plegadas y, en ⋯, Ampliar, Copiar y el canal de corrección (#98). */}
