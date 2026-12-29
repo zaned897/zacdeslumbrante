@@ -12,6 +12,7 @@ from app.routers import (
     photos,
     recommendations,
     reports,
+    season_packages,
     street_life,
     tours,
     towns,
@@ -38,6 +39,7 @@ app.include_router(museums.router)
 app.include_router(photos.router)
 app.include_router(recommendations.router)
 app.include_router(reports.router)
+app.include_router(season_packages.router)
 app.include_router(street_life.router)
 app.include_router(tours.router)
 app.include_router(towns.router)

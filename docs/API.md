@@ -475,6 +475,16 @@ El agente arma el paseo con **reglas simples, sin LLM**. Las reglas son las de `
   - la estancia es fija por tipo de parada;
   - el presupuesto compara la tarifa de entrada: hasta $50 es `$`, hasta $150 es `$$`.
 
+### GET /api/py/season-packages/active?at=  · mock · dueño: Claude Code (#212)
+El paquete de temporada encendido en `at` (formato en `docs/TEMPORADAS.md`, esquema en `services/api/app/fixtures/temporadas/schema.json`). `at` es ISO 8601; sin zona, hora de Zacatecas; sin `at`, ahora. Fecha ilegible → 422.
+
+```json
+{ "at": "2026-12-20T21:00:00-06:00", "package": { "id": "navidad-2026", "starts": "2026-12-01", "ends": "2027-01-06", "priority": 10, "sky": { "forceNight": false }, "pieces": [ … ], "_mock": true } }
+```
+- `package` es `null` si no hay ninguno. Nunca hay dos: gana la menor `priority`.
+- Encendido de las 00:00 de `starts` a las 00:00 del día siguiente a `ends`, en Zacatecas: `navidad-2026` da `null` desde `2027-01-07T00:00:00-06:00`.
+- La ciudad 3D lo pide al abrir (1.2 s de espera). Sin respuesta útil lee la copia de `public/data/temporadas/<id>.json`, que una prueba mantiene idéntica a la de la API.
+
 ### GET /api/py/events?date=&town= · POST /api/py/events · PATCH /api/py/events/{id}  · mock · dueño: Claude Code (#160)
 Temporadas, fiestas y eventos, **cargados a mano** por ahora. El modelo ya trae `origin` para cuando lleguen solos (#162). Absorbe las ediciones de la Panamericana (#137) y las fiestas patronales (#76).
 

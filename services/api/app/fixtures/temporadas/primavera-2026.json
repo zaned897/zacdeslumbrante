@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "primavera-2026",
+  "seasonId": "primavera",
+  "year": 2026,
+  "name": {
+    "es": "Primavera y Festival Cultural",
+    "en": "Spring and Cultural Festival"
+  },
+  "dateLabel": {
+    "es": "marzo y abril",
+    "en": "March and April"
+  },
+  "starts": "2026-03-15",
+  "ends": "2026-04-30",
+  "priority": 20,
+  "provisional": true,
+  "source": {
+    "note": "Por confirmar con el calendario oficial de la Secretaría de Turismo de Zacatecas (programa del Festival Cultural Zacatecas). Semana Santa cambia de fecha cada año; el rango solo sirve para el diseño."
+  },
+  "accent": "#A855F7",
+  "_mock": true
+}
