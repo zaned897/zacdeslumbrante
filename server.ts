@@ -7,8 +7,9 @@ import dotenv from 'dotenv';
 import { sourceLine } from './src/server/sourceDates.ts';
 import { ZACATECAS_PLACES } from './src/data/places.ts';
 import { chatGreeting } from './src/data/chatGreeting.ts';
+import { chatPlace, isBoilerplate, mentionsPlace, replyLanguage } from './src/server/chatContext.ts';
 import { synthesizeKnowledgeResponse } from './src/server/groundingSynthesizer.ts';
-import { deducePlan, planFallbackText, planInstruction, planLine } from './src/server/planHints.ts';
+import { asksForWalk, deducePlan, planFallbackText, planInstruction, planLine } from './src/server/planHints.ts';
 import {
   citation,
   corpusSize,
@@ -71,8 +72,13 @@ const BRIEF_INSTRUCTION = `
 MODO BREVE (ACTIVO):
 Responde en 2 o 3 líneas como máximo (unas 60 palabras), sin encabezados ni viñetas, con el dato más útil para la pregunta.
 En este modo no uses las etiquetas [HISTORIA DOCUMENTADA], [LEYENDA CULTURAL] ni [RECOMENDACIÓN PRÁCTICA]; si mencionas una leyenda, dilo en la misma frase («según la leyenda…»).
-Conserva siempre una cita de la fuente en el formato indicado y la línea [LUGARES: …] al final.
+Conserva la cita de la fuente que usaste, si usaste alguna, en el formato indicado y la línea [LUGARES: …] al final.
 Si hace falta más detalle, el usuario tocará «Ampliar» y recibirá la respuesta completa.`;
+
+// Respuesta completa: la de «Ampliar». Más detalle sobre lo mismo, no todo lo que se sabe del lugar.
+const FULL_INSTRUCTION = `
+RESPUESTA AMPLIADA:
+Responde lo mismo que se preguntó con más detalle, en 150 palabras como máximo: uno o dos párrafos cortos, o una lista de hasta 5 puntos sin sublistas.`;
 
 /** Respaldo breve con fragmentos: lo más relevante de la mejor fuente, en dos frases y con su cita. */
 function briefExcerpt(hit: KnowledgeHit, language: 'es' | 'en'): string {
@@ -140,7 +146,8 @@ app.post('/api/chat/stream', async (req, res) => {
     }
   };
 
-  const lang: 'es' | 'en' = language === 'en' ? 'en' : 'es';
+  // Se contesta en el idioma de la pregunta; el de la app solo decide si no se distingue.
+  const lang = replyLanguage(message, language === 'en' ? 'en' : 'es');
   const greeting = chatGreeting(message);
   if (greeting) {
     const chunk = greeting === 'check-in'
@@ -153,7 +160,9 @@ app.post('/api/chat/stream', async (req, res) => {
   }
 
   // Un paseo (#278) nunca cae al itinerario improvisado: sin Gemini, la línea [PLAN: …] sale por reglas.
-  const plan = deducePlan(message);
+  // «¿Qué hacer en este museo?» pregunta por un lugar, no pide un paseo.
+  const place = chatPlace(message, req.body?.placeName, history);
+  const plan = place && !asksForWalk(message) ? null : deducePlan(message);
 
   /** Envía un texto de respaldo en trozos, como si se escribiera. */
   const streamText = async (text: string) => {
@@ -174,7 +183,7 @@ app.post('/api/chat/stream', async (req, res) => {
 
   if (!apiKey) {
     sendEvent({
-      chunk: language === 'es'
+      chunk: lang === 'es'
         ? '⚠️ Clave de Gemini API no configurada en las variables de entorno del servidor. Por favor verifica la clave en la configuración.'
         : '⚠️ Gemini API key is not configured in server environment. Please check settings.',
     });
@@ -185,7 +194,13 @@ app.post('/api/chat/stream', async (req, res) => {
 
   try {
     // Fragmentos reales de las fuentes activas (corpus de services/kb); vacío si no hay corpus.
-    const hits = searchKnowledge(message, 4, activeKnowledgeUrls);
+    // Si se habla de un lugar, solo cuentan los que lo nombran: preguntar por el Goitia citaba al Felguérez.
+    const hits = searchKnowledge(
+      place ? `${place.name} ${message}` : message,
+      4,
+      activeKnowledgeUrls,
+      (chunk) => !isBoilerplate(chunk) && (!place || mentionsPlace(chunk, place)),
+    );
     // Un paseo no lleva citas: las fuentes no le corresponden.
     if (hits.length > 0 && !plan) {
       sendEvent({
@@ -202,7 +217,10 @@ app.post('/api/chat/stream', async (req, res) => {
 FRAGMENTOS RECUPERADOS DE LAS FUENTES OFICIALES (de la última ingesta):
 ${promptContext(hits)}
 
-Basa tu respuesta primero en estos fragmentos y cítalos con su número y URL, p. ej. [1] (https://...). Cada fragmento trae la fecha de revisión de su fuente («Revisado AAAA-MM-DD»): úsala tal cual en la cita. Lo que no esté en ellos y venga de tu conocimiento general, márcalo como tal; si el dato no aparece, aplica el protocolo de brecha de datos.`
+Basa tu respuesta primero en estos fragmentos y cita con su número, p. ej. [1], solo los que de verdad usaste. Cada fragmento trae la fecha de revisión de su fuente («Revisado AAAA-MM-DD»): úsala tal cual en la cita. Lo que no esté en ellos y venga de tu conocimiento general, márcalo como tal; si el dato no aparece, aplica el protocolo de brecha de datos.`
+      : place
+      ? `
+SIN FRAGMENTOS: las fuentes activas no traen información de ${place.name}. No cites ninguna. Si respondes con conocimiento general, dilo en pocas palabras y no des horarios ni precios.`
       : '';
 
     // Cada fuente con su fecha de última revisión (#83), para que la cita diga la fecha real.
@@ -216,11 +234,16 @@ Eres "Zacatecas Deslumbrante Prototype", el Asistente Oficial Conversacional y G
 Tu misión es brindar información fidedigna, accesible y enriquecedora sobre atractivos turísticos, museos, zonas arqueológicas, el estatus de Patrimonio de la Humanidad UNESCO del Centro Histórico (1993, Criterios ii y iv), los 7 Pueblos Mágicos (Jerez, Sombrerete, Pinos, Guadalupe, Nochistlán, Teúl de González Ortega y Villanueva), festivales culturales, gastronomía típica, horarios y tarifas de acceso.
 
 IDIOMA:
-El usuario ha seleccionado el idioma: ${language === 'en' ? 'ENGLISH (en-US)' : 'SPANISH (es-MX)'}.
-Responde TOTALMENTE en ese idioma seleccionado con tono curatorial, hospitalario, riguroso y claro.
+La pregunta está en ${lang === 'en' ? 'INGLÉS (en-US)' : 'ESPAÑOL (es-MX)'}.
+Responde TOTALMENTE en ese idioma, aunque los fragmentos, la conversación previa o el nombre del lugar estén en otro.
 
-REGLAS CRÍTICAS DE DISTINCIÓN (OBLIGATORIAS):
-Debes clasificar y distinguir de manera explícita en tu respuesta entre:
+ESTILO (OBLIGATORIO):
+- La primera frase contesta la pregunta. Sin saludo, bienvenida, presentación del lugar ni frase de cierre.
+- Contesta solo lo que se preguntó. No agregues historia, leyendas, horarios ni consejos que no te pidieron: la persona los pedirá si los quiere.
+- Tono cálido, claro y riguroso. Sin encabezados Markdown, sin líneas «---» y sin una sección de fuentes al final.
+
+DISTINCIÓN ENTRE HISTORIA, LEYENDA Y CONSEJO:
+Solo cuando la respuesta trate de alguno de estos temas, empieza ese párrafo con su etiqueta, escrita tal cual. No agregues un tema para completar la lista:
 1. [HISTORIA DOCUMENTADA]: Hechos históricos documentados, fechas, arquitectura, registros de archivos, catalogaciones del INAH y la UNESCO.
 2. [LEYENDA CULTURAL]: Tradiciones orales, leyendas virreinales, folclor (ej. Callejón del Beso de Zacatecas, La Piedra Negra, Las Tres Cruces, El Espejo de Sor Juana), aclarando explícitamente que pertenecen al acervo legendario y no a la historia verificada.
 3. [RECOMENDACIÓN PRÁCTICA]: Consejos logísticos para turistas, guías de turistas, hoteleros y estudiantes (horarios, mejor hora para fotografía, vestimenta para la altitud a 2,490m s.n.m., calzado para cantera empedrada, cómo combinar mina y teleférico).
@@ -231,10 +254,11 @@ ${urlsText}
 ${retrievedText}
 
 CITAS DE FUENTES Y FECHA DE REVISIÓN:
-Al final o de forma intercalada, cita cada fuente que usaste con su nombre y SU fecha de revisión, tal como aparece en la lista de fuentes o en el fragmento (no inventes ni redondees fechas):
+Junto al dato que respalda, cita solo la fuente que usaste, con su nombre y SU fecha de revisión, tal como aparece en la lista de fuentes o en el fragmento (no inventes ni redondees fechas):
 [Fuente: <nombre de la fuente> · Revisado <AAAA-MM-DD>]
 Ejemplo: [Fuente: Museos de Zacatecas — Red Turística · Revisado 2026-10-15]
 Si una fuente dice «sin fecha de revisión», escríbelo así en la cita.
+Una cita respalda solo lo que ese fragmento dice. Lo que sepas por conocimiento general va en una frase aparte, sin cita, que empiece con «${lang === 'en' ? 'Not confirmed in an official source:' : 'Sin confirmar en una fuente oficial:'}», también en modo breve.
 
 PROTOCOLO DE BRECHA DE DATOS (MISSING DATA PROTOCOL):
 Si un dato específico (horario extraordinario, tarifa reciente no reportada o evento inédito) no está documentado en los portales oficiales de la base de conocimiento, declara de forma explícita la brecha:
@@ -244,8 +268,8 @@ METADATOS ESPACIALES PARA EL MAPA:
 Al final de tu respuesta, en una línea separada, incluye los identificadores de lugares de Zacatecas que mencionaste para que el mapa interactivo los enfoque automáticamente:
 [LUGARES: catedral-zacatecas, cerro-de-la-bufa, mina-el-eden, teleferico-zacatecas, museo-rafael-coronel, museo-pedro-coronel, museo-felguerez, museo-francisco-goitia, plaza-armas, teatro-calderon, acueducto-el-cubo, la-quemada, jerez-pueblo-magico, sombrerete-pueblo-magico, guadalupe-pueblo-magico, pinos-pueblo-magico] (solo los que correspondan al tema).
 
-${planInstruction(language === 'en' ? 'en' : 'es')}
-${brief ? BRIEF_INSTRUCTION : ''}
+${planInstruction(lang)}
+${brief ? BRIEF_INSTRUCTION : FULL_INSTRUCTION}
 `.trim();
 
     // Prepare contents with conversation history
@@ -260,10 +284,10 @@ ${brief ? BRIEF_INSTRUCTION : ''}
       });
     }
 
-    // Add the current user query
+    // Add the current user query. El modelo no ve el mapa: el lugar va explícito.
     contents.push({
       role: 'user',
-      parts: [{ text: message }],
+      parts: [{ text: place ? `[${lang === 'en' ? 'Place' : 'Lugar'}: ${place.name}]\n${message}` : message }],
     });
 
     // Call Gemini streaming API with resilient model fallback
@@ -287,8 +311,8 @@ ${brief ? BRIEF_INSTRUCTION : ''}
     const respondWithFallback = async (err: unknown): Promise<boolean> => {
       const msg = err instanceof Error ? err.message : String(err);
       const isBusy = msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand') || msg.includes('timed out');
-      // Con fragmentos reales o un paseo, cualquier fallo de Gemini (p. ej. llave inválida) cae al respaldo.
-      if (!isBusy && hits.length === 0 && !plan) return false;
+      // Con fragmentos reales, un lugar o un paseo, cualquier fallo de Gemini (p. ej. llave inválida) cae al respaldo.
+      if (!isBusy && hits.length === 0 && !plan && !place) return false;
       console.warn(`Gemini no disponible (${msg.slice(0, 120)}): respondiendo con el respaldo...`);
       // Con fragmentos reales, el respaldo los muestra tal cual en vez del texto escrito a mano.
       const synthesizedText = plan
@@ -302,7 +326,7 @@ ${brief ? BRIEF_INSTRUCTION : ''}
                 : 'El modelo de IA no está disponible en este momento. Estos son los fragmentos más relevantes de las fuentes oficiales:',
               ...hits.map((h, i) => `[${i + 1}] ${h.chunk.text}\n[Fuente: ${citation(h.chunk)}]`),
             ].join('\n\n')
-        : synthesizeKnowledgeResponse({ message, history, language: lang, activeKnowledgeUrls, brief });
+        : synthesizeKnowledgeResponse({ message: place ? `${place.name}: ${message}` : message, history, language: lang, activeKnowledgeUrls, brief });
       await streamText(synthesizedText);
       sendEvent('[DONE]');
       res.end();
@@ -355,7 +379,7 @@ ${brief ? BRIEF_INSTRUCTION : ''}
     const errorMsg = err instanceof Error ? err.message : 'Unknown streaming error';
     console.error('Error in /api/chat/stream:', errorMsg);
     sendEvent({
-      error: language === 'es'
+      error: lang === 'es'
         ? `Error al generar la respuesta: ${errorMsg}`
         : `Error generating response: ${errorMsg}`,
     });

@@ -106,6 +106,16 @@ const MINUTES_RE = new RegExp(String.raw`\b${NUM}\s*(?:minutos?|mins?|minutes?)\
 const HALF_HOUR_RE = /\b(media hora|half an hour|half hour)\b/;
 const MULTI_DAY_RE = /\b(todo el dia|un dia|all day|a day|one day|full day|fin de semana|weekend|\d+\s*(dias|days)|(dos|tres|cuatro|cinco|two|three|four|five|varios|several|unos|a few)\s+(dias|days))\b/;
 
+const WALK_WORDS = /\b(paseos?|recorridos?|plan|ruta|itinerarios?|walk|stroll|itinerar(y|ies)|route)\b/;
+
+/**
+ * Con un lugar en la pregunta, «qué hacer» solo es un paseo si lo dice o si trae tiempo:
+ * «¿qué puedo hacer en este museo?» quiere las actividades del museo.
+ */
+export function asksForWalk(message: string): boolean {
+  return WALK_WORDS.test(normalize(message)) || deduceMinutes(message) !== null;
+}
+
 /** Minutos que el visitante dice tener, o null si no lo dice. Se recortan a 15–480. */
 export function deduceMinutes(message: string): number | null {
   let q = normalize(message);

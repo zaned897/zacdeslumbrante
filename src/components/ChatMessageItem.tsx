@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, AlertTriangle, Box, Flag } from 'lucide-react';
 import { ChatMessage, KnowledgeBaseURL, Language, Place, SourceCitation } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
+import { chatDisplayText, namedSources, usedSources } from '../data/chatDisplayText';
 import { ZACATECAS_PLACES } from '../data/places';
 import { FeedbackSheet } from './app/FeedbackSheet';
 
@@ -32,7 +33,12 @@ const Cite: React.FC<{ n: number; url?: string }> = ({ n, url }) => {
 
 /** Resuelve las fuentes de una respuesta: las que mandó el servidor o, si no, las URL del texto. */
 function resolveSources(message: ChatMessage, text: string, kb: KnowledgeBaseURL[]): SourceCitation[] {
-  if (message.citations && message.citations.length > 0) return message.citations;
+  if (message.citations && message.citations.length > 0) {
+    // «[Fuente: <nombre>]» de un portal activo que no venía entre los fragmentos: también se lista.
+    const listed = new Set(message.citations.map((c) => c.url.replace(/\/$/, '')));
+    const named = namedSources(text, kb.filter((k) => !listed.has(k.url.replace(/\/$/, ''))));
+    return [...message.citations, ...named.map((k) => ({ title: k.title, url: k.url, verificationDate: k.lastVerified ?? '' }))];
+  }
   const urls = Array.from(new Set(text.match(URL_RE) ?? []));
   return urls.map((url) => {
     const host = url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -41,10 +47,10 @@ function resolveSources(message: ChatMessage, text: string, kb: KnowledgeBaseURL
   });
 }
 
-/** Texto en línea: **negritas**, [n] y URL sueltas se vuelven chips de cita. */
+/** Texto en línea: **negritas**, *cursivas*, [n] y URL sueltas se vuelven chips de cita. */
 function renderInline(text: string, sources: SourceCitation[], keyPrefix: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
-  const re = /\*\*([^*]+)\*\*|\[(\d{1,2})\]|(https?:\/\/[^\s)\],·]+)/g;
+  const re = /\*\*([^*]+)\*\*|\[(\d{1,2})\]|(https?:\/\/[^\s)\],·]+)|\*([^*\s](?:[^*\n]*[^*\s])?)\*/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -70,6 +76,8 @@ function renderInline(text: string, sources: SourceCitation[], keyPrefix: string
         ),
       );
       re.lastIndex = m.index + url.length;
+    } else if (m[4]) {
+      out.push(<em key={key}>{m[4]}</em>);
     }
     last = re.lastIndex;
   }
@@ -147,15 +155,9 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
 
   const sources = resolveSources(message, rawText, knowledgeBase);
 
-  // Quita metadatos y líneas de fuente (se muestran abajo como lista numerada)
-  const cleaned = rawText
-    .replace(/\[LUGARES(?:_MENCIONADOS)?:[^\]]+\]/gi, '')
-    .replace(/\[GAP_DECLARADO:[^\]]+\]/gi, '')
-    .replace(/\[FUENTES?:[^\]]*\]/gi, '')
-    // "[1] (https://…)": la URL ya está en la lista de fuentes
-    .replace(/(\[\d{1,2}\])\s*\((https?:\/\/[^\s)]+)\)/g, '$1')
-    .replace(/\((https?:\/\/[^\s)]+)\)/g, '$1')
-    .trim();
+  const cleaned = chatDisplayText(rawText);
+  // El servidor manda todos los fragmentos que encontró; se listan solo los que la respuesta citó.
+  const citedSources = usedSources(rawText, sources);
 
   const paragraphs = cleaned.split(/\n{2,}/).filter((p) => p.trim());
 
@@ -226,11 +228,11 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
           </div>
         )}
 
-        {sources.length > 0 && !message.isStreaming && (
+        {citedSources.length > 0 && !message.isStreaming && (
           <ol className="pt-2 border-t border-dashed border-linea space-y-1">
-            {sources.slice(0, 6).map((s, i) => (
-              <li key={s.url + i} className="flex items-start gap-1.5 text-[11px] text-tenue">
-                <Cite n={i + 1} />
+            {citedSources.slice(0, 6).map(({ n, source: s }) => (
+              <li key={n} className="flex items-start gap-1.5 text-[11px] text-tenue">
+                <Cite n={n} />
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:text-cantera hover:underline min-w-0">
                   <span className="block line-clamp-1">{s.title}</span>
                   {s.verificationDate && (
