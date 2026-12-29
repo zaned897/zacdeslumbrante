@@ -746,6 +746,24 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     };
   }, [status, plan, stops, planCam, engineId]);
 
+  // #474: trazo aproximado de la ruta de PlataBús encendida, recortado a la maqueta. Comparte la línea
+  // con el plan y los recorridos, que mandan: mientras haya uno, la ruta de PlataBús espera. Los datos
+  // se cargan solo al encender una ruta.
+  useEffect(() => {
+    const engine = engineRef.current;
+    const code = busRoutes.at(-1);
+    if (status !== 'ready' || !engine || !code || plan || isTouring) return;
+    let cancelled = false;
+    void import('../data/platabusRoutes').then(({ routeTrazo, clipToMaqueta }) => {
+      const trazo = routeTrazo(code);
+      if (!cancelled && trazo) engine.setRoute(clipToMaqueta(trazo.points));
+    });
+    return () => {
+      cancelled = true;
+      if (engineRef.current === engine) engine.setRoute(null);
+    };
+  }, [status, busRoutes, plan, isTouring, engineId]);
+
   // La temporada aporta decoración; no reemplaza la hora real o forzada del mapa.
   useEffect(() => {
     if (status !== 'ready') return;
@@ -1453,7 +1471,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
             onClose={() => setBusRoutesOpen(false)}
             language={language}
             selected={busRoutes}
-            onToggle={(code) => setBusRoutes((on) => (on.includes(code) ? on.filter((c) => c !== code) : [...on, code]))}
+            onToggle={(code) => setBusRoutes((on) => (on.includes(code) ? [] : [code]))}
           />
         </Suspense>
       )}

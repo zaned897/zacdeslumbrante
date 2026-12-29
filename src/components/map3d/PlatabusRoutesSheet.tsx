@@ -3,7 +3,9 @@ import type { Language } from '../../types';
 import { TRANSLATIONS } from '../../data/i18n';
 import {
   PLATABUS_ROUTES_SOURCE,
+  PLATABUS_TRAZOS_META,
   routeHasPath,
+  routeTrazo,
   searchRoutes,
   type PlatabusRoute,
 } from '../../data/platabusRoutes';
@@ -23,8 +25,9 @@ const fill = (text: string, values: Record<string, string | number>) =>
 
 /**
  * Submenú de rutas de PlataBús (#474, propuesta W): la lista del planeador oficial de Seduvot, por
- * tipo y con buscador. Se carga solo al tocar el botón. Sin trazos con permiso, el interruptor queda
- * apagado y la fila lo dice: nada inventado se dibuja sobre la maqueta.
+ * tipo y con buscador. Se carga solo al tocar el botón. Las rutas con trazo aproximado (inferido de la
+ * prensa sobre calles de OSM) se pueden encender y la fila dice que es aproximado, con su confianza y
+ * fuentes; las demás quedan apagadas con «Trazo pendiente».
  */
 const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose, language, selected, onToggle }) => {
   const t = TRANSLATIONS[language];
@@ -34,9 +37,10 @@ const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose
     [t.busRoutesTrunk, routes.filter((r) => r.kind === 'troncal')],
     [t.busRoutesFeeder, routes.filter((r) => r.kind === 'alimentadora')],
   ];
-  const date = new Intl.DateTimeFormat(language === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(`${PLATABUS_ROUTES_SOURCE.published}T12:00:00Z`),
-  );
+  const dateFmt = new Intl.DateTimeFormat(language === 'es' ? 'es-MX' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const fmt = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00Z`));
+  const date = fmt(PLATABUS_ROUTES_SOURCE.published);
+  const conf = { alta: t.busRoutesConfAlta, media: t.busRoutesConfMedia, baja: t.busRoutesConfBaja };
 
   return (
     <Sheet
@@ -45,12 +49,21 @@ const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose
       title={fill(t.busRoutesTitle, { n: searchRoutes('').length })}
       closeLabel={t.view3dClose}
       footer={
-        <p className="text-[11px] leading-snug text-tenue">
-          {fill(t.busRoutesSource, { date })}{' '}
-          <a href={PLATABUS_ROUTES_SOURCE.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-cantera underline-offset-2 hover:underline">
-            {t.busRoutesSourceLink}
-          </a>
-        </p>
+        <div className="space-y-1 text-[11px] leading-snug text-tenue">
+          <p>
+            {fill(t.busRoutesSource, { date })}{' '}
+            <a href={PLATABUS_ROUTES_SOURCE.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-cantera underline-offset-2 hover:underline">
+              {t.busRoutesSourceLink}
+            </a>
+          </p>
+          <p>
+            {fill(t.busRoutesRoads, {
+              source: PLATABUS_TRAZOS_META.roadsSource,
+              license: PLATABUS_TRAZOS_META.roadsLicense,
+              date: fmt(PLATABUS_TRAZOS_META.generated),
+            })}
+          </p>
+        </div>
       }
     >
       <label className="block">
@@ -76,6 +89,7 @@ const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose
             <ul className="divide-y divide-linea">
               {list.map((r) => {
                 const drawable = routeHasPath(r.code);
+                const trazo = routeTrazo(r.code);
                 const on = drawable && selected.includes(r.code);
                 return (
                   <li key={r.code} className="flex min-h-11 items-center gap-2.5 py-1.5">
@@ -87,6 +101,28 @@ const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose
                     <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
                       {r.name}
                       {!drawable && <small className="block text-[11px] text-tenue">{t.busRoutesNoPath}</small>}
+                      {trazo && (
+                        <small className="block text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                          {fill(t.busRoutesApprox, { confidence: conf[trazo.confidence] })}
+                        </small>
+                      )}
+                      {trazo && on && (
+                        <small className="mt-1 block space-y-1 text-[11px] font-normal leading-snug text-tenue">
+                          <span className="block">{trazo.notes[language]}</span>
+                          <span className="block">{fill(t.busRoutesShownPart, { km: (trazo.lengthM / 1000).toFixed(1) })}</span>
+                          <span className="block">
+                            {t.busRoutesTrazoSources}{' '}
+                            {trazo.sources.map((src, i) => (
+                              <React.Fragment key={src.url}>
+                                {i > 0 && ' · '}
+                                <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-cantera underline-offset-2 hover:underline">
+                                  {src.title.split(',')[0]}, {fmt(src.published)}
+                                </a>
+                              </React.Fragment>
+                            ))}
+                          </span>
+                        </small>
+                      )}
                     </span>
                     <button
                       type="button"

@@ -3,7 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PLATABUS_ROUTES, PLATABUS_ROUTE_PATHS, PLATABUS_ROUTES_SOURCE, routeHasPath, searchRoutes } from './platabusRoutes.ts';
+import { MAQUETA_BBOX, PLATABUS_ROUTES, PLATABUS_ROUTES_SOURCE, PLATABUS_TRAZOS_META, clipToMaqueta, routeHasPath, routeTrazo, searchRoutes } from './platabusRoutes.ts';
 
 describe('lista de rutas', () => {
   test('27 rutas del planeador de Seduvot v3: 2 troncales y 25 alimentadoras, claves únicas', () => {
@@ -17,10 +17,53 @@ describe('lista de rutas', () => {
   });
 });
 
-describe('trazos', () => {
-  test('sin permiso de Seduvot no hay trazos: ninguna ruta se puede dibujar', () => {
-    assert.deepEqual(Object.keys(PLATABUS_ROUTE_PATHS), []);
-    for (const r of PLATABUS_ROUTES) assert.equal(routeHasPath(r.code), false, r.code);
+describe('trazos aproximados', () => {
+  test('solo TR1 tiene trazo; las otras 26 quedan en «Trazo pendiente»', () => {
+    const drawable = PLATABUS_ROUTES.filter((r) => routeHasPath(r.code)).map((r) => r.code);
+    assert.deepEqual(drawable, ['TR1']);
+    for (const r of PLATABUS_ROUTES) if (r.code !== 'TR1') assert.equal(routeTrazo(r.code), null, r.code);
+  });
+  test('cada trazo dice su confianza, trae fuentes con fecha y no sale de Seduvot ni de platabus.live', () => {
+    for (const r of PLATABUS_ROUTES) {
+      const t = routeTrazo(r.code);
+      if (!t) continue;
+      assert.ok(['alta', 'media', 'baja'].includes(t.confidence), r.code);
+      assert.ok(t.sources.length > 0, r.code);
+      for (const src of t.sources) {
+        assert.match(src.published, /^\d{4}-\d{2}-\d{2}$/);
+        assert.doesNotMatch(src.url, /seduvot|platabus\.live/);
+      }
+      assert.ok(t.notes.es && t.notes.en, r.code);
+    }
+    assert.match(PLATABUS_TRAZOS_META.roadsLicense, /ODbL/);
+    assert.match(PLATABUS_TRAZOS_META.generated, /^\d{4}-\d{2}-\d{2}$/);
+  });
+  test('TR1 va del Hospital General hacia Guadalupe y mide entre 12 y 20 km', () => {
+    const t = routeTrazo('TR1')!;
+    assert.ok(t.lengthM > 12_000 && t.lengthM < 20_000, String(t.lengthM));
+    const first = t.points[0];
+    const last = t.points.at(-1)!;
+    assert.ok(Math.abs(first.lat - 22.77792) < 0.002 && Math.abs(first.lng + 102.61875) < 0.002, 'inicio junto al Hospital General');
+    assert.ok(last.lng > -102.49, 'final en Guadalupe');
+  });
+});
+
+describe('clipToMaqueta', () => {
+  const box = { lngMin: 0, latMin: 0, lngMax: 1, latMax: 1 };
+  test('corta en el borde y se queda con el tramo de dentro', () => {
+    const out = clipToMaqueta([{ lat: 0.5, lng: -1 }, { lat: 0.5, lng: 0.5 }, { lat: 0.5, lng: 2 }], box);
+    assert.deepEqual(out, [{ lat: 0.5, lng: 0 }, { lat: 0.5, lng: 0.5 }, { lat: 0.5, lng: 1 }]);
+  });
+  test('sin puntos dentro no dibuja nada', () => {
+    assert.deepEqual(clipToMaqueta([{ lat: 2, lng: 2 }, { lat: 3, lng: 3 }], box), []);
+  });
+  test('el tramo de TR1 en la maqueta queda dentro del relieve', () => {
+    const part = clipToMaqueta(routeTrazo('TR1')!.points);
+    assert.ok(part.length >= 10);
+    for (const p of part) {
+      assert.ok(p.lng >= MAQUETA_BBOX.lngMin - 1e-9 && p.lng <= MAQUETA_BBOX.lngMax + 1e-9);
+      assert.ok(p.lat >= MAQUETA_BBOX.latMin - 1e-9 && p.lat <= MAQUETA_BBOX.latMax + 1e-9);
+    }
   });
 });
 
@@ -38,6 +81,8 @@ describe('carga', () => {
     const view = readFileSync(new URL('../components/Map3DView.tsx', import.meta.url), 'utf8');
     assert.match(view, /lazy\(\(\) => import\('\.\/map3d\/PlatabusRoutesSheet'\)\)/);
     assert.doesNotMatch(view, /from '\.\.\/data\/platabusRoutes'/);
+    // Los trazos se piden solo al encender una ruta.
+    assert.match(view, /import\('\.\.\/data\/platabusRoutes'\)/);
     const chip = readFileSync(new URL('../components/map3d/PlatabusRoutesChip.tsx', import.meta.url), 'utf8');
     assert.doesNotMatch(chip, /platabusRoutes/);
   });

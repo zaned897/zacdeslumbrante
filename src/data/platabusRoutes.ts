@@ -1,6 +1,9 @@
-// Rutas de PlataBús (#474, propuesta W): lista del planeador oficial de Seduvot. Solo nombres, claves y
-// sentidos, tal como los publica. Los trazos y paradas NO van aquí: el planeador no publica licencia ni
-// datos descargables, y no se copian de él ni de platabus.live hasta tener el archivo o el permiso de Seduvot.
+// Rutas de PlataBús (#474, propuesta W): lista del planeador oficial de Seduvot (nombres, claves y
+// sentidos, tal como los publica). El planeador no publica licencia ni datos descargables, así que sus
+// trazos y paradas no se copian, ni los de platabus.live. Los trazos que sí hay son APROXIMADOS: se
+// infieren de notas de prensa sobre calles de OpenStreetMap (scripts/gen-platabus-trazos.py).
+
+import { PLATABUS_TRAZOS } from './platabusTrazos';
 
 export const PLATABUS_ROUTES_SOURCE = {
   title: 'Seduvot, planeador de viajes PlataBús, versión 3 (red P9)',
@@ -59,15 +62,94 @@ export interface LatLng {
   lng: number;
 }
 
-/**
- * Trazos por clave y sentido. Vacío a propósito hasta tener el archivo o el permiso de Seduvot (#474).
- * PROTO: cuando lleguen, se dibujan con `engine.setRoute` desde la hoja de rutas.
- */
-export const PLATABUS_ROUTE_PATHS: Readonly<Record<string, Partial<Record<'S1' | 'S2', readonly LatLng[]>>>> = {};
+export interface TrazoSource {
+  title: string;
+  url: string;
+  published: string;
+}
+
+/** Trazo aproximado de una ruta: inferido, nunca copiado del mapa de Seduvot ni de platabus.live. */
+export interface PlatabusTrazo {
+  code: string;
+  /** «media»: la prensa nombra las vialidades; los extremos son aproximados. */
+  confidence: 'alta' | 'media' | 'baja';
+  lengthM: number;
+  notes: { es: string; en: string };
+  sources: readonly TrazoSource[];
+  /** Un solo recorrido: las notas no distinguen los dos sentidos. */
+  points: readonly LatLng[];
+}
+
+/** Calles de donde sale la línea y cuándo se generó (atribución ODbL). */
+export const PLATABUS_TRAZOS_META = {
+  generated: PLATABUS_TRAZOS.generated,
+  method: PLATABUS_TRAZOS.method,
+  roadsSource: PLATABUS_TRAZOS.roadsSource,
+  roadsLicense: PLATABUS_TRAZOS.roadsLicense,
+} as const;
+
+const TRAZOS: Readonly<Record<string, PlatabusTrazo>> = Object.fromEntries(
+  Object.entries(PLATABUS_TRAZOS.routes).map(([code, r]) => [
+    code,
+    {
+      code,
+      confidence: r.confidence,
+      lengthM: r.lengthM,
+      notes: r.notes,
+      sources: r.sources,
+      points: r.p.map(([lng, lat]) => ({ lat, lng })),
+    },
+  ]),
+);
+
+/** Trazo aproximado de la ruta, o null si falta («Trazo pendiente»). */
+export function routeTrazo(code: string): PlatabusTrazo | null {
+  return TRAZOS[code] ?? null;
+}
 
 export function routeHasPath(code: string): boolean {
-  const p = PLATABUS_ROUTE_PATHS[code];
-  return !!p && Object.values(p).some((pts) => (pts?.length ?? 0) >= 2);
+  return (routeTrazo(code)?.points.length ?? 0) >= 2;
+}
+
+/** Zona que dibuja la maqueta (el relieve del Centro). Fuera de ella no hay suelo donde apoyar la línea. */
+export const MAQUETA_BBOX = { lngMin: -102.596, latMin: 22.756, lngMax: -102.548, latMax: 22.794 } as const;
+
+/**
+ * Tramos del trazo que caen dentro de la maqueta, cortados en el borde. Devuelve el tramo más largo:
+ * la maqueta dibuja una sola línea a la vez.
+ */
+export function clipToMaqueta(
+  points: readonly LatLng[],
+  box: { lngMin: number; latMin: number; lngMax: number; latMax: number } = MAQUETA_BBOX,
+): LatLng[] {
+  const inside = (p: LatLng) => p.lng >= box.lngMin && p.lng <= box.lngMax && p.lat >= box.latMin && p.lat <= box.latMax;
+  // Punto del segmento a→b sobre el borde (Liang–Barsky de un solo corte, desde el punto de dentro).
+  const edge = (a: LatLng, b: LatLng): LatLng => {
+    let t = 1;
+    const dx = b.lng - a.lng;
+    const dy = b.lat - a.lat;
+    if (dx > 0) t = Math.min(t, (box.lngMax - a.lng) / dx);
+    if (dx < 0) t = Math.min(t, (box.lngMin - a.lng) / dx);
+    if (dy > 0) t = Math.min(t, (box.latMax - a.lat) / dy);
+    if (dy < 0) t = Math.min(t, (box.latMin - a.lat) / dy);
+    return { lat: a.lat + dy * t, lng: a.lng + dx * t };
+  };
+  const runs: LatLng[][] = [];
+  let run: LatLng[] = [];
+  points.forEach((p, i) => {
+    const prev = points[i - 1];
+    if (inside(p)) {
+      if (!run.length && prev) run.push(edge(p, prev));
+      run.push(p);
+    } else if (run.length) {
+      run.push(edge(points[i - 1], p));
+      runs.push(run);
+      run = [];
+    }
+  });
+  if (run.length) runs.push(run);
+  const len = (r: LatLng[]) => r.reduce((s, p, i) => (i ? s + Math.hypot(p.lat - r[i - 1].lat, p.lng - r[i - 1].lng) : 0), 0);
+  return runs.filter((r) => r.length >= 2).sort((a, b) => len(b) - len(a))[0] ?? [];
 }
 
 /** Filtra por clave o por nombre, sin acentos ni mayúsculas. */
