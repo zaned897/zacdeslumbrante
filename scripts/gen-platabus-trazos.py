@@ -71,6 +71,29 @@ ROUTES = {
 }
 
 
+SEDUVOT_LIST = {"title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+                "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html", "published": "2026-12-17"}
+PLACES_SRC = f"Overture Maps {RELEASE}: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)"
+CENTRO_ZAC = ("Centro de Zacatecas (Plaza de Armas)", 22.7761, -102.5721)
+CENTRO_GPE = ("Centro de Guadalupe", 22.74704, -102.5162)
+
+# Esquemáticos: solo los puntos que el nombre de la ruta da y que se ubican sin duda en Overture.
+# Una línea recta entre ellos, sin calles. Si un nombre da menos de dos puntos ubicables, la ruta queda
+# en «Trazo pendiente» (p. ej. «Depósito», «La Comarca» o «Lázaro Cárdenas» no se ubican; «San Ramón»,
+# «San Agustín», «San Gabriel» o «Picones» tienen dos lugares posibles).
+SCHEMATIC = {
+    "TR2": {"stops": [("Guadalupe", 22.74704, -102.5162), ("Cieneguillas", 22.7604, -102.6632)]},
+    "AL02": {"stops": [("Las Huertas", 22.7476, -102.6130), ("El Orito", 22.7550, -102.5941)],
+             "left_out": "La Comarca"},
+    "AL06": {"stops": [("Bracho (Lomas de Bracho)", 22.79127, -102.56023), CENTRO_ZAC]},
+    "AL07": {"stops": [("Colinas del Padre", 22.7493, -102.5830), CENTRO_ZAC], "left_out": "Depósito"},
+    "AL10": {"stops": [("Jardines de Sauceda", 22.7830, -102.4967), CENTRO_GPE]},
+    "AL14": {"stops": [("Alma Obrera", 22.7583, -102.5661), ("Centro de Ferias y Exposiciones", 22.7676, -102.5510)],
+             "left_out": "Lázaro Cárdenas"},
+    "AL25": {"stops": [("Colonia Osiris", 22.76555, -102.45487), CENTRO_GPE]},
+}
+
+
 def norm(s: str) -> str:
     return unicodedata.normalize("NFD", s.lower()).encode("ascii", "ignore").decode()
 
@@ -156,15 +179,28 @@ def main() -> None:
     routes = {}
     for code, cfg in ROUTES.items():
         points, length = route(roads, cfg["waypoints"], cfg["corridor"])
-        routes[code] = {"confidence": cfg["confidence"], "lengthM": length, "notes": cfg["notes"],
-                        "sources": cfg["sources"], "p": points}
+        routes[code] = {"level": "aproximado", "confidence": cfg["confidence"], "lengthM": length,
+                        "notes": cfg["notes"], "sources": cfg["sources"], "p": points}
+    for code, cfg in SCHEMATIC.items():
+        names = [n for n, _, _ in cfg["stops"]]
+        left = cfg.get("left_out")
+        es = "Une en línea recta " + " y ".join(names) + ", que nombra la ruta. No sigue calles."
+        en = "Joins " + " and ".join(names) + ", named in the route, with straight lines. It does not follow streets."
+        if left:
+            es += f" «{left}» no se pudo ubicar y quedó fuera."
+            en += f" “{left}” could not be located and was left out."
+        routes[code] = {"level": "esquematico", "notes": {"es": es, "en": en},
+                        "sources": [SEDUVOT_LIST], "placesSource": PLACES_SRC,
+                        "stops": [{"name": n, "lat": la, "lng": lo} for n, la, lo in cfg["stops"]],
+                        "p": [[lo, la] for _, la, lo in cfg["stops"]]}
     doc = {
         "_mock": False,
         "approximate": True,
         "generated": date.today().isoformat(),
-        "method": "Inferido: une los puntos que nombra la prensa por la red de calles, prefiriendo las vialidades citadas. No se copió geometría de Seduvot ni de platabus.live.",
+        "method": "Aproximado: une los puntos que nombra la prensa por la red de calles, prefiriendo las vialidades citadas. Esquemático: línea recta entre los lugares que nombra la ruta. No se copió geometría de Seduvot ni de platabus.live.",
         "roadsSource": ROADS_SOURCE,
         "roadsLicense": ROADS_LICENSE,
+        "placesSource": PLACES_SRC,
         "routes": routes,
     }
     body = json.dumps(doc, ensure_ascii=False, indent=1)
@@ -174,7 +210,7 @@ def main() -> None:
         f"export const PLATABUS_TRAZOS = {body} as const;\n",
         encoding="utf-8",
     )
-    print(f"[gen-platabus-trazos] {', '.join(f'{c}: {r['lengthM']} m, {len(r['p'])} puntos' for c, r in routes.items())}")
+    print(f"[gen-platabus-trazos] {', '.join(f'{c} ({r['level']}): {len(r['p'])} puntos' for c, r in routes.items())}")
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ import type {
   ScenePlayer,
   ScenePoi,
   ScenePoiKind,
+  SceneRouteStyle,
   SceneSeasonLook,
   SceneSeasonPieces,
   SceneTimeOfDay,
@@ -246,7 +247,16 @@ const COLORS = {
   road: '#F8F3EA',
   building: '#C98B78', // cantera rosa
   route: '#E11D48',
+  /** Línea esquemática (#474): punteada y en otro tono para que no se lea como recorrido real. */
+  routeSchematic: '#7C3AED',
 };
+
+/** Parte una línea en tramos de `on` puntos separados por `off` puntos (línea punteada). */
+export function dashPieces<P>(path: readonly P[], on: number, off: number): P[][] {
+  const out: P[][] = [];
+  for (let i = 0; i < path.length; i += on + off) out.push(path.slice(i, Math.min(path.length, i + on + 1)));
+  return out;
+}
 
 // Cielo de cada hora (#128), con los colores de la propuesta G del adelanto: de arriba hacia el horizonte.
 // La niebla toma el último color para que el horizonte no corte.
@@ -531,7 +541,7 @@ export class ThreeOsmEngine implements SceneEngine {
   private poiLabels: PoiLabel[] = [];
   private compactPlaceLabels = false;
   private labelPoint: THREE.Vector3 | null = null;
-  private route: THREE.Mesh | null = null;
+  private route: THREE.Group | null = null;
   private player: THREE.Object3D | null = null;
   private avatarSrc: string | null = null;
   private avatarGltf: Promise<GLTF> | null = null;
@@ -1661,14 +1671,20 @@ export class ThreeOsmEngine implements SceneEngine {
     this.player = null;
   }
 
-  setRoute(points: Array<{ lat: number; lng: number }> | null): void {
+  setRoute(points: Array<{ lat: number; lng: number }> | null, style: SceneRouteStyle = 'solid'): void {
     this.freightBlocked = points !== null;
     this.freight?.setBlocked(this.freightBlocked);
     const { T, scene } = this;
     if (!T || !scene) return;
     if (this.route) {
       scene.remove(this.route);
-      this.route.geometry.dispose();
+      this.route.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.geometry.dispose();
+          (mesh.material as THREE.Material).dispose();
+        }
+      });
     }
     this.route = null;
     if (!points || points.length < 2) return;
@@ -1685,17 +1701,17 @@ export class ThreeOsmEngine implements SceneEngine {
         if (!b) break;
       }
     });
-    const curve = new T.CatmullRomCurve3(
-      path,
-      false,
-      'catmullrom',
-      0.1,
-    );
-    this.route = new T.Mesh(
-      new T.TubeGeometry(curve, path.length * 2, 3, 6, false),
-      new T.MeshBasicMaterial({ color: COLORS.route }),
-    );
-    scene.add(this.route);
+    const group = new T.Group();
+    const material = new T.MeshBasicMaterial({ color: style === 'dashed' ? COLORS.routeSchematic : COLORS.route });
+    // Punteada: tramos de ~60 m con huecos de ~40 m (6 y 4 puntos de los de cada 10 m).
+    const pieces = style === 'dashed' ? dashPieces(path, 6, 4) : [path];
+    for (const piece of pieces) {
+      if (piece.length < 2) continue;
+      const curve = new T.CatmullRomCurve3(piece, false, 'catmullrom', 0.1);
+      group.add(new T.Mesh(new T.TubeGeometry(curve, piece.length * 2, style === 'dashed' ? 2.5 : 3, 6, false), material));
+    }
+    this.route = group;
+    scene.add(group);
   }
 
 

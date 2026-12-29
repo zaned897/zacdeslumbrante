@@ -4,11 +4,13 @@ export const PLATABUS_TRAZOS = {
  "_mock": false,
  "approximate": true,
  "generated": "2026-12-29",
- "method": "Inferido: une los puntos que nombra la prensa por la red de calles, prefiriendo las vialidades citadas. No se copió geometría de Seduvot ni de platabus.live.",
+ "method": "Aproximado: une los puntos que nombra la prensa por la red de calles, prefiriendo las vialidades citadas. Esquemático: línea recta entre los lugares que nombra la ruta. No se copió geometría de Seduvot ni de platabus.live.",
  "roadsSource": "Overture Maps Foundation, release 2026-12-16.0 (transportation/segment, road): OpenStreetMap",
  "roadsLicense": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
+ "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
  "routes": {
   "TR1": {
+   "level": "aproximado",
    "confidence": "media",
    "lengthM": 24123,
    "notes": {
@@ -1580,6 +1582,265 @@ export const PLATABUS_TRAZOS = {
     [
      -102.47724,
      22.7507
+    ]
+   ]
+  },
+  "TR2": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Guadalupe y Cieneguillas, que nombra la ruta. No sigue calles.",
+    "en": "Joins Guadalupe and Cieneguillas, named in the route, with straight lines. It does not follow streets."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Guadalupe",
+     "lat": 22.74704,
+     "lng": -102.5162
+    },
+    {
+     "name": "Cieneguillas",
+     "lat": 22.7604,
+     "lng": -102.6632
+    }
+   ],
+   "p": [
+    [
+     -102.5162,
+     22.74704
+    ],
+    [
+     -102.6632,
+     22.7604
+    ]
+   ]
+  },
+  "AL02": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Las Huertas y El Orito, que nombra la ruta. No sigue calles. «La Comarca» no se pudo ubicar y quedó fuera.",
+    "en": "Joins Las Huertas and El Orito, named in the route, with straight lines. It does not follow streets. “La Comarca” could not be located and was left out."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Las Huertas",
+     "lat": 22.7476,
+     "lng": -102.613
+    },
+    {
+     "name": "El Orito",
+     "lat": 22.755,
+     "lng": -102.5941
+    }
+   ],
+   "p": [
+    [
+     -102.613,
+     22.7476
+    ],
+    [
+     -102.5941,
+     22.755
+    ]
+   ]
+  },
+  "AL06": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Bracho (Lomas de Bracho) y Centro de Zacatecas (Plaza de Armas), que nombra la ruta. No sigue calles.",
+    "en": "Joins Bracho (Lomas de Bracho) and Centro de Zacatecas (Plaza de Armas), named in the route, with straight lines. It does not follow streets."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Bracho (Lomas de Bracho)",
+     "lat": 22.79127,
+     "lng": -102.56023
+    },
+    {
+     "name": "Centro de Zacatecas (Plaza de Armas)",
+     "lat": 22.7761,
+     "lng": -102.5721
+    }
+   ],
+   "p": [
+    [
+     -102.56023,
+     22.79127
+    ],
+    [
+     -102.5721,
+     22.7761
+    ]
+   ]
+  },
+  "AL07": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Colinas del Padre y Centro de Zacatecas (Plaza de Armas), que nombra la ruta. No sigue calles. «Depósito» no se pudo ubicar y quedó fuera.",
+    "en": "Joins Colinas del Padre and Centro de Zacatecas (Plaza de Armas), named in the route, with straight lines. It does not follow streets. “Depósito” could not be located and was left out."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Colinas del Padre",
+     "lat": 22.7493,
+     "lng": -102.583
+    },
+    {
+     "name": "Centro de Zacatecas (Plaza de Armas)",
+     "lat": 22.7761,
+     "lng": -102.5721
+    }
+   ],
+   "p": [
+    [
+     -102.583,
+     22.7493
+    ],
+    [
+     -102.5721,
+     22.7761
+    ]
+   ]
+  },
+  "AL10": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Jardines de Sauceda y Centro de Guadalupe, que nombra la ruta. No sigue calles.",
+    "en": "Joins Jardines de Sauceda and Centro de Guadalupe, named in the route, with straight lines. It does not follow streets."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Jardines de Sauceda",
+     "lat": 22.783,
+     "lng": -102.4967
+    },
+    {
+     "name": "Centro de Guadalupe",
+     "lat": 22.74704,
+     "lng": -102.5162
+    }
+   ],
+   "p": [
+    [
+     -102.4967,
+     22.783
+    ],
+    [
+     -102.5162,
+     22.74704
+    ]
+   ]
+  },
+  "AL14": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Alma Obrera y Centro de Ferias y Exposiciones, que nombra la ruta. No sigue calles. «Lázaro Cárdenas» no se pudo ubicar y quedó fuera.",
+    "en": "Joins Alma Obrera and Centro de Ferias y Exposiciones, named in the route, with straight lines. It does not follow streets. “Lázaro Cárdenas” could not be located and was left out."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Alma Obrera",
+     "lat": 22.7583,
+     "lng": -102.5661
+    },
+    {
+     "name": "Centro de Ferias y Exposiciones",
+     "lat": 22.7676,
+     "lng": -102.551
+    }
+   ],
+   "p": [
+    [
+     -102.5661,
+     22.7583
+    ],
+    [
+     -102.551,
+     22.7676
+    ]
+   ]
+  },
+  "AL25": {
+   "level": "esquematico",
+   "notes": {
+    "es": "Une en línea recta Colonia Osiris y Centro de Guadalupe, que nombra la ruta. No sigue calles.",
+    "en": "Joins Colonia Osiris and Centro de Guadalupe, named in the route, with straight lines. It does not follow streets."
+   },
+   "sources": [
+    {
+     "title": "Seduvot, planeador PlataBús v3: nombre de la ruta (red del 17 dic 2026, leído el 29 dic 2026)",
+     "url": "https://seduvot.zacatecas.gob.mx/SIT/Platabus_V3.html",
+     "published": "2026-12-17"
+    }
+   ],
+   "placesSource": "Overture Maps 2026-12-16.0: Places (CDLA Permissive 2.0) y Divisions (OpenStreetMap, ODbL)",
+   "stops": [
+    {
+     "name": "Colonia Osiris",
+     "lat": 22.76555,
+     "lng": -102.45487
+    },
+    {
+     "name": "Centro de Guadalupe",
+     "lat": 22.74704,
+     "lng": -102.5162
+    }
+   ],
+   "p": [
+    [
+     -102.45487,
+     22.76555
+    ],
+    [
+     -102.5162,
+     22.74704
     ]
    ]
   }

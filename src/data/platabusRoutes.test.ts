@@ -3,7 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MAQUETA_BBOX, PLATABUS_ROUTES, PLATABUS_ROUTES_SOURCE, PLATABUS_TRAZOS_META, clipToMaqueta, routeHasPath, routeTrazo, searchRoutes } from './platabusRoutes.ts';
+import { MAQUETA_BBOX, PLATABUS_ROUTES, PLATABUS_ROUTES_SOURCE, PLATABUS_TRAZOS_META, clipToMaqueta, levelCounts, routeHasPath, routeTrazo, searchRoutes } from './platabusRoutes.ts';
 
 describe('lista de rutas', () => {
   test('27 rutas del planeador de Seduvot v3: 2 troncales y 25 alimentadoras, claves únicas', () => {
@@ -17,23 +17,33 @@ describe('lista de rutas', () => {
   });
 });
 
-describe('trazos aproximados', () => {
-  test('solo TR1 tiene trazo; las otras 26 quedan en «Trazo pendiente»', () => {
-    const drawable = PLATABUS_ROUTES.filter((r) => routeHasPath(r.code)).map((r) => r.code);
-    assert.deepEqual(drawable, ['TR1']);
-    for (const r of PLATABUS_ROUTES) if (r.code !== 'TR1') assert.equal(routeTrazo(r.code), null, r.code);
+describe('niveles de trazo', () => {
+  test('TR1 aproximada, 7 esquemáticas, ninguna grabada todavía y 19 pendientes', () => {
+    assert.deepEqual(levelCounts(), { grabado: 0, aproximado: 1, esquematico: 7, pendiente: 19 });
+    assert.equal(routeTrazo('TR1')?.level, 'aproximado');
+    for (const code of ['TR2', 'AL02', 'AL06', 'AL07', 'AL10', 'AL14', 'AL25']) assert.equal(routeTrazo(code)?.level, 'esquematico', code);
+    assert.equal(routeTrazo('AL03'), null);
+    assert.equal(routeHasPath('AL03'), false);
   });
-  test('cada trazo dice su confianza, trae fuentes con fecha y no sale de Seduvot ni de platabus.live', () => {
+  test('cada trazo trae fuentes con fecha ajenas al mapa de Seduvot y a platabus.live; el esquemático solo une sus lugares', () => {
     for (const r of PLATABUS_ROUTES) {
       const t = routeTrazo(r.code);
       if (!t) continue;
-      assert.ok(['alta', 'media', 'baja'].includes(t.confidence), r.code);
       assert.ok(t.sources.length > 0, r.code);
       for (const src of t.sources) {
         assert.match(src.published, /^\d{4}-\d{2}-\d{2}$/);
-        assert.doesNotMatch(src.url, /seduvot|platabus\.live/);
+        assert.doesNotMatch(src.url, /platabus\.live/);
       }
-      assert.ok(t.notes.es && t.notes.en, r.code);
+      if (t.level === 'aproximado') {
+        assert.ok(t.confidence, r.code);
+        for (const src of t.sources) assert.doesNotMatch(src.url, /seduvot/, r.code);
+      }
+      if (t.level === 'esquematico') {
+        // Solo los lugares que nombra la ruta, en línea recta: nada de calles inventadas.
+        assert.ok((t.stops?.length ?? 0) >= 2, r.code);
+        assert.equal(t.points.length, t.stops!.length, r.code);
+      }
+      assert.ok(t.notes?.es && t.notes.en, r.code);
     }
     assert.match(PLATABUS_TRAZOS_META.roadsLicense, /ODbL/);
     assert.match(PLATABUS_TRAZOS_META.generated, /^\d{4}-\d{2}-\d{2}$/);

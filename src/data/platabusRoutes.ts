@@ -1,8 +1,10 @@
 // Rutas de PlataBús (#474, propuesta W): lista del planeador oficial de Seduvot (nombres, claves y
 // sentidos, tal como los publica). El planeador no publica licencia ni datos descargables, así que sus
-// trazos y paradas no se copian, ni los de platabus.live. Los trazos que sí hay son APROXIMADOS: se
-// infieren de notas de prensa sobre calles de OpenStreetMap (scripts/gen-platabus-trazos.py).
+// trazos y paradas no se copian, ni los de platabus.live. Prototipo: las líneas que hay son grabadas en
+// campo (scripts/gpx-a-trazo.py), aproximadas o esquemáticas (scripts/gen-platabus-trazos.py), y cada una
+// dice cuál es.
 
+import { PLATABUS_GRABADOS } from './platabusGrabados';
 import { PLATABUS_TRAZOS } from './platabusTrazos';
 
 export const PLATABUS_ROUTES_SOURCE = {
@@ -68,15 +70,35 @@ export interface TrazoSource {
   published: string;
 }
 
-/** Trazo aproximado de una ruta: inferido, nunca copiado del mapa de Seduvot ni de platabus.live. */
+/**
+ * Qué tan cerca está la línea del recorrido real, de más a menos:
+ * - grabado: recorrido grabado en campo con GPS;
+ * - aproximado: inferido de la prensa sobre calles de OpenStreetMap;
+ * - esquematico: línea recta entre los lugares que nombra la ruta, sin calles.
+ * Sin ninguno, la ruta queda en «Trazo pendiente». Nunca se copia el mapa de Seduvot ni platabus.live.
+ */
+export type TrazoLevel = 'grabado' | 'aproximado' | 'esquematico';
+
+export interface TrazoStop {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
 export interface PlatabusTrazo {
   code: string;
-  /** «media»: la prensa nombra las vialidades; los extremos son aproximados. */
-  confidence: 'alta' | 'media' | 'baja';
+  level: TrazoLevel;
+  /** Solo en los aproximados. */
+  confidence?: 'alta' | 'media' | 'baja';
   lengthM: number;
-  notes: { es: string; en: string };
+  notes?: { es: string; en: string };
   sources: readonly TrazoSource[];
-  /** Un solo recorrido: las notas no distinguen los dos sentidos. */
+  /** Grabado: fecha de la grabación (AAAA-MM-DD). */
+  recordedOn?: string;
+  /** Grabado: sentidos que se grabaron. */
+  senses?: readonly ('S1' | 'S2')[];
+  /** Esquemático: lugares que une; grabado: paradas marcadas. */
+  stops?: readonly TrazoStop[];
   points: readonly LatLng[];
 }
 
@@ -86,29 +108,76 @@ export const PLATABUS_TRAZOS_META = {
   method: PLATABUS_TRAZOS.method,
   roadsSource: PLATABUS_TRAZOS.roadsSource,
   roadsLicense: PLATABUS_TRAZOS.roadsLicense,
+  placesSource: PLATABUS_TRAZOS.placesSource,
 } as const;
 
-const TRAZOS: Readonly<Record<string, PlatabusTrazo>> = Object.fromEntries(
-  Object.entries(PLATABUS_TRAZOS.routes).map(([code, r]) => [
-    code,
-    {
-      code,
-      confidence: r.confidence,
-      lengthM: r.lengthM,
-      notes: r.notes,
-      sources: r.sources,
-      points: r.p.map(([lng, lat]) => ({ lat, lng })),
-    },
-  ]),
-);
+const metres = (pts: readonly LatLng[]) =>
+  Math.round(
+    pts.reduce((sum, p, i) => {
+      if (!i) return 0;
+      const q = pts[i - 1];
+      return sum + Math.hypot((p.lat - q.lat) * 111_320, (p.lng - q.lng) * 111_320 * Math.cos((p.lat * Math.PI) / 180));
+    }, 0),
+  );
 
-/** Trazo aproximado de la ruta, o null si falta («Trazo pendiente»). */
+const toLatLng = (p: readonly (readonly [number, number])[]): LatLng[] => p.map(([lng, lat]) => ({ lat, lng }));
+
+const FROM_FILE: Record<string, PlatabusTrazo> = {};
+for (const [code, raw] of Object.entries(PLATABUS_TRAZOS.routes)) {
+  const r = raw as {
+    level: 'aproximado' | 'esquematico';
+    confidence?: 'alta' | 'media' | 'baja';
+    lengthM?: number;
+    notes: { es: string; en: string };
+    sources: readonly TrazoSource[];
+    stops?: readonly TrazoStop[];
+    p: readonly (readonly [number, number])[];
+  };
+  const points = toLatLng(r.p);
+  FROM_FILE[code] = {
+    code,
+    level: r.level,
+    confidence: r.confidence,
+    lengthM: r.lengthM ?? metres(points),
+    notes: r.notes,
+    sources: r.sources,
+    stops: r.stops,
+    points,
+  };
+}
+
+function grabado(code: string): PlatabusTrazo | null {
+  const g = PLATABUS_GRABADOS[code];
+  const sense = g?.S1 ?? g?.S2;
+  if (!g || !sense) return null;
+  const points = toLatLng(sense.p);
+  const senses = (['S1', 'S2'] as const).filter((s) => g[s]);
+  return {
+    code,
+    level: 'grabado',
+    lengthM: metres(points),
+    sources: [],
+    recordedOn: senses.map((s) => g[s]!.recordedOn).sort().at(-1),
+    senses,
+    stops: sense.stops,
+    points,
+  };
+}
+
+/** Trazo de la ruta, del más fiel que haya; null si falta («Trazo pendiente»). */
 export function routeTrazo(code: string): PlatabusTrazo | null {
-  return TRAZOS[code] ?? null;
+  return grabado(code) ?? FROM_FILE[code] ?? null;
 }
 
 export function routeHasPath(code: string): boolean {
   return (routeTrazo(code)?.points.length ?? 0) >= 2;
+}
+
+/** Cuántas rutas hay en cada nivel, y cuántas pendientes. */
+export function levelCounts(routes: readonly PlatabusRoute[] = PLATABUS_ROUTES): Record<TrazoLevel | 'pendiente', number> {
+  const out = { grabado: 0, aproximado: 0, esquematico: 0, pendiente: 0 };
+  for (const r of routes) out[routeTrazo(r.code)?.level ?? 'pendiente']++;
+  return out;
 }
 
 /** Zona que dibuja la maqueta (el relieve del Centro). Fuera de ella no hay suelo donde apoyar la línea. */

@@ -4,6 +4,8 @@ import { TRANSLATIONS } from '../../data/i18n';
 import {
   PLATABUS_ROUTES_SOURCE,
   PLATABUS_TRAZOS_META,
+  clipToMaqueta,
+  levelCounts,
   routeHasPath,
   routeTrazo,
   searchRoutes,
@@ -25,9 +27,9 @@ const fill = (text: string, values: Record<string, string | number>) =>
 
 /**
  * Submenú de rutas de PlataBús (#474, propuesta W): la lista del planeador oficial de Seduvot, por
- * tipo y con buscador. Se carga solo al tocar el botón. Las rutas con trazo aproximado (inferido de la
- * prensa sobre calles de OSM) se pueden encender y la fila dice que es aproximado, con su confianza y
- * fuentes; las demás quedan apagadas con «Trazo pendiente».
+ * tipo y con buscador. Se carga solo al tocar el botón. Es un prototipo: cada ruta dice qué tan cerca está
+ * su línea del recorrido real (grabada en campo, aproximada o esquemática) y de dónde sale; sin línea,
+ * el interruptor queda apagado con «Trazo pendiente».
  */
 const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose, language, selected, onToggle }) => {
   const t = TRANSLATIONS[language];
@@ -78,6 +80,7 @@ const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose
       </label>
       <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[12.5px] text-amber-950 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
         {t.busRoutesPending}
+        <span className="mt-1 block font-semibold">{fill(t.busRoutesLevels, levelCounts())}</span>
       </p>
       {routes.length === 0 && <p className="mt-4 text-sm text-tenue">{t.busRoutesNone}</p>}
       {groups.map(([title, list]) =>
@@ -102,25 +105,45 @@ const PlatabusRoutesSheet: React.FC<PlatabusRoutesSheetProps> = ({ open, onClose
                       {r.name}
                       {!drawable && <small className="block text-[11px] text-tenue">{t.busRoutesNoPath}</small>}
                       {trazo && (
-                        <small className="block text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                          {fill(t.busRoutesApprox, { confidence: conf[trazo.confidence] })}
+                        <small
+                          className={`block text-[11px] font-semibold ${
+                            trazo.level === 'grabado'
+                              ? 'text-emerald-700 dark:text-emerald-300'
+                              : trazo.level === 'aproximado'
+                                ? 'text-amber-800 dark:text-amber-300'
+                                : 'text-violet-700 dark:text-violet-300'
+                          }`}
+                        >
+                          {trazo.level === 'grabado'
+                            ? fill(t.busRoutesRecorded, { date: trazo.recordedOn ? fmt(trazo.recordedOn) : '' })
+                            : trazo.level === 'aproximado'
+                              ? fill(t.busRoutesApprox, { confidence: conf[trazo.confidence ?? 'baja'] })
+                              : t.busRoutesSchematic}
                         </small>
                       )}
                       {trazo && on && (
                         <small className="mt-1 block space-y-1 text-[11px] font-normal leading-snug text-tenue">
-                          <span className="block">{trazo.notes[language]}</span>
-                          <span className="block">{fill(t.busRoutesShownPart, { km: (trazo.lengthM / 1000).toFixed(1) })}</span>
+                          {trazo.notes && <span className="block">{trazo.notes[language]}</span>}
+                          {trazo.senses && <span className="block">{fill(t.busRoutesRecordedSenses, { senses: trazo.senses.join(', ') })}</span>}
                           <span className="block">
-                            {t.busRoutesTrazoSources}{' '}
-                            {trazo.sources.map((src, i) => (
-                              <React.Fragment key={src.url}>
-                                {i > 0 && ' · '}
-                                <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-cantera underline-offset-2 hover:underline">
-                                  {src.title.split(',')[0]}, {fmt(src.published)}
-                                </a>
-                              </React.Fragment>
-                            ))}
+                            {clipToMaqueta(trazo.points).length < 2
+                              ? t.busRoutesOutside
+                              : fill(t.busRoutesShownPart, { km: (trazo.lengthM / 1000).toFixed(1) })}
                           </span>
+                          {trazo.sources.length > 0 && (
+                            <span className="block">
+                              {t.busRoutesTrazoSources}{' '}
+                              {trazo.sources.map((src, i) => (
+                                <React.Fragment key={src.url}>
+                                  {i > 0 && ' · '}
+                                  <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-cantera underline-offset-2 hover:underline">
+                                    {src.title.split(',')[0]}, {fmt(src.published)}
+                                  </a>
+                                </React.Fragment>
+                              ))}
+                            </span>
+                          )}
+                          {trazo.level === 'esquematico' && <span className="block">{fill(t.busRoutesPlaces, { source: PLATABUS_TRAZOS_META.placesSource })}</span>}
                         </small>
                       )}
                     </span>
