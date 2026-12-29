@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, AlertTriangle, Box, Flag } from 'lucide-react';
+import React, { useId, useState } from 'react';
+import { BookOpen, Sparkles, Compass, MapPin, Copy, Check, AlertTriangle, Box, ChevronDown, Ellipsis, Flag, Maximize2 } from 'lucide-react';
 import { ChatMessage, KnowledgeBaseURL, Language, Place, SourceCitation } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
 import { chatDisplayText, namedSources, usedSources } from '../data/chatDisplayText';
@@ -9,7 +9,8 @@ import { FeedbackSheet } from './app/FeedbackSheet';
 interface ChatMessageItemProps {
   message: ChatMessage;
   language: Language;
-  onPlaceClick: (place: Place) => void;
+  /** Sin él (asistente del mapa, que ya habla de un lugar) no se listan los lugares mencionados. */
+  onPlaceClick?: (place: Place) => void;
   onOpen3d?: () => void;
   knowledgeBase?: KnowledgeBaseURL[];
   /** Pide la versión completa de una respuesta breve (#158). */
@@ -91,6 +92,9 @@ const SECTION_STYLES = {
   recommendation: { icon: Compass, cls: 'text-emerald-800 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-900' },
 } as const;
 
+const ACTION_CLS =
+  'flex items-center gap-1 min-h-9 px-2 text-[11px] font-semibold text-tenue hover:text-cantera rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cantera';
+
 type SectionKind = keyof typeof SECTION_STYLES;
 
 function sectionOf(paragraph: string): { kind: SectionKind; rest: string } | null {
@@ -115,6 +119,8 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsId = useId();
   const t = TRANSLATIONS[language];
 
   const handleCopy = () => {
@@ -127,7 +133,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
     return (
       <div className="flex justify-end mb-3 animate-sube">
         <div className="max-w-[82%] px-3.5 py-2.5 bg-cantera text-sobre-cantera rounded-[18px] rounded-br-[5px] text-sm leading-relaxed whitespace-pre-wrap">
-          {message.content}
+          {message.label ?? message.content}
         </div>
       </div>
     );
@@ -228,24 +234,65 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
           </div>
         )}
 
-        {citedSources.length > 0 && !message.isStreaming && (
-          <ol className="pt-2 border-t border-dashed border-linea space-y-1">
-            {citedSources.slice(0, 6).map(({ n, source: s }) => (
-              <li key={n} className="flex items-start gap-1.5 text-[11px] text-tenue">
-                <Cite n={n} />
-                <a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:text-cantera hover:underline min-w-0">
-                  <span className="block line-clamp-1">{s.title}</span>
-                  {s.verificationDate && (
-                    <span className="block font-mono text-[10px] text-tenue">{s.verificationDate}</span>
-                  )}
-                </a>
-              </li>
-            ))}
-          </ol>
+        {/* Pie (#429): fuentes plegadas y, en ⋯, Ampliar, Copiar y el canal de corrección (#98). */}
+        {!message.isStreaming && rawText.trim() && (
+          <div className="flex items-start gap-2">
+            {citedSources.length > 0 && (
+              <details className="group flex-1 min-w-0">
+                <summary className="inline-flex items-center gap-1 min-h-8 text-[11px] font-semibold text-tenue hover:text-carbon cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cantera">
+                  {citedSources.length === 1 ? t.chatSourcesOne : t.chatSourcesMany.replace('{n}', String(citedSources.length))}
+                  <ChevronDown className="w-3 h-3 transition-transform motion-reduce:transition-none group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <ol className="pt-1.5 border-t border-dashed border-linea space-y-1">
+                  {citedSources.map(({ n, source: s }) => (
+                    <li key={n} className="flex items-start gap-1.5 text-[11px] text-tenue">
+                      <Cite n={n} />
+                      <a href={s.url} target="_blank" rel="noopener noreferrer" className="hover:text-cantera hover:underline min-w-0">
+                        <span className="block line-clamp-1">{s.title}</span>
+                        {s.verificationDate && (
+                          <span className="block font-mono text-[10px] text-tenue">{s.verificationDate}</span>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+            <button
+              type="button"
+              onClick={() => setActionsOpen((open) => !open)}
+              aria-expanded={actionsOpen}
+              aria-controls={actionsId}
+              aria-label={t.chatMoreActions}
+              className="ml-auto shrink-0 grid place-items-center w-8 h-8 -my-0.5 rounded-full text-tenue hover:text-carbon hover:bg-caliza cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cantera"
+            >
+              <Ellipsis className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        {!message.isStreaming && actionsOpen && (
+          <div id={actionsId} className="flex flex-wrap gap-x-1 border-t border-dashed border-linea pt-1">
+            {message.brief && !message.isError && onExpand && (
+              <button type="button" onClick={onExpand} className={ACTION_CLS}>
+                <Maximize2 className="w-3 h-3" aria-hidden="true" />
+                {t.chatExpand}
+              </button>
+            )}
+            <button type="button" onClick={handleCopy} className={ACTION_CLS}>
+              {copied ? <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
+              {copied ? t.copiedText : t.copyText}
+            </button>
+            {!message.isError && (
+              <button type="button" onClick={() => setFeedbackOpen(true)} className={ACTION_CLS}>
+                <Flag className="w-3 h-3" aria-hidden="true" />
+                {t.feedbackButton}
+              </button>
+            )}
+          </div>
         )}
       </div>
 
-      {!message.isStreaming && (
+      {!message.isStreaming && onPlaceClick && matchedPlaces.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 pl-1">
           {matchedPlaces.slice(0, 4).map((place) => (
             <button
@@ -258,7 +305,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
               {language === 'es' ? place.nameEs : place.name}
             </button>
           ))}
-          {matchedPlaces.length > 0 && onOpen3d && (
+          {onOpen3d && (
             <button
               type="button"
               onClick={onOpen3d}
@@ -266,34 +313,6 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
             >
               <Box className="w-3 h-3" />
               {t.chatSee3d}
-            </button>
-          )}
-          {message.brief && !message.isError && onExpand && (
-            <button
-              type="button"
-              onClick={onExpand}
-              className="px-2 py-1.5 text-[11px] font-semibold text-cantera underline underline-offset-2 hover:brightness-90 cursor-pointer"
-            >
-              {t.chatExpand}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex items-center gap-1 px-2 py-1.5 text-[11px] text-tenue hover:text-carbon cursor-pointer"
-          >
-            {copied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
-            {copied ? t.copiedText : t.copyText}
-          </button>
-          {/* Canal de corrección (#98): manda la respuesta a revisión humana. */}
-          {!message.isError && rawText.trim() && (
-            <button
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-              className="flex items-center gap-1 px-2 py-1.5 text-[11px] text-tenue hover:text-cantera cursor-pointer"
-            >
-              <Flag className="w-3 h-3" />
-              {t.feedbackButton}
             </button>
           )}
         </div>

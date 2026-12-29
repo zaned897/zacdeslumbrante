@@ -36,6 +36,8 @@ export interface ChatMessage {
   isError?: boolean;
   /** Respuesta en modo breve (#158): se puede «Ampliar» con la misma pregunta. */
   brief?: boolean;
+  /** Texto corto que se muestra en lugar de `content` (botones «Saber más», #429). */
+  label?: string;
   /** Pregunta que originó la respuesta, para «Ampliar». */
   question?: string;
 }

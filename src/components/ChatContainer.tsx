@@ -4,7 +4,9 @@ import { ChatMessage, Language, Place, KnowledgeBaseURL } from '../types';
 import { TRANSLATIONS } from '../data/i18n';
 import { chatGreeting } from '../data/chatGreeting';
 import { ChatMessageItem } from './ChatMessageItem';
-import { ZACATECAS_PLACES } from '../data/places';
+import { answeredPlace, askedAbout, nextTopics } from '../data/placeTopics';
+import { TopicButtons } from './app/TopicButtons';
+import { useFollowEnd } from './app/useFollowEnd';
 import { AnimalSprite } from './pet/AnimalSprite';
 import { activeSeason } from '../data/seasons';
 import { moodOf, toPetState } from '../pet/petEngine';
@@ -13,7 +15,7 @@ import { progress } from '../progress/progressStore';
 interface ChatContainerProps {
   language: Language;
   messages: ChatMessage[];
-  onSendMessage: (text: string) => void;
+  onSendMessage: (text: string, label?: string) => void;
   onStopStreaming: () => void;
   isStreaming: boolean;
   onPlaceClick: (place: Place) => void;
@@ -41,7 +43,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   // La mascota adoptada saluda en el chat; sin mascota, el logo (#113).
   const [pet, setPet] = useState(() => toPetState(progress.read<unknown>('pet')));
   const season = useMemo(() => activeSeason(new Date())?.id ?? null, []);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const t = TRANSLATIONS[language];
@@ -54,17 +55,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
       }),
     [],
   );
-
-  // Baja al final cuando llega un mensaje nuevo o mientras se escribe el último. Al «Ampliar»
-  // una respuesta anterior (#158) solo crece ese globo: la vista se queda donde está.
-  const messageCount = useRef(messages.length);
-  useEffect(() => {
-    const grew = messages.length !== messageCount.current;
-    messageCount.current = messages.length;
-    if (grew || messages[messages.length - 1]?.isStreaming) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages]);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -98,22 +88,13 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
   ];
   const visibleTopics = showAllTopics ? topics : topics.slice(0, 3);
 
-  // Preguntas de seguimiento bajo la última respuesta: sobre el primer lugar mencionado, o generales.
+  // Bajo la última respuesta: «Saber más» del lugar del que habla (#429) o, sin lugar, preguntas generales.
   const lastMsg = messages[messages.length - 1];
-  const followUps = (() => {
-    if (!lastMsg || lastMsg.role !== 'assistant' || lastMsg.isStreaming || lastMsg.isError || isStreaming) return [];
-    if (chatGreeting(lastMsg.question ?? '')) return [];
-    const tagged = lastMsg.content.match(/\[LUGARES(?:_MENCIONADOS)?:\s*([^\],]+)/i)?.[1]?.trim();
-    const lower = lastMsg.content.toLowerCase();
-    const place =
-      ZACATECAS_PLACES.find((p) => p.id === tagged) ??
-      ZACATECAS_PLACES.find((p) => lower.includes(p.nameEs.toLowerCase()) || lower.includes(p.name.toLowerCase()));
-    if (place) {
-      const name = language === 'es' ? place.nameEs : place.name;
-      return [t.followUpHowToGet, t.followUpHours, t.followUpFoodNear].map((q) => q.replace('{place}', name));
-    }
-    return [t.followUpItinerary, t.followUpLegend, t.followUpFood];
-  })();
+  const canFollowUp =
+    lastMsg?.role === 'assistant' && !lastMsg.isStreaming && !lastMsg.isError && !isStreaming && !chatGreeting(lastMsg.question ?? '');
+  const topicPlace = canFollowUp ? answeredPlace(lastMsg) : undefined;
+  const followUps = canFollowUp && !topicPlace ? [t.followUpItinerary, t.followUpLegend, t.followUpFood] : [];
+  const messagesEndRef = useFollowEnd(messages, canFollowUp);
 
   return (
     <div className="flex-1 min-w-0 flex flex-col h-full bg-papel overflow-hidden relative">
@@ -184,6 +165,14 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                   ? () => onExpandMessage(message.id) : undefined}
               />
             ))}
+            {topicPlace && (
+              <TopicButtons
+                language={language}
+                placeName={language === 'es' ? topicPlace.nameEs : topicPlace.name}
+                topics={nextTopics(topicPlace.category, askedAbout(messages, topicPlace.id))}
+                onAsk={onSendMessage}
+              />
+            )}
             {followUps.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pb-2 animate-sube" style={{ animationDelay: '150ms', animationFillMode: 'backwards' }}>
                 {followUps.map((q) => (
