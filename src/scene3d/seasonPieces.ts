@@ -55,19 +55,69 @@ export interface ArchSize {
 /** Arco de avenida (túnel) y arco de callejón, más angosto y bajo. */
 export const AVENUE_ARCH: ArchSize = { halfWidthM: 4.5, postM: 4, riseM: 2.5 };
 export const ALLEY_ARCH: ArchSize = { halfWidthM: 2.2, postM: 3.2, riseM: 1.6 };
-/** Arcos de callejón: uno cada tantos metros. */
-export const ALLEY_STEP_M = 22;
+/**
+ * Cuánto se dibuja. En celular (`LITE_BUDGET`) van menos focos y copos, y más chicos: la ciudad de
+ * noche iba lenta en el celular del dueño (28 dic) y los focos son cuadros transparentes que se
+ * enciman desde la vista aérea. Los colores, los tubos y las zonas son los mismos.
+ */
+export interface PieceBudget {
+  /** Arcos de callejón: uno cada tantos metros, con tantos focos. */
+  alleyStepM: number;
+  alleyArchLights: number;
+  /** Lluvia de luces: una tira cada tantos metros, con tantos focos. */
+  curtainStepM: number;
+  curtainLights: number;
+  /** Tamaño en pantalla, px CSS. */
+  lightPx: number;
+  starPx: number;
+  beaconPx: number;
+  snowPx: number;
+  /** Tope total de copos: el bucle de cada cuadro y el búfer que se sube a la GPU crecen con él. */
+  maxFlakes: number;
+}
+export const FULL_BUDGET: PieceBudget = {
+  alleyStepM: 22,
+  alleyArchLights: 9,
+  curtainStepM: 12,
+  curtainLights: 5,
+  lightPx: 9,
+  starPx: 30,
+  beaconPx: 120,
+  snowPx: 4,
+  maxFlakes: 2400,
+};
+export const LITE_BUDGET: PieceBudget = {
+  alleyStepM: 32,
+  alleyArchLights: 7,
+  curtainStepM: 18,
+  curtainLights: 4,
+  lightPx: 7,
+  starPx: 24,
+  beaconPx: 80,
+  snowPx: 3,
+  maxFlakes: 1000,
+};
+/**
+ * Presupuesto para este equipo: celular (toque y pantalla chica) usa `LITE_BUDGET`.
+ * PROTO: `?adornos=completo|ligero` lo fija para comparar; `?adornos=0` los apaga (ver Map3DView).
+ */
+export function pieceBudget(search: string, coarsePointer: boolean, shortSidePx: number): PieceBudget {
+  const forced = new URLSearchParams(search).get('adornos');
+  if (forced === 'completo') return FULL_BUDGET;
+  if (forced === 'ligero') return LITE_BUDGET;
+  return coarsePointer && shortSidePx < 820 ? LITE_BUDGET : FULL_BUDGET;
+}
+/** Arcos de callejón: uno cada tantos metros (con el presupuesto completo). */
+export const ALLEY_STEP_M = FULL_BUDGET.alleyStepM;
 const ARCH_HALF_WIDTH_M = AVENUE_ARCH.halfWidthM;
 const ARCH_LIGHTS = 13;
 /** Cortinas: una tira de focos cada tantos metros, colgada de este alto. */
-const CURTAIN_STEP_M = 10;
+
 const CURTAIN_TOP_M = 8;
-const CURTAIN_LIGHTS = 7;
+
 
 /** Tamaño de los focos en pantalla, en px CSS: no cambia con la distancia. */
-export const LIGHT_PX = 9;
-export const STAR_PX = 30;
-export const BEACON_PX = 120;
+export const LIGHT_PX = FULL_BUDGET.lightPx;
 /** Franjas sobre el suelo: ancho de la del túnel y del contorno, y cuánto flotan sobre el relieve. */
 export const TUNNEL_RIBBON_M = 7;
 export const RING_RIBBON_M = 3;
@@ -203,7 +253,7 @@ export function treeGeometry(base: Vec3, heightM: number): PieceGeometry {
  * Un arco que cruza la calle en `center`; `angle` es el rumbo de la calle, así el arco queda de lado
  * a lado. Dos postes y una curva de focos.
  */
-export function archGeometry(center: Vec3, angle: number, size: ArchSize = AVENUE_ARCH): PieceGeometry {
+export function archGeometry(center: Vec3, angle: number, size: ArchSize = AVENUE_ARCH, lights = ARCH_LIGHTS): PieceGeometry {
   const g = empty();
   // Perpendicular a la calle en el plano xz.
   const px = -Math.sin(angle);
@@ -214,8 +264,8 @@ export function archGeometry(center: Vec3, angle: number, size: ArchSize = AVENU
   g.lines.push(at(-half, center.y), at(-half, top));
   g.lines.push(at(half, center.y), at(half, top));
   let prev: Vec3 | null = null;
-  for (let i = 0; i < ARCH_LIGHTS; i++) {
-    const a = (i / (ARCH_LIGHTS - 1)) * Math.PI;
+  for (let i = 0; i < lights; i++) {
+    const a = (i / (lights - 1)) * Math.PI;
     const p = at(-Math.cos(a) * half, top + Math.sin(a) * size.riseM);
     g.lights.push(p);
     if (prev) g.lines.push(prev, p);
@@ -250,21 +300,32 @@ export function ringGeometry(center: Vec3, radiusM: number, height: Height): Pie
 }
 
 /** Cortinas: tiras verticales de focos colgadas a un lado de la calle. */
-export function curtainGeometry(path: Array<{ x: number; z: number }>, height: Height, offsetM = ARCH_HALF_WIDTH_M): PieceGeometry {
+export function curtainGeometry(
+  path: Array<{ x: number; z: number }>,
+  height: Height,
+  offsetM = ARCH_HALF_WIDTH_M,
+  budget: Pick<PieceBudget, 'curtainStepM' | 'curtainLights'> = FULL_BUDGET,
+): PieceGeometry {
   const g = empty();
-  for (const s of sampleAlong(path, CURTAIN_STEP_M)) {
+  const n = budget.curtainLights;
+  for (const s of sampleAlong(path, budget.curtainStepM)) {
     const x = s.x - Math.sin(s.angle) * offsetM;
     const z = s.z + Math.cos(s.angle) * offsetM;
     const y0 = height(x, z);
     const topP = { x, y: y0 + CURTAIN_TOP_M, z };
-    for (let i = 0; i < CURTAIN_LIGHTS; i++) g.lights.push({ x, y: y0 + CURTAIN_TOP_M - i * 0.8, z });
-    g.lines.push(topP, { x, y: y0 + CURTAIN_TOP_M - (CURTAIN_LIGHTS - 1) * 0.8, z });
+    for (let i = 0; i < n; i++) g.lights.push({ x, y: y0 + CURTAIN_TOP_M - i * 0.8, z });
+    g.lines.push(topP, { x, y: y0 + CURTAIN_TOP_M - (n - 1) * 0.8, z });
   }
   return g;
 }
 
 /** La geometría de las formas por grupo de color, en coordenadas de la escena. */
-export function piecesGeometryByKind(shapes: PieceShape[], project: Project, height: Height): Map<StyleKind, PieceGeometry> {
+export function piecesGeometryByKind(
+  shapes: PieceShape[],
+  project: Project,
+  height: Height,
+  budget: PieceBudget = FULL_BUDGET,
+): Map<StyleKind, PieceGeometry> {
   const local = (p: LatLng): Vec3 => {
     const { x, z } = project(p.lat, p.lng);
     return { x, y: height(x, z), z };
@@ -286,12 +347,12 @@ export function piecesGeometryByKind(shapes: PieceShape[], project: Project, hei
         break;
       }
       case 'arco':
-        merge(out, archGeometry(local(shape.at), 0, ALLEY_ARCH));
+        merge(out, archGeometry(local(shape.at), 0, ALLEY_ARCH, budget.alleyArchLights));
         break;
       case 'arcos':
         for (const path of shape.paths) {
-          for (const s of sampleAlong(path.map((p) => project(p.lat, p.lng)), ALLEY_STEP_M)) {
-            merge(out, archGeometry({ x: s.x, y: height(s.x, s.z), z: s.z }, s.angle, ALLEY_ARCH));
+          for (const s of sampleAlong(path.map((p) => project(p.lat, p.lng)), budget.alleyStepM)) {
+            merge(out, archGeometry({ x: s.x, y: height(s.x, s.z), z: s.z }, s.angle, ALLEY_ARCH, budget.alleyArchLights));
           }
         }
         break;
@@ -315,7 +376,9 @@ export function piecesGeometryByKind(shapes: PieceShape[], project: Project, hei
       }
       case 'cascada':
         // En callejones angostos las tiras cuelgan más cerca del centro de la vía.
-        for (const path of shape.paths) merge(out, curtainGeometry(path.map((p) => project(p.lat, p.lng)), height, ALLEY_ARCH.halfWidthM));
+        for (const path of shape.paths) {
+          merge(out, curtainGeometry(path.map((p) => project(p.lat, p.lng)), height, ALLEY_ARCH.halfWidthM, budget));
+        }
         break;
     }
   }
@@ -323,26 +386,24 @@ export function piecesGeometryByKind(shapes: PieceShape[], project: Project, hei
 }
 
 /** Toda la geometría junta (para pruebas y conteos). */
-export function piecesGeometry(shapes: PieceShape[], project: Project, height: Height): PieceGeometry {
+export function piecesGeometry(shapes: PieceShape[], project: Project, height: Height, budget: PieceBudget = FULL_BUDGET): PieceGeometry {
   const out = empty();
-  for (const g of piecesGeometryByKind(shapes, project, height).values()) merge(out, g);
+  for (const g of piecesGeometryByKind(shapes, project, height, budget).values()) merge(out, g);
   return out;
 }
 
 /** Nieve: copos de tamaño fijo en pantalla que caen desde esta altura, a esta velocidad (m/s). */
-export const SNOW_PX = 4;
 export const SNOW_TOP_M = 40;
 const SNOW_SPEED_MPS = 1.6;
 /** Copos por metro cuadrado de zona, con tope para no cargar los celulares. */
 const SNOW_PER_M2 = 0.1;
-/** Tope total de copos: el bucle de cada cuadro y el búfer que se sube a la GPU crecen con él. */
-export const SNOW_MAX_FLAKES = 3000;
+export const SNOW_MAX_FLAKES = FULL_BUDGET.maxFlakes;
 
 /** Cuántos copos le tocan a cada zona: proporcional a su área, con el tope total. */
-export function snowFlakeCounts(zones: SnowZone[]): number[] {
+export function snowFlakeCounts(zones: SnowZone[], maxFlakes = SNOW_MAX_FLAKES): number[] {
   const wanted = zones.map((z) => Math.PI * z.radiusM ** 2 * SNOW_PER_M2);
   const total = wanted.reduce((a, b) => a + b, 0);
-  const scale = total > SNOW_MAX_FLAKES ? SNOW_MAX_FLAKES / total : 1;
+  const scale = total > maxFlakes ? maxFlakes / total : 1;
   return wanted.map((w) => Math.max(1, Math.floor(w * scale)));
 }
 
@@ -364,6 +425,7 @@ class SnowFall {
     texture: THREE.Texture,
     pixelRatio: number,
     private readonly still: boolean,
+    private readonly px: number,
   ) {
     const n = counts.reduce((a, b) => a + b, 0);
     this.positions = new Float32Array(n * 3);
@@ -378,7 +440,7 @@ class SnowFall {
     this.geometry = new T.BufferGeometry();
     this.geometry.setAttribute('position', new T.BufferAttribute(this.positions, 3));
     this.material = new T.PointsMaterial({
-      size: SNOW_PX * pixelRatio,
+      size: px * pixelRatio,
       map: texture,
       color: '#FFFFFF',
       transparent: true,
@@ -418,7 +480,7 @@ class SnowFall {
   }
 
   setPixelRatio(ratio: number): void {
-    this.material.size = SNOW_PX * ratio;
+    this.material.size = this.px * ratio;
   }
 
   dispose(): void {
@@ -500,6 +562,8 @@ export interface SeasonPiecesOptions {
   pixelRatio?: number;
   /** Movimiento reducido: la nieve se queda quieta en el aire. */
   reducedMotion?: boolean;
+  /** Cuánto se dibuja; en celular, `LITE_BUDGET`. */
+  budget?: PieceBudget;
 }
 
 export class SeasonPieces {
@@ -510,7 +574,7 @@ export class SeasonPieces {
 
   constructor(T: Three, shapes: PieceShape[], project: Project, height: Height, options: SeasonPiecesOptions = {}) {
     // La paleta del paquete (cantera y oro) quedó tenue sobre el mapa: los colores van por tipo.
-    const { snow = [], pixelRatio = 1, reducedMotion = false } = options;
+    const { snow = [], pixelRatio = 1, reducedMotion = false, budget = FULL_BUDGET } = options;
     const gold = DEFAULT_GOLD;
     this.group = new T.Group();
     this.group.name = 'season-pieces';
@@ -524,6 +588,8 @@ export class SeasonPieces {
         map: texture,
         transparent: true,
         opacity,
+        // El borde del halo casi no se ve: descartarlo ahorra mezclar píxeles transparentes.
+        alphaTest: 0.08,
         depthWrite: false,
         // Tamaño fijo en pantalla: desde la vista aérea los focos no se pierden.
         sizeAttenuation: false,
@@ -536,7 +602,7 @@ export class SeasonPieces {
     };
     const goldGlow = glowTexture(T, gold);
     this.disposables.push(goldGlow);
-    for (const [kind, geo] of piecesGeometryByKind(shapes, project, height)) {
+    for (const [kind, geo] of piecesGeometryByKind(shapes, project, height, budget)) {
       const style = KIND_STYLE[kind];
       if (geo.ribbons.length) {
         // Franja sobre el suelo; sin luz propia de la escena, se ve igual de día y de noche.
@@ -564,15 +630,15 @@ export class SeasonPieces {
       }
       const glow = glowTexture(T, style.light);
       this.disposables.push(glow);
-      addPoints(geo.lights, LIGHT_PX, glow);
-      addPoints(geo.stars, STAR_PX, goldGlow);
-      addPoints(geo.beacons, BEACON_PX, glow, 0.85);
+      addPoints(geo.lights, budget.lightPx, glow);
+      addPoints(geo.stars, budget.starPx, goldGlow);
+      addPoints(geo.beacons, budget.beaconPx, glow, 0.85);
     }
     if (snow.length) {
       const zones = snow.map((z) => ({ ...project(z.at.lat, z.at.lng), radiusM: z.radiusM }));
       const flake = glowTexture(T, '#FFFFFF');
       this.disposables.push(flake);
-      this.snow = new SnowFall(T, zones, snowFlakeCounts(snow), height, flake, pixelRatio, reducedMotion);
+      this.snow = new SnowFall(T, zones, snowFlakeCounts(snow, budget.maxFlakes), height, flake, pixelRatio, reducedMotion, budget.snowPx);
       this.group.add(this.snow.points);
       this.disposables.push(this.snow);
     }

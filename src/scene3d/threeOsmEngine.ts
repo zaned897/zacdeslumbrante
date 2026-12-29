@@ -39,7 +39,7 @@ import {
 import { isTrenecitoRunning } from '../data/trains';
 import { StarSky, skyMoment } from './starSky';
 import { WeatherController } from './weather';
-import { SeasonPieces } from './seasonPieces';
+import { SeasonPieces, pieceBudget } from './seasonPieces';
 import { makeTierMarker } from './poiMarkers';
 import { TiledMesh } from './tiles';
 import { AdaptiveResolution, initialPixelRatio } from './adaptiveResolution';
@@ -1976,6 +1976,11 @@ export class ThreeOsmEngine implements SceneEngine {
       snow: pieces.snow,
       pixelRatio: this.renderer?.getPixelRatio() ?? 1,
       reducedMotion: this.reducedMotion,
+      budget: pieceBudget(
+        window.location.search,
+        window.matchMedia('(pointer: coarse)').matches,
+        Math.min(window.screen.width, window.screen.height),
+      ),
     });
     scene.add(this.seasonPieces.group);
   }
