@@ -41,14 +41,20 @@ M = 111_320
 ROUTES = {
     "TR1": {
         "confidence": "media",
-        # Terminal 1 junto al Hospital General (ubicado con Overture Places), Plaza Bicentenario y
-        # Terminal 2 sobre la Calzada Siglo XXI en Guadalupe, donde termina la Calzada Revolución Mexicana.
-        "waypoints": [(-102.61875, 22.77792), (-102.57189, 22.76941), (-102.4772, 22.7507)],
+        # Puntos de la lista que dan las dos notas, en su orden: Terminal 1 junto al Hospital General,
+        # Campus UAZ Siglo XXI, Tecnológico Regional (el Instituto Tecnológico de Zacatecas: el orden lo
+        # pone antes de la Presidencia de Zacatecas), Presidencia Municipal (de Zacatecas, por el mismo
+        # orden), Plaza Bicentenario y Terminal 2 sobre la Calzada Siglo XXI en Guadalupe. Campus y Tec
+        # quedan al poniente de la Terminal 1, así que el trazo va y vuelve por ese tramo.
+        # Fuera como punto de paso: el COBAEZ (la nota no dice qué plantel y ninguno cae en su lugar de
+        # la lista), la Soriana y el Centro de Salud (hay varios; el trazo ya pasa junto a uno).
+        "waypoints": [(-102.61875, 22.77792), (-102.64277, 22.77089), (-102.62689, 22.77586), (-102.58734, 22.77415),
+                      (-102.57189, 22.76941), (-102.4772, 22.7507)],
         "corridor": ["heroes de chapultepec", "adolfo lopez mateos", "boulevard lopez mateos", "jose lopez portillo",
                      "boulevard lopez portillo", "revolucion mexicana", "calzada siglo xxi"],
         "notes": {
-            "es": "Sigue las vialidades que publicó la prensa: Héroes de Chapultepec, Adolfo López Mateos, José López Portillo y Revolución Mexicana. Los extremos son aproximados y la nota también menciona el Campus UAZ Siglo XXI y el Tecnológico, que este trazo no alcanza.",
-            "en": "Follows the roads the press published: Héroes de Chapultepec, Adolfo López Mateos, José López Portillo and Revolución Mexicana. The ends are approximate, and the report also mentions the UAZ Siglo XXI campus and the Tecnológico, which this line does not reach.",
+            "es": "Sigue las vialidades que publicó la prensa (Héroes de Chapultepec, Adolfo López Mateos, José López Portillo y Revolución Mexicana) y pasa por los lugares que nombra: Campus UAZ Siglo XXI, Tecnológico, Presidencia de Zacatecas, Plaza Bicentenario, una Soriana y un Centro de Salud. El tramo de ida y vuelta al Campus Siglo XXI es lo menos seguro: lo deducimos del orden de la lista. La nota también nombra el Colegio de Bachilleres sin decir qué plantel, así que no se usó como punto de paso. Los extremos son aproximados.",
+            "en": "Follows the roads the press published (Héroes de Chapultepec, Adolfo López Mateos, José López Portillo and Revolución Mexicana) and passes the places it names: UAZ Siglo XXI campus, the Tecnológico, Zacatecas city hall, Plaza Bicentenario, a Soriana and a health centre. The out-and-back stretch to the Siglo XXI campus is the least certain part: we worked it out from the order of the list. The report also names the Colegio de Bachilleres without saying which campus, so it was not used as a waypoint. The ends are approximate.",
         },
         "sources": [
             {"title": "Imagen Zacatecas, ¿qué camión del Platabús debes tomar? (vialidades de la troncal)",

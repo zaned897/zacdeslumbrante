@@ -38,9 +38,13 @@ describe('trazos aproximados', () => {
     assert.match(PLATABUS_TRAZOS_META.roadsLicense, /ODbL/);
     assert.match(PLATABUS_TRAZOS_META.generated, /^\d{4}-\d{2}-\d{2}$/);
   });
-  test('TR1 va del Hospital General hacia Guadalupe y mide entre 12 y 20 km', () => {
+  test('TR1 va del Hospital General hacia Guadalupe, pasa por el Campus Siglo XXI y mide entre 18 y 30 km', () => {
     const t = routeTrazo('TR1')!;
-    assert.ok(t.lengthM > 12_000 && t.lengthM < 20_000, String(t.lengthM));
+    assert.ok(t.lengthM > 18_000 && t.lengthM < 30_000, String(t.lengthM));
+    // Campus UAZ Siglo XXI: a menos de 150 m de algún punto del trazo.
+    const near = (lat: number, lng: number, m: number) =>
+      t.points.some((p) => Math.hypot((p.lat - lat) * 111_320, (p.lng - lng) * 111_320 * Math.cos((lat * Math.PI) / 180)) < m);
+    assert.ok(near(22.77089, -102.64277, 150), 'Campus UAZ Siglo XXI');
     const first = t.points[0];
     const last = t.points.at(-1)!;
     assert.ok(Math.abs(first.lat - 22.77792) < 0.002 && Math.abs(first.lng + 102.61875) < 0.002, 'inicio junto al Hospital General');
