@@ -87,6 +87,10 @@ describe('platabusInstruction', () => {
     assert.match(text, /Viajes gratis para todos \[EN CONFLICTO\]/);
     assert.match(text, /No des rutas, paradas, recorridos, horas de paso/);
   });
+  test('a «¿a qué hora pasa?» contesta con el horario de operación, y la cobertura no pinta lugares', () => {
+    assert.match(text, /Si preguntan a qué hora pasa, .*da el horario de operación con su cita/);
+    assert.match(text, /\[LUGARES: …\] pon solo los lugares que la pregunta nombra/);
+  });
   test('trae cada fuente con su número y URL', () => {
     PLATABUS_SOURCES.forEach((s, i) => assert.ok(text.includes(`[${i + 1}] ${s.title}`), s.id));
   });

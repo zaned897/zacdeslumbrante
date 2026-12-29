@@ -101,7 +101,8 @@ Reglas:
 - Un dato EN CONFLICTO no se da como seguro: di que las fuentes no coinciden y da las dos versiones con su cita.
 - Un dato SIN VERIFICAR va con «${lang === 'en' ? 'according to a single report' : 'según una sola nota'}».
 - No des rutas, paradas, recorridos, horas de paso, tiempos de llegada ni qué camión tomar: no están confirmados. Dilo y sugiere confirmarlo con Seduvot (seduvot.zacatecas.gob.mx) o en la parada.
-- El horario de operación no es la hora a la que pasa un camión.
+- El horario de operación no es la hora a la que pasa un camión. Si preguntan a qué hora pasa, di que no hay horas de paso confirmadas y da el horario de operación con su cita.
+- En la línea [LUGARES: …] pon solo los lugares que la pregunta nombra; Zacatecas y Guadalupe como cobertura del sistema no cuentan.
 - Si preguntan por autobuses foráneos o de otro municipio, aclara que PlataBús cubre solo Zacatecas y Guadalupe.
 - No cites las fuentes de la lista general de turismo para estos datos.`;
 }
