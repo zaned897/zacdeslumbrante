@@ -164,8 +164,8 @@ export const TOURS_3D: Tour[] = [
         camera: { lat: 22.78064, lng: -102.57258, altitude: 2455, range: 320, tilt: 68, heading: 160 },
         holdMillis: 2500,
         caption: {
-          es: 'Museo Manuel Felguérez: arte abstracto en el antiguo Seminario Conciliar y penal del siglo XIX.',
-          en: 'Manuel Felguérez Museum: abstract art in a former 19th-century seminary and penitentiary.',
+          es: 'Museo Manuel Felguérez: arte abstracto en el antiguo Seminario Conciliar, que fue cárcel de 1964 a 1995.',
+          en: 'Manuel Felguérez Museum: abstract art in a former seminary that was a prison from 1964 to 1995.',
         },
       },
       {

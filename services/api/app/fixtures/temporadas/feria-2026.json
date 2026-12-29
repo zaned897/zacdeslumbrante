@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "feria-2026",
+  "seasonId": "feria",
+  "year": 2026,
+  "name": {
+    "es": "Feria del estado",
+    "en": "State fair"
+  },
+  "dateLabel": {
+    "es": "septiembre",
+    "en": "September"
+  },
+  "starts": "2026-09-01",
+  "ends": "2026-09-30",
+  "priority": 10,
+  "provisional": true,
+  "source": {
+    "note": "Por confirmar con el calendario oficial de la Secretaría de Turismo de Zacatecas (programa de la Feria Nacional de Zacatecas)"
+  },
+  "accent": "#EC4899",
+  "sky": {
+    "forceNight": true
+  },
+  "effects": [
+    {
+      "type": "cohetes"
+    }
+  ],
+  "legendaryDrops": true,
+  "_mock": true
+}

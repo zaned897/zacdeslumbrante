@@ -21,6 +21,7 @@ import type {
   ScenePoi,
   ScenePoiKind,
   SceneSeasonLook,
+  SceneSeasonPieces,
   SceneTimeOfDay,
   SceneWeatherCondition,
 } from '../types/scene3d';
@@ -38,6 +39,7 @@ import {
 import { isTrenecitoRunning } from '../data/trains';
 import { StarSky, skyMoment } from './starSky';
 import { WeatherController } from './weather';
+import { SeasonPieces } from './seasonPieces';
 import { makeTierMarker } from './poiMarkers';
 import { TiledMesh } from './tiles';
 import { AdaptiveResolution, initialPixelRatio } from './adaptiveResolution';
@@ -253,13 +255,19 @@ const SKIES: Record<SceneTimeOfDay, string[]> = {
   dusk: ['#6C7DB5', '#F6A35C', '#FCD9A0'],
   night: ['#0B1026', '#1B2347', '#0B1022'],
 };
+// Día. El dueño pidió más luz en la ciudad (27 dic, #212): día, tarde y noche suben ~15–50 % sobre
+// los valores de #128, #129 y #136. PROTO: valores a ojo.
+const DAY = {
+  hemiIntensity: 1.85, // antes 1.6
+  sunIntensity: 2.05, // antes 1.8
+};
 // Tarde (#128): la misma ciudad de día con luz baja y dorada. PROTO: valores a ojo.
 const DUSK = {
   hemiSky: '#FFD2A0',
   hemiGround: '#8A6A5A',
-  hemiIntensity: 1.25,
+  hemiIntensity: 1.45, // antes 1.25
   sun: '#FFB066',
-  sunIntensity: 1.6,
+  sunIntensity: 1.85, // antes 1.6
 };
 
 // Noche (#136, cambia la de #129): la ciudad queda oscura y solo las calles principales del centro
@@ -268,21 +276,28 @@ const NIGHT = {
   sky: '#0B1022',
   hemiSky: '#4C4F8A',
   hemiGround: '#1E1A1C',
-  hemiIntensity: 0.3,
+  hemiIntensity: 0.45, // antes 0.3
   sun: '#AFC0F0', // luna
-  sunIntensity: 0.3,
-  road: '#80643F', // calles secundarias: luz tenue y cálida (#268)
+  sunIntensity: 0.45, // antes 0.3
+  road: '#A07E4D', // todas las calles: luz tenue y cálida (#268); antes #80643F
 };
 // PROTO: valores a ojo, no medición; afinar con fotos de referencia.
 const STREET_LIGHT = {
   warm: [1.0, 0.7, 0.38] as const, // lámpara de calle, por unidad de brillo
-  dark: [0.045, 0.05, 0.085] as const, // fachada sin luz, apenas azulada
-  roof: [0.075, 0.08, 0.125] as const, // techos con luz de luna
-  reachM: 14, // hasta dónde llega la luz pasando el borde de la calle: las fachadas inmediatas
+  dark: [0.07, 0.078, 0.13] as const, // fachada sin luz, apenas azulada (antes 0.045, 0.05, 0.085)
+  roof: [0.11, 0.118, 0.18] as const, // techos con luz de luna (antes 0.075, 0.08, 0.125)
+  reachM: 18, // hasta dónde llega la luz pasando el borde de la calle (antes 14)
   lampHeightM: 7, // arriba de esto la fachada se va apagando
   lampSpacingM: 24,
   stepM: 4, // un punto de la cinta cada tanto, para que se noten los charcos de luz
   window: '#E9B56A',
+  /**
+   * Todas las demás calles (pedido del dueño, 28 dic): luz más tenue y corta que la de las principales,
+   * sin lámparas dibujadas. Solo cambia el color nocturno de las fachadas, calculado una vez al cargar.
+   */
+  sideWeight: 0.6,
+  sideReachM: 10,
+  sideStepM: 12,
   windowEvery: 6, // uno de cada tantos edificios a oscuras tiene una ventana encendida
 };
 
@@ -314,14 +329,13 @@ class StreetLights {
   private readonly segments: Array<{ ax: number; az: number; bx: number; bz: number; half: number }> = [];
   private readonly cells = new Map<number, number[]>();
 
-  constructor(readonly lines: RibbonLine[]) {
-    const reach = STREET_LIGHT.reachM;
+  constructor(readonly lines: RibbonLine[], private readonly reach: number = STREET_LIGHT.reachM) {
     for (const { half, pts } of lines) {
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1];
         const b = pts[i];
         const id = this.segments.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, half }) - 1;
-        const pad = half + reach;
+        const pad = half + this.reach;
         for (let cx = this.cell(Math.min(a.x, b.x) - pad); cx <= this.cell(Math.max(a.x, b.x) + pad); cx++) {
           for (let cz = this.cell(Math.min(a.z, b.z) - pad); cz <= this.cell(Math.max(a.z, b.z) + pad); cz++) {
             const key = this.key(cx, cz);
@@ -345,7 +359,7 @@ class StreetLights {
       const dz = s.bz - s.az;
       const t = Math.min(1, Math.max(0, ((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)));
       const d = Math.hypot(x - (s.ax + t * dx), z - (s.az + t * dz));
-      best = Math.max(best, 1 - Math.max(0, d - s.half) / STREET_LIGHT.reachM);
+      best = Math.max(best, 1 - Math.max(0, d - s.half) / this.reach);
     }
     return best ** 1.5;
   }
@@ -599,6 +613,9 @@ export class ThreeOsmEngine implements SceneEngine {
   private photoGroup: THREE.Group | null = null;
   private photoGroups: FloatingPhotoGroup[] = [];
   private pendingPhotos: FloatingPhoto[] | null = null;
+  /** Adornos del paquete de temporada (#212); `pendingPieces` guarda los que llegan antes del relieve. */
+  private seasonPieces: SeasonPieces | null = null;
+  private pendingPieces: SceneSeasonPieces | null = null;
   private lastPhotoCheckAt = -PHOTO_CHECK_MS;
   private photoCompact: boolean | null = null;
   private raceParked = false;
@@ -636,10 +653,10 @@ export class ThreeOsmEngine implements SceneEngine {
     const scene = new T.Scene();
     scene.background = new T.Color(COLORS.sky);
     scene.fog = new T.Fog(COLORS.sky, 1200, 3500);
-    const hemi = new T.HemisphereLight('#FFF7ED', '#B8A48C', 1.6);
+    const hemi = new T.HemisphereLight('#FFF7ED', '#B8A48C', DAY.hemiIntensity);
     scene.add(hemi);
     this.hemi = hemi;
-    const sun = new T.DirectionalLight('#FFFFFF', 1.8);
+    const sun = new T.DirectionalLight('#FFFFFF', DAY.sunIntensity);
     sun.position.set(-600, 900, 400);
     scene.add(sun);
     this.sun = sun;
@@ -690,6 +707,10 @@ export class ThreeOsmEngine implements SceneEngine {
       this.setFloatingPhotos(this.pendingPhotos);
       this.pendingPhotos = null;
     }
+    if (this.pendingPieces) {
+      this.setSeasonPieces(this.pendingPieces);
+      this.pendingPieces = null;
+    }
 
     const camera = new T.PerspectiveCamera(35, 1, 1, 10000);
     this.camera = camera;
@@ -710,6 +731,7 @@ export class ThreeOsmEngine implements SceneEngine {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resolution = new AdaptiveResolution(renderer.getPixelRatio(), window.location.search, (ratio) => {
       renderer.setPixelRatio(ratio);
+      this.seasonPieces?.setPixelRatio(ratio);
       this.resize();
     });
     this.resizeObserver.observe(container);
@@ -729,7 +751,22 @@ export class ThreeOsmEngine implements SceneEngine {
         pts: densify(s.p, STREET_LIGHT.stepM),
       })),
     );
-    const lit = (x: number, z: number) => lights.at(x, z);
+    // El resto de las calles alumbra las fachadas inmediatas, más tenue (sideWeight).
+    const sideLights = new StreetLights(
+      (roads?.roads ?? []).map((r) => ({ half: (ROAD_WIDTH_M[r.c] ?? 4) / 2 + 1, pts: densify(r.p, STREET_LIGHT.sideStepM) })),
+      STREET_LIGHT.sideReachM,
+    );
+    // Cada esquina de una huella aparece en varios vértices (base, techo, muros): se calcula una vez.
+    const litCache = new Map<number, number>();
+    const lit = (x: number, z: number) => {
+      const key = (Math.round(x * 4) + 40000) * 100000 + (Math.round(z * 4) + 40000);
+      let value = litCache.get(key);
+      if (value === undefined) {
+        value = Math.max(lights.at(x, z), STREET_LIGHT.sideWeight * sideLights.at(x, z));
+        litCache.set(key, value);
+      }
+      return value;
+    };
     const windows: Array<{ x: number; y: number; z: number; angle: number }> = [];
     const geometries = data.buildings.map((b, i) => {
       const corners = b.p.map(([lng, lat]) => toLocal(lat, lng));
@@ -749,10 +786,11 @@ export class ThreeOsmEngine implements SceneEngine {
       if (i % STREET_LIGHT.windowEvery === 0) {
         const cx = corners.reduce((sum, c) => sum + c.x, 0) / corners.length;
         const cz = corners.reduce((sum, c) => sum + c.z, 0) / corners.length;
-        if (lit(cx, cz) === 0) windows.push(...this.windowSpots(corners, top));
+        if (lights.at(cx, cz) === 0) windows.push(...this.windowSpots(corners, top));
       }
       return geometry;
     });
+    litCache.clear();
     // polygonOffset: la calle va pegada al suelo sin parpadear contra él.
     const roadOffset = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
     this.looks = {
@@ -910,7 +948,7 @@ export class ThreeOsmEngine implements SceneEngine {
       this.cableCarAbort = cableCarAbort;
       // Espera el posible ajuste del relieve de rail antes de comprobar el gálibo.
       void railReady.then(() => import('./cableCar')).then(async ({ loadCableCar }) => {
-        const layer = await loadCableCar({ T, scene, ground, buildings: this.buildings, project: toLocal,
+        const layer = await loadCableCar({ T, scene, ground, buildings: this.buildings, starts, project: toLocal,
           height: (x, z) => this.heightAt(x, z), elevationY: elevation => terrain.elevationY(elevation) }, cableCarAbort.signal);
         if (!cableCarAbort.signal.aborted) {
           this.cableCar = layer;
@@ -1734,6 +1772,9 @@ export class ThreeOsmEngine implements SceneEngine {
     this.clearFloatingPhotos();
     this.photoGroup = null;
     this.pendingPhotos = null;
+    this.seasonPieces?.dispose();
+    this.seasonPieces = null;
+    this.pendingPieces = null;
     this.Label = null;
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
@@ -1919,6 +1960,26 @@ export class ThreeOsmEngine implements SceneEngine {
     this.applySeason();
   }
 
+  /** Dibuja los adornos sobre el relieve; no tocan la luz, la hora ni los materiales de la ciudad. */
+  setSeasonPieces(pieces: SceneSeasonPieces | null): void {
+    const { T, scene } = this;
+    this.seasonPieces?.dispose();
+    this.seasonPieces = null;
+    if (!T || !scene || !this.poiGroup) {
+      this.pendingPieces = pieces;
+      return;
+    }
+    this.pendingPieces = null;
+    if (!pieces || !pieces.shapes.length) return;
+    this.seasonPieces = new SeasonPieces(T, pieces.shapes, toLocal, (x, z) => this.heightAt(x, z), {
+      palette: pieces.palette,
+      snow: pieces.snow,
+      pixelRatio: this.renderer?.getPixelRatio() ?? 1,
+      reducedMotion: this.reducedMotion,
+    });
+    scene.add(this.seasonPieces.group);
+  }
+
   setTimeOfDay(time: SceneTimeOfDay): void {
     // La vista pregunta cada minuto: solo se repinta al cruzar un corte.
     if (time === this.timeOfDay && this.timeApplied) return;
@@ -2067,9 +2128,9 @@ export class ThreeOsmEngine implements SceneEngine {
     } else {
       hemi.color.set('#FFF7ED');
       hemi.groundColor.set('#B8A48C');
-      hemi.intensity = 1.6;
+      hemi.intensity = DAY.hemiIntensity;
       sun.color.set('#FFFFFF');
-      sun.intensity = 1.8;
+      sun.intensity = DAY.sunIntensity;
     }
     this.applyLook();
     if (this.nightLights) this.nightLights.visible = night;
@@ -2252,6 +2313,7 @@ export class ThreeOsmEngine implements SceneEngine {
     this.trenecito?.tick(now);
     this.monuments?.tick(camera, now);
     this.weather?.tick(dt, camera, controls.target, this.reducedMotion);
+    this.seasonPieces?.tick(dt);
     this.updateShadowMap(renderer);
     this.tiled.forEach((t) => t.beforeRender());
     try {

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "muertos-2026",
+  "seasonId": "muertos",
+  "year": 2026,
+  "name": {
+    "es": "Día de Muertos",
+    "en": "Day of the Dead"
+  },
+  "dateLabel": {
+    "es": "1 y 2 de nov",
+    "en": "Nov 1–2"
+  },
+  "starts": "2026-11-01",
+  "ends": "2026-11-02",
+  "priority": 10,
+  "provisional": true,
+  "source": {
+    "note": "Por confirmar con el calendario oficial de la Secretaría de Turismo de Zacatecas"
+  },
+  "accent": "#F97316",
+  "sky": {
+    "forceNight": true
+  },
+  "effects": [
+    {
+      "type": "petalos"
+    },
+    {
+      "type": "papelPicado"
+    }
+  ],
+  "legendaryDrops": true,
+  "_mock": true
+}
