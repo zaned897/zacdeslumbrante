@@ -10,6 +10,7 @@ import { chatGreeting } from './src/data/chatGreeting.ts';
 import { chatPlace, isBoilerplate, mentionsPlace, replyLanguage } from './src/server/chatContext.ts';
 import { synthesizeKnowledgeResponse } from './src/server/groundingSynthesizer.ts';
 import { asksForWalk, deducePlan, planFallbackText, planInstruction, planLine } from './src/server/planHints.ts';
+import { asksAboutPlatabus, platabusFallbackText, platabusInstruction, platabusSources, zacatecasToday } from './src/server/platabusHints.ts';
 import {
   citation,
   corpusSize,
@@ -162,7 +163,9 @@ app.post('/api/chat/stream', async (req, res) => {
   // Un paseo (#278) nunca cae al itinerario improvisado: sin Gemini, la línea [PLAN: …] sale por reglas.
   // «¿Qué hacer en este museo?» pregunta por un lugar, no pide un paseo.
   const place = chatPlace(message, req.body?.placeName, history);
-  const plan = place && !asksForWalk(message) ? null : deducePlan(message);
+  // PlataBús (#459): sus datos van aparte, con sus fuentes; «¿qué camión tomo?» no pide un paseo.
+  const platabus = asksAboutPlatabus(message);
+  const plan = (place || platabus) && !asksForWalk(message) ? null : deducePlan(message);
 
   /** Envía un texto de respaldo en trozos, como si se escribiera. */
   const streamText = async (text: string) => {
@@ -195,12 +198,16 @@ app.post('/api/chat/stream', async (req, res) => {
   try {
     // Fragmentos reales de las fuentes activas (corpus de services/kb); vacío si no hay corpus.
     // Si se habla de un lugar, solo cuentan los que lo nombran: preguntar por el Goitia citaba al Felguérez.
-    const hits = searchKnowledge(
-      place ? `${place.name} ${message}` : message,
-      4,
-      activeKnowledgeUrls,
-      (chunk) => !isBoilerplate(chunk) && (!place || mentionsPlace(chunk, place)),
-    );
+    // Con PlataBús, las citas son las de sus datos: los fragmentos de turismo no hablan del transporte.
+    const hits = platabus
+      ? []
+      : searchKnowledge(
+          place ? `${place.name} ${message}` : message,
+          4,
+          activeKnowledgeUrls,
+          (chunk) => !isBoilerplate(chunk) && (!place || mentionsPlace(chunk, place)),
+        );
+    if (platabus && !plan) sendEvent({ sources: platabusSources() });
     // Un paseo no lleva citas: las fuentes no le corresponden.
     if (hits.length > 0 && !plan) {
       sendEvent({
@@ -218,6 +225,8 @@ FRAGMENTOS RECUPERADOS DE LAS FUENTES OFICIALES (de la última ingesta):
 ${promptContext(hits)}
 
 Basa tu respuesta primero en estos fragmentos y cita con su número, p. ej. [1], solo los que de verdad usaste. Cada fragmento trae la fecha de revisión de su fuente («Revisado AAAA-MM-DD»): úsala tal cual en la cita. Lo que no esté en ellos y venga de tu conocimiento general, márcalo como tal; si el dato no aparece, aplica el protocolo de brecha de datos.`
+      : platabus
+      ? platabusInstruction(lang, zacatecasToday())
       : place
       ? `
 SIN FRAGMENTOS: las fuentes activas no traen información de ${place.name}. No cites ninguna. Si respondes con conocimiento general, dilo en pocas palabras y no des horarios ni precios.`
@@ -312,11 +321,13 @@ ${brief ? BRIEF_INSTRUCTION : FULL_INSTRUCTION}
       const msg = err instanceof Error ? err.message : String(err);
       const isBusy = msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('high demand') || msg.includes('timed out');
       // Con fragmentos reales, un lugar o un paseo, cualquier fallo de Gemini (p. ej. llave inválida) cae al respaldo.
-      if (!isBusy && hits.length === 0 && !plan && !place) return false;
+      if (!isBusy && hits.length === 0 && !plan && !place && !platabus) return false;
       console.warn(`Gemini no disponible (${msg.slice(0, 120)}): respondiendo con el respaldo...`);
       // Con fragmentos reales, el respaldo los muestra tal cual en vez del texto escrito a mano.
       const synthesizedText = plan
         ? planFallbackText(plan, lang)
+        : platabus
+        ? platabusFallbackText(lang, zacatecasToday())
         : hits.length > 0
         ? brief
           ? briefExcerpt(hits[0], lang)
