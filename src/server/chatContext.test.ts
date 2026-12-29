@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { TRANSLATIONS } from '../data/i18n.ts';
+import { ZACATECAS_PLACES } from '../data/places.ts';
 import { chatPlace, isBoilerplate, mentionsPlace, replyLanguage } from './chatContext.ts';
 import type { KnowledgeChunk } from './knowledgeSearch.ts';
 import { asksForWalk } from './planHints.ts';
@@ -18,8 +20,30 @@ test('contesta en el idioma de la pregunta, no en el de la app', () => {
 });
 
 test('si no se distingue el idioma, manda el de la app', () => {
-  assert.equal(replyLanguage('Mina El Edén', 'en'), 'en');
-  assert.equal(replyLanguage('Mina El Edén', 'es'), 'es');
+  const names = ['Mina El Edén', 'Museo Goitia', 'Museo de Arte Abstracto Manuel Felguérez', 'Fuente de los Faroles', 'La Quemada', 'hotel', 'UNESCO'];
+  for (const name of [...names, ...ZACATECAS_PLACES.map((p) => p.nameEs)]) {
+    assert.equal(replyLanguage(name, 'en'), 'en', name);
+    assert.equal(replyLanguage(name, 'es'), 'es', name);
+  }
+});
+
+test('las búsquedas cortas también tienen idioma', () => {
+  for (const q of ['restaurantes baratos', 'boletos teleferico', 'museos gratis', 'horario museo goitia', 'callejoneadas hoy']) {
+    assert.equal(replyLanguage(q, 'en'), 'es', q);
+  }
+  for (const q of ['cheap restaurants', 'cable car tickets', 'museum hours', 'best tacos', 'kid friendly places']) {
+    assert.equal(replyLanguage(q, 'es'), 'en', q);
+  }
+});
+
+test('los botones y temas del chat contestan en el idioma de la app', () => {
+  for (const lang of ['es', 'en'] as const) {
+    for (const [key, text] of Object.entries(TRANSLATIONS[lang])) {
+      if (!/^(followUp|mapAssistantSuggest)|^preset.*Prompt$/.test(key) || typeof text !== 'string') continue;
+      const question = text.replace('{place}', ZACATECAS_PLACES[7][lang === 'es' ? 'nameEs' : 'name']);
+      assert.equal(replyLanguage(question, lang), lang, question);
+    }
+  }
 });
 
 test('el lugar sale del mapa, de la pregunta o de la conversación', () => {

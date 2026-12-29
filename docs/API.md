@@ -21,7 +21,7 @@ Body:
 ```
 - `brief` (opcional, #158): con `true`, el modelo contesta en 2 o 3 líneas, sin encabezados y con la cita de su fuente. Con `false` o sin el campo, da la respuesta completa. El chat principal pregunta con `brief: true` y su enlace «Ampliar» repite la misma pregunta con `brief: false`. El respaldo sin Gemini también respeta el modo breve: muestra solo el mejor fragmento con su cita o, sin fragmentos, un lugar de ejemplo con la fuente por verificar.
   - El asistente del mapa también pregunta con `brief: true` y tiene su «Ampliar». La respuesta ampliada da más detalle de lo mismo, en unas 150 palabras; ya no agrega historia, leyendas ni consejos que no se pidieron.
-- `language`: idioma de la app. Se contesta en el idioma de la **pregunta**; `language` decide solo si no se distingue («Mina El Edén»).
+- `language`: idioma de la app. Se contesta en el idioma de la **pregunta**; `language` decide solo si no se distingue, como con el nombre de un lugar («Mina El Edén»). Vale igual en el chat principal, en el asistente del mapa y en los botones, que mandan su pregunta en el idioma de la app.
 - `placeName` (opcional): lugar abierto en el mapa, hasta 120 caracteres. Sin él, el servidor lo toma de la pregunta o, con «este museo», de la conversación. Con un lugar, `sources` solo trae fragmentos que lo nombran, y «¿qué puedo hacer aquí?» no se toma como un paseo.
 
 Respuestas: `400` si falta `message`. Si no, flujo SSE de líneas `data: ...`:

@@ -1,3 +1,4 @@
+import { ZACATECAS_PLACES } from '../data/places.ts';
 import type { KnowledgeChunk } from './knowledgeSearch.ts';
 
 // Lo que el servidor deduce de la pregunta antes de llamar a Gemini: en qué idioma contestar
@@ -7,25 +8,40 @@ function normalize(text: string): string {
   return text.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '');
 }
 
+// También palabras de contenido, para búsquedas cortas («restaurantes baratos», "cable car tickets").
 // Sin «de», «la» ni «el»: salen en los nombres de los lugares («What is Cerro de la Bufa?»).
 const ES_WORDS = new Set(
   `que cual cuales como donde cuando cuanto cuanta cuantos hay puedo puede pueden podemos este esta estos estas
   para por con un una unos unas es son esta estan quiero quiere queremos tengo tenemos sobre cuentame dime
   hola gracias y en cerca hora horas horario horarios abre abren cierra costo cuesta precio historia leyenda
-  leyendas algo mas hacer ver visitar actividades comer se lo mi su aqui ahi quien fue construyo necesito`.split(/\s+/)
+  leyendas algo mas hacer ver visitar actividades comer se lo mi su aqui ahi quien fue construyo necesito
+  hoy manana noche dia tarde donde ir llegar llego cual barato barata baratos baratas gratis boleto boletos entrada
+  entradas restaurante restaurantes hoteles museos iglesias plazas comida comidas platillo platillos tipico tipica
+  tipicos tipicas mejor mejores lugar lugares callejoneada callejoneadas fiesta fiestas evento eventos ninos
+  familia estacionamiento camion ruta rutas paseo paseos recomienda recomiendas recomendaciones`.split(/\s+/)
 );
 const EN_WORDS = new Set(
   `what which how where when who why is are was were can could should do does did the this that these there
   to for of with about tell any near nearby open opens hours price cost history legend legends my i we want
-  need have see visit activities eat food give some and it its here built hi hello thanks`.split(/\s+/)
+  need have see visit activities eat food give some and it its here built hi hello thanks
+  today tomorrow night day best cheap cheapest free ticket tickets entrance fee fees restaurant restaurants hotels
+  museum museums cathedral church churches square mine cable car mines place places event events festival festivals
+  kid kids friendly family parking bus route routes walk walks tour tours recommend recommendations dish dishes
+  local typical traditional getting`.split(/\s+/)
 );
+
+// El nombre de un lugar no dice en qué idioma se pregunta («Plaza de Armas y Palacio de Gobierno»).
+const PLACE_NAMES = ZACATECAS_PLACES.flatMap((p) => [p.nameEs, p.name])
+  .map(normalize)
+  .sort((a, b) => b.length - a.length);
 
 /**
  * Idioma de la respuesta: el de la pregunta, aunque la app esté en el otro. Si no se distingue
  * («Mina El Edén», «hotel»), el de la app.
  */
 export function replyLanguage(message: string, appLanguage: 'es' | 'en'): 'es' | 'en' {
-  const words = normalize(message).match(/[a-z]+/g) ?? [];
+  const text = PLACE_NAMES.reduce((t, name) => t.replaceAll(name, ' '), normalize(message));
+  const words = text.match(/[a-z]+/g) ?? [];
   let es = /[¿¡]/.test(message) ? 2 : 0;
   let en = 0;
   for (const w of words) {
