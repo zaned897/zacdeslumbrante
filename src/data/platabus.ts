@@ -83,6 +83,20 @@ export const PLATABUS_SOURCES: readonly PlatabusSource[] = [
     published: '2026-12-07',
     readOn: '2026-12-28',
   },
+  {
+    id: 'zo',
+    title: 'Zacatecas Online, tarifa con tarjeta electrónica',
+    url: 'https://zacatecasonline.com.mx/encarecera-platabus-traslados-de-usuarios-foraneos-a-partir-de-enero/',
+    published: '2026-12-02',
+    readOn: '2026-12-28',
+  },
+  {
+    id: 'iz11',
+    title: 'Imagen Zacatecas, cómo operan los 122 autobuses',
+    url: 'https://imagenzac.com.mx/capital/arranca-el-platabus-en-zacatecas-asi-operan-los-122-autobuses-electricos-en-guadalupe-y-la-capital',
+    published: '2026-12-11',
+    readOn: '2026-12-17',
+  },
 ];
 
 /** Un valor y las fuentes que lo dicen. Un dato en conflicto trae más de uno. */
@@ -148,18 +162,16 @@ export const PLATABUS_FACTS: readonly PlatabusFact[] = [
     claims: [{ value: { es: 'gratis en diciembre de 2026 y enero de 2027', en: 'free in December 2026 and January 2027' }, sources: ['iz12'] }],
   },
   {
-    id: 'tarifa',
-    label: { es: 'Tarifa al terminar la gratuidad', en: 'Fare once free rides end' },
+    id: 'tarifa-general',
+    label: { es: 'Tarifa general', en: 'General fare' },
     status: 'verificado',
-    claims: [
-      {
-        value: {
-          es: '$11 general; $8 para estudiantes, adultos mayores y personas con discapacidad',
-          en: 'MXN 11 general; MXN 8 for students, seniors and people with disabilities',
-        },
-        sources: ['ntr', 'eco', 'ljz', 'iz10', 'inf'],
-      },
-    ],
+    claims: [{ value: { es: '$11', en: 'MXN 11' }, sources: ['ntr', 'eco', 'ljz', 'iz10', 'inf'] }],
+  },
+  {
+    id: 'tarifa-preferente',
+    label: { es: 'Estudiantes, adultos mayores y personas con discapacidad', en: 'Students, seniors and people with disabilities' },
+    status: 'verificado',
+    claims: [{ value: { es: '$8', en: 'MXN 8' }, sources: ['ntr', 'eco', 'ljz', 'iz10', 'inf'] }],
   },
   {
     id: 'transbordo',
@@ -187,13 +199,47 @@ export const PLATABUS_FACTS: readonly PlatabusFact[] = [
     ],
   },
   {
-    id: 'tarjeta',
-    label: { es: 'Tarjeta y aeropuerto', en: 'Card and airport' },
+    id: 'pago-tarjeta',
+    label: { es: 'Cómo pagar', en: 'How to pay' },
+    status: 'verificado',
+    claims: [{ value: { es: 'con la tarjeta electrónica', en: 'with the electronic card' }, sources: ['zo', 'mega'] }],
+  },
+  {
+    id: 'tarjeta-costo',
+    label: { es: 'Costo de la tarjeta', en: 'Card price' },
     status: 'sin-verificar',
-    claims: [{ value: { es: 'tarjeta $19; servicio al aeropuerto $40', en: 'card MXN 19; airport service MXN 40' }, sources: ['inf'] }],
+    claims: [{ value: { es: '$19', en: 'MXN 19' }, sources: ['inf'] }],
+  },
+  {
+    id: 'pago-qr',
+    label: { es: 'Código QR', en: 'QR code' },
+    status: 'sin-verificar',
+    claims: [{ value: { es: 'también se puede pagar con código QR', en: 'you can also pay with a QR code' }, sources: ['mega'] }],
+  },
+  {
+    id: 'color-alimentadoras',
+    label: { es: 'Rosa', en: 'Pink' },
+    status: 'verificado',
+    claims: [{ value: { es: 'alimentadoras a las colonias', en: 'feeder routes to neighborhoods' }, sources: ['iz11', 'adn'] }],
+  },
+  {
+    id: 'color-centro',
+    label: { es: 'Negro con amarillo', en: 'Black and yellow' },
+    status: 'sin-verificar',
+    claims: [{ value: { es: 'Centro Histórico', en: 'Historic Center' }, sources: ['adn'] }],
+  },
+  {
+    id: 'color-aeropuerto',
+    label: { es: 'Negro', en: 'Black' },
+    status: 'sin-verificar',
+    claims: [{ value: { es: 'aeropuerto', en: 'airport' }, sources: ['adn'] }],
+  },
+  {
+    id: 'aeropuerto-tarifa',
+    label: { es: 'Servicio al aeropuerto', en: 'Airport service' },
+    status: 'sin-verificar',
+    claims: [{ value: { es: '$40', en: 'MXN 40' }, sources: ['inf'] }],
   },
 ];
 
-/** Último día de viajes gratis para todos, según cada versión de las fuentes. */
-export const PLATABUS_FREE_UNTIL = { mayoria: '2026-12-31', minoria: '2027-01-31' } as const;
-export const PLATABUS_START = '2026-12-11';
+export { PLATABUS_FREE_UNTIL, PLATABUS_START } from './platabusPhase.ts';
