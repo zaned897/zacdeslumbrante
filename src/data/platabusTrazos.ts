@@ -3,7 +3,7 @@
 export const PLATABUS_TRAZOS = {
  "_mock": false,
  "approximate": true,
- "generated": "2026-12-29",
+ "generated": "2026-12-30",
  "method": "Aproximado: une los puntos que nombra la prensa por la red de calles, prefiriendo las vialidades citadas. Esquemático: línea recta entre los lugares que nombra la ruta. No se copió geometría de Seduvot ni de platabus.live.",
  "roadsSource": "Overture Maps Foundation, release 2026-12-16.0 (transportation/segment, road): OpenStreetMap",
  "roadsLicense": "ODbL 1.0 (© colaboradores de OpenStreetMap)",
@@ -32,6 +32,48 @@ export const PLATABUS_TRAZOS = {
      "title": "Zacatecas Online, ubicación de las terminales",
      "url": "https://zacatecasonline.com.mx/encarecera-platabus-traslados-de-usuarios-foraneos-a-partir-de-enero/",
      "published": "2026-12-02"
+    }
+   ],
+   "stops": [
+    {
+     "name": "Terminal 1 (Hospital General)",
+     "lat": 22.77792,
+     "lng": -102.61875
+    },
+    {
+     "name": "Campus UAZ Siglo XXI",
+     "lat": 22.77089,
+     "lng": -102.64277
+    },
+    {
+     "name": "Instituto Tecnológico de Zacatecas",
+     "lat": 22.77586,
+     "lng": -102.62689
+    },
+    {
+     "name": "Presidencia Municipal de Zacatecas",
+     "lat": 22.77415,
+     "lng": -102.58734
+    },
+    {
+     "name": "Plaza Bicentenario",
+     "lat": 22.76941,
+     "lng": -102.57189
+    },
+    {
+     "name": "Soriana (López Mateos)",
+     "lat": 22.76645,
+     "lng": -102.5615
+    },
+    {
+     "name": "Centro de Salud Tierra y Libertad",
+     "lat": 22.75765,
+     "lng": -102.51267
+    },
+    {
+     "name": "Terminal 2 (Guadalupe, aproximada)",
+     "lat": 22.7507,
+     "lng": -102.4772
     }
    ],
    "p": [

@@ -296,6 +296,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   const [todayOpen, setTodayOpen] = useState(false);
   const [busRoutesOpen, setBusRoutesOpen] = useState(false);
   const [busRoutes, setBusRoutes] = useState<string[]>([]);
+  /** Lugares por donde pasa la ruta de PlataBús encendida, como marcadores con nombre (#474). */
+  const [busPois, setBusPois] = useState<ScenePoi[]>([]);
   useEffect(() => {
     let live = true;
     void loadAgenda().then((a) => live && setAgenda(a));
@@ -717,8 +719,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           p.kind === 'place' && p.placeId && !collection[p.placeId] ? { ...p, color: UNDISCOVERED_COLOR } : p,
         )
       : scenePois;
-    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : (filtered?.pois ?? shown), language);
-  }, [scenePois, language, status, isExploring, collection, plan, stops, filtered]);
+    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : [...(filtered?.pois ?? shown), ...busPois], language);
+  }, [scenePois, language, status, isExploring, collection, plan, stops, filtered, busPois]);
 
   // Plan en el mapa (#168): se cierran recorrido, exploración y cielo; la ruta va por las calles y la
   // cámara encuadra las paradas. Al quitar el plan se borra la ruta.
@@ -754,11 +756,27 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     const code = busRoutes.at(-1);
     if (status !== 'ready' || !engine || !code || plan || isTouring) return;
     let cancelled = false;
-    void import('../data/platabusRoutes').then(({ routeTrazo, clipToMaqueta }) => {
+    void import('../data/platabusRoutes').then(({ routeTrazo, clipToMaqueta, routePlaces }) => {
       const trazo = routeTrazo(code);
       if (cancelled || !trazo) return;
       const part = clipToMaqueta(trazo.points);
       engine.setRoute(part, trazo.level === 'esquematico' ? 'dashed' : 'solid');
+      const summary = (lang: 'es' | 'en') => TRANSLATIONS[lang].busRoutesPlaceSummary.replace('{code}', code);
+      setBusPois(
+        routePlaces(code)
+          .filter((p) => p.inMaqueta)
+          .map((p, i) => ({
+            id: `platabus-${code}-${i}`,
+            kind: 'place' as const,
+            title: { es: p.name, en: p.name },
+            subtitle: { es: `PlataBús · ${code}`, en: `PlataBús · ${code}` },
+            summary: { es: summary('es'), en: summary('en') },
+            lat: p.lat,
+            lng: p.lng,
+            icon: '🚌',
+            color: trazo.level === 'esquematico' ? '#6D28D9' : '#E11D48',
+          })),
+      );
       // Encuadra el tramo visible, como el plan: desde la vista de inicio solo se veía una esquina.
       const cam = planCamera(
         part.map((pt, i) => ({ number: i + 1, place: { id: `${code}-${i}`, name: code, nameEs: code, lat: pt.lat, lng: pt.lng }, inCity: true })),
@@ -768,6 +786,7 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
     });
     return () => {
       cancelled = true;
+      setBusPois([]);
       if (engineRef.current === engine) engine.setRoute(null);
     };
   }, [status, busRoutes, plan, isTouring, engineId]);

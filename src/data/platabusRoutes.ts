@@ -4,6 +4,7 @@
 // campo (scripts/gpx-a-trazo.py), aproximadas o esquemáticas (scripts/gen-platabus-trazos.py), y cada una
 // dice cuál es.
 
+import { PLATABUS_FACTS, PLATABUS_SOURCES, type PlatabusStatus } from './platabus';
 import { PLATABUS_GRABADOS } from './platabusGrabados';
 import { PLATABUS_TRAZOS } from './platabusTrazos';
 
@@ -228,3 +229,70 @@ export function searchRoutes(query: string, routes: readonly PlatabusRoute[] = P
   if (!q) return [...routes];
   return routes.filter((r) => norm(`${r.code} ${r.name}`).includes(q));
 }
+
+/**
+ * Pedido del dueño (30 dic): el submenú enseña solo las rutas cuya línea pasa por la maqueta. Las demás
+ * (fuera de la maqueta o sin trazo) se ocultan sin borrar sus datos; cambia esto a `true` para verlas.
+ */
+export const SHOW_ROUTES_OUTSIDE_MAQUETA = false;
+
+/** true si la línea de la ruta tiene al menos un tramo dentro de la maqueta. */
+export function routeInMaqueta(code: string): boolean {
+  const t = routeTrazo(code);
+  return !!t && clipToMaqueta(t.points).length >= 2;
+}
+
+/** Rutas que se enseñan en el submenú. */
+export function visibleRoutes(routes: readonly PlatabusRoute[] = PLATABUS_ROUTES, showAll = SHOW_ROUTES_OUTSIDE_MAQUETA): PlatabusRoute[] {
+  return showAll ? [...routes] : routes.filter((r) => routeInMaqueta(r.code));
+}
+
+/** Metros de la línea que caen dentro de la maqueta. */
+export function maquetaMeters(code: string): number {
+  const t = routeTrazo(code);
+  if (!t) return 0;
+  const pts = t.points;
+  let total = 0;
+  // Suma tramo por tramo los pedazos recortados (no solo el más largo).
+  for (let i = 1; i < pts.length; i++) {
+    const part = clipToMaqueta([pts[i - 1], pts[i]]);
+    if (part.length >= 2) total += metres(part);
+  }
+  return total;
+}
+
+/** Lugares por donde pasa la ruta (no son paradas confirmadas), con si caen dentro de la maqueta. */
+export function routePlaces(code: string): (TrazoStop & { inMaqueta: boolean })[] {
+  const box = MAQUETA_BBOX;
+  return (routeTrazo(code)?.stops ?? []).map((s) => ({
+    ...s,
+    inMaqueta: s.lng >= box.lngMin && s.lng <= box.lngMax && s.lat >= box.latMin && s.lat <= box.latMax,
+  }));
+}
+
+export interface RouteFactLine {
+  id: string;
+  label: { es: string; en: string };
+  status: PlatabusStatus;
+  /** Cada versión del dato con los medios que la dicen; en conflicto hay más de una. */
+  claims: { value: { es: string; en: string }; sources: string[] }[];
+}
+
+/**
+ * Datos generales del servicio que valen para todas las rutas, tal como están en la matriz de fuentes
+ * (`platabus.ts`), con sus conflictos. No hay horario por parada publicado.
+ */
+export function routeFacts(): RouteFactLine[] {
+  const ids = ['horario-lv', 'horario-sabado', 'horario-domingo', 'frecuencia', 'gratuidad', 'tarifa-general', 'tarifa', 'tarifa-preferente', 'transbordo'];
+  const media = (id: string) => PLATABUS_SOURCES.find((s) => s.id === id)?.title.split(',')[0] ?? id;
+  return ids
+    .map((id) => PLATABUS_FACTS.find((f) => f.id === id))
+    .filter((f): f is (typeof PLATABUS_FACTS)[number] => !!f)
+    .map((f) => ({
+      id: f.id,
+      label: f.label,
+      status: f.status,
+      claims: f.claims.map((c) => ({ value: c.value, sources: [...new Set(c.sources.map(media))] })),
+    }));
+}
+

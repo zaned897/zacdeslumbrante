@@ -3,7 +3,22 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MAQUETA_BBOX, PLATABUS_ROUTES, PLATABUS_ROUTES_SOURCE, PLATABUS_TRAZOS_META, clipToMaqueta, levelCounts, routeHasPath, routeTrazo, searchRoutes } from './platabusRoutes.ts';
+import {
+  MAQUETA_BBOX,
+  PLATABUS_ROUTES,
+  PLATABUS_ROUTES_SOURCE,
+  PLATABUS_TRAZOS_META,
+  SHOW_ROUTES_OUTSIDE_MAQUETA,
+  clipToMaqueta,
+  levelCounts,
+  maquetaMeters,
+  routeFacts,
+  routeHasPath,
+  routePlaces,
+  routeTrazo,
+  searchRoutes,
+  visibleRoutes,
+} from './platabusRoutes.ts';
 
 describe('lista de rutas', () => {
   test('27 rutas del planeador de Seduvot v3: 2 troncales y 25 alimentadoras, claves únicas', () => {
@@ -78,6 +93,30 @@ describe('clipToMaqueta', () => {
       assert.ok(p.lng >= MAQUETA_BBOX.lngMin - 1e-9 && p.lng <= MAQUETA_BBOX.lngMax + 1e-9);
       assert.ok(p.lat >= MAQUETA_BBOX.latMin - 1e-9 && p.lat <= MAQUETA_BBOX.latMax + 1e-9);
     }
+  });
+});
+
+describe('qué se enseña', () => {
+  test('solo las rutas que pasan por la maqueta; las demás se ocultan sin borrarse', () => {
+    assert.equal(SHOW_ROUTES_OUTSIDE_MAQUETA, false);
+    assert.deepEqual(visibleRoutes().map((r) => r.code), ['TR1', 'AL06', 'AL07', 'AL14']);
+    // Los datos siguen ahí: con la bandera encendida vuelven las 27.
+    assert.equal(visibleRoutes(PLATABUS_ROUTES, true).length, 27);
+    assert.equal(routeTrazo('AL10')?.level, 'esquematico');
+  });
+  test('el buscador solo encuentra rutas visibles', () => {
+    assert.deepEqual(searchRoutes('guadalupe', visibleRoutes()).map((r) => r.code), ['TR1']);
+  });
+  test('ficha: tramo en la maqueta, lugares marcados y datos generales sin horas por parada', () => {
+    const inside = maquetaMeters('TR1');
+    assert.ok(inside > 3_000 && inside < routeTrazo('TR1')!.lengthM, String(inside));
+    const names = routePlaces('TR1').filter((p) => p.inMaqueta).map((p) => p.name);
+    assert.deepEqual(names, ['Presidencia Municipal de Zacatecas', 'Plaza Bicentenario', 'Soriana (López Mateos)']);
+    const facts = routeFacts();
+    assert.equal(facts.find((f) => f.id === 'horario-lv')?.status, 'en-conflicto');
+    assert.ok(facts.find((f) => f.id === 'horario-lv')!.claims.length >= 2);
+    assert.ok(facts.some((f) => f.id === 'transbordo'));
+    assert.ok(facts.some((f) => f.id === 'tarifa' || f.id === 'tarifa-general'));
   });
 });
 

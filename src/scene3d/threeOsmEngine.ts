@@ -248,7 +248,7 @@ const COLORS = {
   building: '#C98B78', // cantera rosa
   route: '#E11D48',
   /** Línea esquemática (#474): punteada y en otro tono para que no se lea como recorrido real. */
-  routeSchematic: '#7C3AED',
+  routeSchematic: '#6D28D9',
 };
 
 /** Parte una línea en tramos de `on` puntos separados por `off` puntos (línea punteada). */
@@ -1702,13 +1702,14 @@ export class ThreeOsmEngine implements SceneEngine {
       }
     });
     const group = new T.Group();
-    const material = new T.MeshBasicMaterial({ color: style === 'dashed' ? COLORS.routeSchematic : COLORS.route });
+    // La punteada va sin niebla y más gruesa: con niebla el morado se lavaba y casi no se veía (#474).
+    const material = new T.MeshBasicMaterial({ color: style === 'dashed' ? COLORS.routeSchematic : COLORS.route, fog: style !== 'dashed' });
     // Punteada: tramos de ~60 m con huecos de ~40 m (6 y 4 puntos de los de cada 10 m).
     const pieces = style === 'dashed' ? dashPieces(path, 6, 4) : [path];
     for (const piece of pieces) {
       if (piece.length < 2) continue;
       const curve = new T.CatmullRomCurve3(piece, false, 'catmullrom', 0.1);
-      group.add(new T.Mesh(new T.TubeGeometry(curve, piece.length * 2, style === 'dashed' ? 2.5 : 3, 6, false), material));
+      group.add(new T.Mesh(new T.TubeGeometry(curve, piece.length * 2, style === 'dashed' ? 4 : 3, 6, false), material));
     }
     this.route = group;
     scene.add(group);

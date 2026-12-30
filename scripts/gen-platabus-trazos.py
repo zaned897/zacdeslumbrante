@@ -52,6 +52,11 @@ ROUTES = {
                       (-102.57189, 22.76941), (-102.4772, 22.7507)],
         "corridor": ["heroes de chapultepec", "adolfo lopez mateos", "boulevard lopez mateos", "jose lopez portillo",
                      "boulevard lopez portillo", "revolucion mexicana", "calzada siglo xxi"],
+        # Lugares por donde pasa según las notas, ubicados en Overture Places. No son paradas confirmadas.
+        "places": [("Terminal 1 (Hospital General)", 22.77792, -102.61875), ("Campus UAZ Siglo XXI", 22.77089, -102.64277),
+                   ("Instituto Tecnológico de Zacatecas", 22.77586, -102.62689), ("Presidencia Municipal de Zacatecas", 22.77415, -102.58734),
+                   ("Plaza Bicentenario", 22.76941, -102.57189), ("Soriana (López Mateos)", 22.76645, -102.5615),
+                   ("Centro de Salud Tierra y Libertad", 22.75765, -102.51267), ("Terminal 2 (Guadalupe, aproximada)", 22.7507, -102.4772)],
         "notes": {
             "es": "Sigue las vialidades que publicó la prensa (Héroes de Chapultepec, Adolfo López Mateos, José López Portillo y Revolución Mexicana) y pasa por los lugares que nombra: Campus UAZ Siglo XXI, Tecnológico, Presidencia de Zacatecas, Plaza Bicentenario, una Soriana y un Centro de Salud. El tramo de ida y vuelta al Campus Siglo XXI es lo menos seguro: lo deducimos del orden de la lista. La nota también nombra el Colegio de Bachilleres sin decir qué plantel, así que no se usó como punto de paso. Los extremos son aproximados.",
             "en": "Follows the roads the press published (Héroes de Chapultepec, Adolfo López Mateos, José López Portillo and Revolución Mexicana) and passes the places it names: UAZ Siglo XXI campus, the Tecnológico, Zacatecas city hall, Plaza Bicentenario, a Soriana and a health centre. The out-and-back stretch to the Siglo XXI campus is the least certain part: we worked it out from the order of the list. The report also names the Colegio de Bachilleres without saying which campus, so it was not used as a waypoint. The ends are approximate.",
@@ -180,7 +185,8 @@ def main() -> None:
     for code, cfg in ROUTES.items():
         points, length = route(roads, cfg["waypoints"], cfg["corridor"])
         routes[code] = {"level": "aproximado", "confidence": cfg["confidence"], "lengthM": length,
-                        "notes": cfg["notes"], "sources": cfg["sources"], "p": points}
+                        "notes": cfg["notes"], "sources": cfg["sources"],
+                        "stops": [{"name": n, "lat": la, "lng": lo} for n, la, lo in cfg.get("places", [])], "p": points}
     for code, cfg in SCHEMATIC.items():
         names = [n for n, _, _ in cfg["stops"]]
         left = cfg.get("left_out")
