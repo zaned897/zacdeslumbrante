@@ -19,3 +19,6 @@ services/api/.data/
 # Delegaciones a Codex/agy (tools/agentes/delegar.py)
 .claude/worktrees/
 .claude/delegaciones/
+# Grabaciones GPS de PlataBús (#474): traen la ubicación de quien graba; solo entra el trazo convertido.
+grabaciones/
+*.gpx
