@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   Landmark,
   Mountain,
@@ -10,10 +10,22 @@ import {
   RotateCcw,
   Download,
   Route,
+  Bus,
 } from 'lucide-react';
 import { Language, KnowledgeBaseURL } from '../../types';
 import { TRANSLATIONS } from '../../data/i18n';
 import { SUGGESTED_ITINERARIES } from '../../data/itineraries';
+import { farePhase, zacatecasToday, type FarePhase } from '../../data/platabusPhase';
+
+// La guía de PlataBús (#467) y sus datos se cargan solo al tocar la tarjeta.
+const PlatabusGuideSheet = lazy(() => import('./PlatabusGuideSheet'));
+
+const PLATABUS_CARD_LINE: Record<FarePhase, 'platabusCardAntes' | 'platabusCardGratis' | 'platabusCardEnDuda' | 'platabusCardConTarifa'> = {
+  antes: 'platabusCardAntes',
+  gratis: 'platabusCardGratis',
+  'en-duda': 'platabusCardEnDuda',
+  'con-tarifa': 'platabusCardConTarifa',
+};
 
 interface PlansScreenProps {
   language: Language;
@@ -44,6 +56,8 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
   hasMessages,
 }) => {
   const t = TRANSLATIONS[language];
+  const [guideOpen, setGuideOpen] = useState(false);
+  const today = zacatecasToday();
   const activeSources = knowledgeBase.filter((k) => k.isEnabled).length;
   const themes = [
     { icon: Landmark, title: t.presetUnescoTitle, prompt: t.presetUnescoPrompt },
@@ -83,6 +97,27 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
             <ChevronRight className="w-4 h-4 text-tenue shrink-0" aria-hidden="true" />
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          aria-haspopup="dialog"
+          className="w-full text-left flex items-center gap-3.5 p-3.5 bg-superficie border border-linea rounded-3xl hover:border-cantera active:scale-[0.98] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cantera"
+        >
+          <span className="w-12 h-12 rounded-2xl bg-caliza text-cantera grid place-items-center shrink-0">
+            <Bus className="w-6 h-6" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <b className="block text-[15px] font-bold leading-snug">{t.platabusCardTitle}</b>
+            <small className="block text-[11px] text-tenue">
+              {t.platabusCardBody} {t[PLATABUS_CARD_LINE[farePhase(today)]]}
+            </small>
+            <span className="mt-1.5 inline-block rounded-full border border-cantera px-2.5 py-0.5 text-[11px] font-bold text-cantera">
+              {t.platabusGuideOpen}
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-tenue shrink-0" aria-hidden="true" />
+        </button>
 
         <section className="space-y-2">
           <SectionTitle>{t.plansItineraries}</SectionTitle>
@@ -174,6 +209,11 @@ export const PlansScreen: React.FC<PlansScreenProps> = ({
           </div>
         </section>
       </div>
+      {guideOpen && (
+        <Suspense fallback={null}>
+          <PlatabusGuideSheet open onClose={() => setGuideOpen(false)} language={language} today={today} />
+        </Suspense>
+      )}
     </div>
   );
 };

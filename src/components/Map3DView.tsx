@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -93,6 +93,10 @@ import { usePrivacyGate } from './app/PrivacySheet';
 import { PlanSheet } from './map3d/PlanSheet';
 import { IntentFilterCard, IntentFilterChips } from './map3d/IntentFilters';
 import { TodayChip, TodaySheet } from './map3d/TodaySheet';
+import { PlatabusRoutesChip } from './map3d/PlatabusRoutesChip';
+
+// Submenú de rutas de PlataBús (#474): la lista se carga solo al tocar el botón.
+const PlatabusRoutesSheet = lazy(() => import('./map3d/PlatabusRoutesSheet'));
 import { loadAgenda, type Agenda, type PlanWanted } from '../data/todayAgenda';
 import { INTENT_FILTERS, applyIntentFilter, intentCamera, type IntentFilterId } from '../scene3d/intentFilters';
 import { applyPlan, inCity3d, planCamera, planStops, type MapPlan, type PlanStop } from '../scene3d/mapPlan';
@@ -290,6 +294,10 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
   /** «Hoy en Zacatecas» (#163): hoy y el fin de semana; null sin API, y entonces no hay chip. */
   const [agenda, setAgenda] = useState<Agenda | null>(null);
   const [todayOpen, setTodayOpen] = useState(false);
+  const [busRoutesOpen, setBusRoutesOpen] = useState(false);
+  const [busRoutes, setBusRoutes] = useState<string[]>([]);
+  /** Lugares por donde pasa la ruta de PlataBús encendida, como marcadores con nombre (#474). */
+  const [busPois, setBusPois] = useState<ScenePoi[]>([]);
   useEffect(() => {
     let live = true;
     void loadAgenda().then((a) => live && setAgenda(a));
@@ -711,8 +719,8 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           p.kind === 'place' && p.placeId && !collection[p.placeId] ? { ...p, color: UNDISCOVERED_COLOR } : p,
         )
       : scenePois;
-    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : (filtered?.pois ?? shown), language);
-  }, [scenePois, language, status, isExploring, collection, plan, stops, filtered]);
+    engineRef.current?.setPois(plan ? applyPlan(shown, stops) : [...(filtered?.pois ?? shown), ...busPois], language);
+  }, [scenePois, language, status, isExploring, collection, plan, stops, filtered, busPois]);
 
   // Plan en el mapa (#168): se cierran recorrido, exploración y cielo; la ruta va por las calles y la
   // cámara encuadra las paradas. Al quitar el plan se borra la ruta.
@@ -739,6 +747,49 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
       if (engineRef.current === engine) engine.setRoute(null);
     };
   }, [status, plan, stops, planCam, engineId]);
+
+  // #474: trazo aproximado de la ruta de PlataBús encendida, recortado a la maqueta. Comparte la línea
+  // con el plan y los recorridos, que mandan: mientras haya uno, la ruta de PlataBús espera. Los datos
+  // se cargan solo al encender una ruta.
+  useEffect(() => {
+    const engine = engineRef.current;
+    const code = busRoutes.at(-1);
+    if (status !== 'ready' || !engine || !code || plan || isTouring) return;
+    let cancelled = false;
+    void import('../data/platabusRoutes').then(({ routeTrazo, clipToMaqueta, routePlaces }) => {
+      const trazo = routeTrazo(code);
+      if (cancelled || !trazo) return;
+      const part = clipToMaqueta(trazo.points);
+      engine.setRoute(part, trazo.level === 'esquematico' ? 'dashed' : 'solid');
+      const summary = (lang: 'es' | 'en') => TRANSLATIONS[lang].busRoutesPlaceSummary.replace('{code}', code);
+      setBusPois(
+        routePlaces(code)
+          .filter((p) => p.inMaqueta)
+          .map((p, i) => ({
+            id: `platabus-${code}-${i}`,
+            kind: 'place' as const,
+            title: { es: p.name, en: p.name },
+            subtitle: { es: `PlataBús · ${code}`, en: `PlataBús · ${code}` },
+            summary: { es: summary('es'), en: summary('en') },
+            lat: p.lat,
+            lng: p.lng,
+            icon: '🚌',
+            color: trazo.level === 'esquematico' ? '#6D28D9' : '#E11D48',
+          })),
+      );
+      // Encuadra el tramo visible, como el plan: desde la vista de inicio solo se veía una esquina.
+      const cam = planCamera(
+        part.map((pt, i) => ({ number: i + 1, place: { id: `${code}-${i}`, name: code, nameEs: code, lat: pt.lat, lng: pt.lng }, inCity: true })),
+        ZACATECAS_3D_HOME,
+      );
+      if (cam && part.length >= 2) void engine.flyTo(cam, 2000);
+    });
+    return () => {
+      cancelled = true;
+      setBusPois([]);
+      if (engineRef.current === engine) engine.setRoute(null);
+    };
+  }, [status, busRoutes, plan, isTouring, engineId]);
 
   // La temporada aporta decoración; no reemplaza la hora real o forzada del mapa.
   useEffect(() => {
@@ -1392,6 +1443,9 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
               </button>
             )}
             <div className="pointer-events-auto">
+              <PlatabusRoutesChip language={language} active={busRoutes.length > 0} onOpen={() => { setMobileFiltersOpen(false); setBusRoutesOpen(true); }} />
+            </div>
+            <div className="pointer-events-auto">
               <TodayChip language={language} agenda={agenda} onOpen={() => { setMobileFiltersOpen(false); setTodayOpen(true); }} />
             </div>
           </div>
@@ -1415,7 +1469,12 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
         <IntentFilterChips
           language={language}
           filters={INTENT_FILTERS.filter((f) => f !== 'hoy')}
-          leading={<TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />}
+          leading={
+            <>
+              <PlatabusRoutesChip language={language} active={busRoutes.length > 0} onOpen={() => setBusRoutesOpen(true)} />
+              <TodayChip language={language} agenda={agenda} onOpen={() => setTodayOpen(true)} />
+            </>
+          }
           active={activeIntent}
           onChange={changeIntent}
           className="absolute left-3 top-14 z-10 md:left-4 md:top-[4.25rem]"
@@ -1430,6 +1489,18 @@ const Map3DScene: React.FC<Map3DViewProps> = ({
           todayEvents={(todayEvents ?? []).map((e) => e.name[language])}
           className="absolute bottom-9 left-3 right-20 z-10 md:bottom-5 md:left-4 md:right-auto md:w-[22rem]"
         />
+      )}
+
+      {busRoutesOpen && showFilters && (
+        <Suspense fallback={null}>
+          <PlatabusRoutesSheet
+            open
+            onClose={() => setBusRoutesOpen(false)}
+            language={language}
+            selected={busRoutes}
+            onToggle={(code) => setBusRoutes((on) => (on.includes(code) ? [] : [code]))}
+          />
+        </Suspense>
       )}
 
       {agenda && (

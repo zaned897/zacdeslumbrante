@@ -1,10 +1,7 @@
-import {
-  PLATABUS_FACTS,
-  PLATABUS_FREE_UNTIL,
-  PLATABUS_SOURCES,
-  PLATABUS_START,
-  type PlatabusFact,
-} from '../data/platabus.ts';
+import { PLATABUS_FACTS, PLATABUS_SOURCES, type PlatabusFact } from '../data/platabus.ts';
+import { farePhase, type FarePhase } from '../data/platabusPhase.ts';
+
+export { farePhase, zacatecasToday, type FarePhase } from '../data/platabusPhase.ts';
 
 // PlataBús en el chat (#459): reconocer la pregunta, darle a Gemini los datos con fuente y
 // un respaldo escrito por reglas si Gemini no contesta. PROTO: reglas con listas de palabras, es/en.
@@ -22,21 +19,6 @@ const PLATABUS_RE =
 /** ¿La pregunta es sobre PlataBús o el transporte público de la ciudad? */
 export function asksAboutPlatabus(message: string): boolean {
   return PLATABUS_RE.test(normalize(message));
-}
-
-/** Fecha de hoy en Zacatecas (AAAA-MM-DD). Zacatecas no cambia de horario desde 2022. */
-export function zacatecasToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(now);
-}
-
-/** Etapa de cobro según la fecha. «en-duda»: enero de 2027, cuando las fuentes no coinciden. */
-export type FarePhase = 'antes' | 'gratis' | 'en-duda' | 'con-tarifa';
-
-export function farePhase(today: string): FarePhase {
-  if (today < PLATABUS_START) return 'antes';
-  if (today <= PLATABUS_FREE_UNTIL.mayoria) return 'gratis';
-  if (today <= PLATABUS_FREE_UNTIL.minoria) return 'en-duda';
-  return 'con-tarifa';
 }
 
 /** Número de cada fuente en la lista que se manda al chat, empezando en 1. */
@@ -125,7 +107,8 @@ function fact(id: string): PlatabusFact {
 export function platabusFallbackText(lang: Lang, today: string): string {
   const phase = farePhase(today);
   const free = fact('gratuidad');
-  const fare = fact('tarifa');
+  const general = fact('tarifa-general');
+  const preferente = fact('tarifa-preferente');
   const transfer = fact('transbordo');
   const es = lang === 'es';
 
@@ -144,7 +127,9 @@ export function platabusFallbackText(lang: Lang, today: string): string {
     now[phase],
     `- ${fact('horario-lv').label[lang]}: ${claimText(fact('horario-lv'), lang)}.`,
     `- ${fact('horario-sabado').label[lang]}: ${claimText(fact('horario-sabado'), lang)}; ${fact('horario-domingo').label[lang].toLowerCase()}: ${claimText(fact('horario-domingo'), lang)}.`,
-    `- ${fare.label[lang]}: ${claimText(fare, lang)}.`,
+    es
+      ? `- Al terminar la gratuidad: ${general.claims[0].value.es} general; ${preferente.claims[0].value.es} para estudiantes, adultos mayores y personas con discapacidad ${cite(general.claims[0].sources)}.`
+      : `- Once free rides end: ${general.claims[0].value.en} general; ${preferente.claims[0].value.en} for students, seniors and people with disabilities ${cite(general.claims[0].sources)}.`,
     `- ${transfer.label[lang]}: ${claimText(transfer, lang)}.`,
     es
       ? 'Rutas, paradas y horas de paso aún no están confirmadas: verifícalas con Seduvot o en la parada.'

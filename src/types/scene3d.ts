@@ -8,6 +8,9 @@ export interface Localized {
 }
 
 /** Cámara en coordenadas reales: centro observado, distancia, inclinación y rumbo. */
+/** Estilo de la línea de `setRoute`: continua (por calles) o punteada (esquemática). */
+export type SceneRouteStyle = 'solid' | 'dashed';
+
 export interface SceneCamera {
   lat: number;
   lng: number;
@@ -190,8 +193,12 @@ export interface SceneEngine {
   setPlayer(player: ScenePlayer | null): void;
   /** Modelo .glb del jugador; null = marcador simple. */
   setAvatar(src: string | null): void;
-  /** Dibuja una línea sobre el terreno (p. ej. la ruta de un recorrido). */
-  setRoute(points: Array<{ lat: number; lng: number }> | null): void;
+  /**
+   * Dibuja una línea sobre el terreno (p. ej. la ruta de un recorrido). `dashed` la pinta punteada y en
+   * otro color: para una línea esquemática que no sigue calles (#474). Los motores que no la distinguen
+   * la dibujan continua.
+   */
+  setRoute(points: Array<{ lat: number; lng: number }> | null, style?: SceneRouteStyle): void;
   /** Viste la escena según la temporada (#68); null = como siempre. Opcional: Google y Cesium usan un filtro CSS. */
   setSeason?(look: SceneSeasonLook | null): void;
   /** Adornos del paquete de temporada (#212); null los quita. Opcional: solo la ciudad estilizada los dibuja. */

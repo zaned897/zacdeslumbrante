@@ -2563,6 +2563,145 @@ figure.wide .tag { margin: 0; }
     </div>
   </section>
 
+  <section id="platabus">
+    <div class="section-head">
+      <span class="eyebrow" data-en="PlataBús">PlataBús</span>
+      <h2 data-en="A short guide before you board">Una guía corta antes de subir</h2>
+      <p class="lede" data-en="How much it costs, how to pay, how transfers work and who gets the reduced fare. Every fact carries how many reports back it; where they disagree, the guide says so.">Cuánto cuesta, cómo pagar, cómo funciona el transbordo y quién paga la tarifa preferente. Cada dato dice cuántas notas lo respaldan; donde no coinciden, la guía lo dice.</p>
+    </div>
+
+    <!-- Propuesta V · Guía de PlataBús (#463) -->
+    <div class="block" id="propuesta-v"><style>
+#propuesta-v .pbg-top { position: absolute; inset: 44px 0 0 0; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+#propuesta-v .pbg-title { font: 800 18px var(--f-display); }
+#propuesta-v .pbg-sub { font-size: 11px; color: #57534E; margin-top: -6px; }
+#propuesta-v .pbg-card { background: #FBF9F5; border: 1px solid #E7E0D6; border-radius: 14px; padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
+#propuesta-v .pbg-card b { font-size: 12px; }
+#propuesta-v .pbg-card span { font-size: 10.5px; color: #57534E; }
+#propuesta-v .pbg-card.new { border: 1.5px solid #9A3412; }
+#propuesta-v .pbg-btn { align-self: flex-start; margin-top: 4px; font: 700 10.5px var(--f-body); color: #9A3412; border: 1px solid #9A3412; border-radius: 999px; padding: 3px 10px; }
+#propuesta-v .pbg-nav { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; border-top: 1px solid #E7E0D6; background: #F9F7F3; display: flex; justify-content: space-around; align-items: center; font: 600 9.5px var(--f-body); color: #78716C; }
+#propuesta-v .pbg-nav .on { color: #9A3412; }
+#propuesta-v .pbg-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 8%; z-index: 20; display: flex; flex-direction: column; background: #F9F7F3; color: #1C1917; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px -8px rgba(0,0,0,.35); }
+#propuesta-v .pbg-sheet .grab { align-self: center; width: 34px; height: 4px; border-radius: 99px; background: #E0D8CC; margin-top: 7px; }
+#propuesta-v .pbg-head { display: flex; align-items: center; gap: 8px; padding: 6px 14px 8px; border-bottom: 1px solid #E7E0D6; }
+#propuesta-v .pbg-head i { width: 18px; height: 18px; border-radius: 5px; background: #E4007C; flex: none; }
+#propuesta-v .pbg-head b { font-size: 12.5px; }
+#propuesta-v .pbg-head .x { margin-left: auto; font: 700 12px var(--f-body); color: #78716C; }
+#propuesta-v .pbg-body { flex: 1; overflow: hidden; padding: 8px 12px; display: flex; flex-direction: column; gap: 9px; }
+#propuesta-v .pbg-sec h4 { margin: 0 0 3px; font: 800 10px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: #9A3412; }
+#propuesta-v .pbg-row { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; font-size: 11px; line-height: 1.35; padding: 2px 0; }
+#propuesta-v .pbg-row > span:first-child { flex: 1; }
+#propuesta-v .pbg-big { font: 800 16px var(--f-display); }
+#propuesta-v .st { flex: none; font: 600 8.5px var(--f-mono); border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+#propuesta-v .st.ok { color: #15803D; border: 1px solid #15803D55; background: #15803D12; }
+#propuesta-v .st.una { color: #B45309; border: 1px dashed #B45309; }
+#propuesta-v .st.choca { color: #B91C1C; border: 1px solid #B91C1C55; background: #B91C1C10; }
+#propuesta-v .st.nada { color: #78716C; border: 1px dashed #A8A29E; }
+#propuesta-v .pbg-note { font-size: 10px; color: #57534E; }
+#propuesta-v .pbg-alert { background: #FEF3C7; border: 1px solid #F2B04C; border-radius: 10px; padding: 7px 9px; font-size: 10.5px; }
+#propuesta-v .pbg-tb { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #57534E; margin-top: 3px; }
+#propuesta-v .pbg-tb .bus { width: 30px; height: 15px; border-radius: 4px; background: #E8A0B4; display: grid; place-items: center; font: 700 8px var(--f-body); color: #1C1917; }
+#propuesta-v .pbg-tb .bus.b { background: #57534E; color: #fff; }
+#propuesta-v .pbg-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+#propuesta-v .pbg-src { font-size: 10px; color: #57534E; border-top: 1px solid #E7E0D6; padding-top: 6px; }
+#propuesta-v .pbg-key { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 18px 0 6px; font-size: 13.5px; color: var(--carbon-2); }
+#propuesta-v .pbg-key .st { font-size: 11px; padding: 2px 8px; }
+</style>
+      <div class="block-head">
+        <h3 data-en="V · PlataBús guide: cost, paying, transfers and the reduced fare">V · Guía de PlataBús: cuánto cuesta, cómo pagar, transbordo y tarifa preferente</h3>
+        <p data-en="It opens from Planes and only loads when tapped. No map, routes or stops: those are not confirmed yet (#424, #425).">Se abre desde Planes y solo carga al tocar. Sin mapa, rutas ni paradas: aún no están confirmados (#424, #425).</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot"><div class="phone"><div class="screen"><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <div class="pbg-top">
+            <div class="pbg-title" data-en="Plans">Planes</div>
+            <div class="pbg-sub" data-en="Itineraries, topics and the assistant’s sources.">Itinerarios, temas y fuentes del asistente.</div>
+            <div class="pbg-card"><b data-en="Build your walk">Arma tu paseo</b><span data-en="Tell it how much time you have">Dile cuánto tiempo tienes</span></div>
+            <div class="pbg-card new"><b data-en="Getting around on PlataBús">Moverte en PlataBús</b><span data-en="How much it costs, how to pay and transfers. Free until Dec 31 per most reports.">Cuánto cuesta, cómo pagar y transbordos. Gratis hasta el 31 dic según la mayoría de las notas.</span><span class="pbg-btn" data-en="See guide">Ver guía</span></div>
+            <div class="pbg-card"><b data-en="Suggested itineraries">Itinerarios sugeridos</b><span data-en="Ready-made routes through the center">Recorridos listos por el centro</span></div>
+            <div class="pbg-card"><b data-en="Ask by topic">Pregunta por tema</b><span data-en="History, food, festivals">Historia, comida, fiestas</span></div>
+          </div>
+          <div class="pbg-nav"><span data-en="City">Ciudad</span><span data-en="Pet">Mascota</span><span data-en="Chat">Chat</span><span class="on" data-en="Plans">Planes</span><span data-en="Team">Equipo</span></div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="Entry: one card in Planes, below Build your walk. The guide loads only when tapped; opening the City loads nothing new.">Entrada: una tarjeta en Planes, debajo de Arma tu paseo. La guía carga solo al tocar; entrar a la Ciudad no carga nada nuevo.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <div class="pbg-sheet"><span class="grab"></span>
+            <div class="pbg-head"><i></i><b data-en="How to use PlataBús">Cómo usar PlataBús</b><span class="x">✕</span></div>
+            <div class="pbg-body">
+              <div class="pbg-sec"><h4 data-en="Today, December 29">Hoy, 29 de diciembre</h4>
+                <div class="pbg-row"><span class="pbg-big" data-en="Free">Gratis</span><span class="st choca" data-en="reports differ">no coinciden</span></div>
+                <div class="pbg-note" data-en="Until Dec 31 per 6 reports; one says until Jan 31.">Hasta el 31 dic según 6 notas; una dice hasta el 31 ene.</div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="Once free rides end">Al terminar la gratuidad</h4>
+                <div class="pbg-row"><span data-en="General fare">Tarifa general</span><b>$11</b><span class="st ok" data-en="✓ 5 reports">✓ 5 notas</span></div>
+                <div class="pbg-row"><span data-en="Students, seniors and people with disabilities">Estudiantes, adultos mayores y personas con discapacidad</span><b>$8</b><span class="st ok" data-en="✓ 5 reports">✓ 5 notas</span></div>
+                <div class="pbg-row"><span data-en="Students: free in January too">Estudiantes: gratis también en enero</span><span class="st una" data-en="1 report">1 nota</span></div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="How to pay">Cómo pagar</h4>
+                <div class="pbg-row"><span data-en="With the electronic card">Con la tarjeta electrónica</span><span class="st ok" data-en="✓ 2 reports">✓ 2 notas</span></div>
+                <div class="pbg-row"><span data-en="The card costs $19">La tarjeta cuesta $19</span><span class="st una" data-en="1 report">1 nota</span></div>
+                <div class="pbg-row"><span data-en="QR code">Código QR</span><span class="st una" data-en="1 report">1 nota</span></div>
+                <div class="pbg-row"><span data-en="Cash, and where to buy the card">Efectivo, y dónde comprar la tarjeta</span><span class="st nada" data-en="no data">sin dato</span></div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="Transfers">Transbordo</h4>
+                <div class="pbg-row"><span data-en="Free if you change buses within 90 minutes, going the same direction">Gratis si cambias de camión dentro de 90 minutos, en el mismo sentido</span><span class="st ok" data-en="✓ 4 reports">✓ 4 notas</span></div>
+                <div class="pbg-tb"><span class="bus">1</span><span data-en="→ up to 90 min →">→ hasta 90 min →</span><span class="bus b">2</span><span data-en="same direction">mismo sentido</span></div>
+              </div>
+            </div>
+          </div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="December: the answer to “do I pay?” goes first. Each line says how many reports back it: green with two or more, dashed with one, red when they disagree.">Diciembre: lo primero contesta «¿pago o no?». Cada línea dice cuántas notas la respaldan: verde con dos o más, punteada con una sola, roja cuando no coinciden.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <div class="pbg-sheet"><span class="grab"></span>
+            <div class="pbg-head"><i></i><b data-en="How to use PlataBús">Cómo usar PlataBús</b><span class="x">✕</span></div>
+            <div class="pbg-body">
+              <div class="pbg-sec"><h4 data-en="Service hours">Horario de servicio</h4>
+                <div class="pbg-row"><span data-en="Monday to Friday, 5:00 to 24:00">Lunes a viernes, 5:00 a 24:00</span><span class="st choca" data-en="reports differ">no coinciden</span></div>
+                <div class="pbg-note" data-en="5 reports quoting Seduvot; one says 5:30 to 23:00.">5 notas que citan a Seduvot; una dice 5:30 a 23:00.</div>
+                <div class="pbg-row"><span data-en="Saturday until 22:00 · Sunday until 21:00">Sábado hasta las 22:00 · domingo hasta las 21:00</span><span class="st ok" data-en="✓ 4 reports">✓ 4 notas</span></div>
+                <div class="pbg-note" data-en="These are service hours, not when your bus comes by.">Es el horario del servicio, no la hora a la que pasa tu camión.</div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="Which bus is which">Qué camión es cuál</h4>
+                <div class="pbg-row"><span><i class="pbg-dot" style="background:#E8A0B4"></i><span data-en="Pink: feeder routes to neighborhoods">Rosa: alimentadoras a las colonias</span></span><span class="st ok" data-en="✓ 2 reports">✓ 2 notas</span></div>
+                <div class="pbg-row"><span><i class="pbg-dot" style="background:#1C1917;box-shadow:inset 0 -3px 0 #F2B04C"></i><span data-en="Black and yellow: Historic Center">Negro con amarillo: Centro Histórico</span></span><span class="st una" data-en="1 report">1 nota</span></div>
+                <div class="pbg-row"><span><i class="pbg-dot" style="background:#1C1917"></i><span data-en="Black: airport">Negro: aeropuerto</span></span><span class="st una" data-en="1 report">1 nota</span></div>
+                <div class="pbg-row"><span data-en="Trunk line on the boulevard: color not reported">Troncal del bulevar: color sin dato</span><span class="st nada" data-en="no data">sin dato</span></div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="Not known yet">Lo que aún no sabemos</h4>
+                <div class="pbg-note" data-en="Routes and stops, when each bus comes by, and access for wheelchairs (ramps, low floor). Check with Seduvot or at the stop.">Rutas y paradas, a qué hora pasa cada camión y el acceso en silla de ruedas (rampas, piso bajo). Confírmalo con Seduvot o en la parada.</div>
+              </div>
+              <div class="pbg-src" data-en="Sources: 11 press reports, most quoting Seduvot or the State Government, Dec 2 to 22. None is an official PlataBús page. Checked Dec 28. ›">Fuentes: 11 notas de prensa, la mayoría citan a Seduvot o al Gobierno del Estado, del 2 al 22 dic. Ninguna es una página oficial de PlataBús. Revisadas el 28 dic. ›</div>
+            </div>
+          </div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="Scrolling down: hours apart from arrival times, how to tell the buses apart, and what nobody has published yet. The sources open from the last line.">Al bajar: el horario separado de la hora de paso, cómo distinguir los camiones y lo que nadie ha publicado. Las fuentes se abren desde la última línea.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><div class="notch"></div><div class="status"><span>12:31</span><span>5G ▮▮▮</span></div>
+          <div class="pbg-sheet"><span class="grab"></span>
+            <div class="pbg-head"><i></i><b data-en="How to use PlataBús">Cómo usar PlataBús</b><span class="x">✕</span></div>
+            <div class="pbg-body">
+              <div class="pbg-sec"><h4 data-en="Today, January 10">Hoy, 10 de enero</h4>
+                <div class="pbg-alert" data-en="Reports disagree on whether you pay today. Most say $11 since January 1; one says it stays free until January 31. Check before you board.">Las notas no coinciden sobre si hoy se paga. La mayoría dice que desde el 1 de enero cuesta $11; una dice que sigue gratis hasta el 31 de enero. Confírmalo antes de subir.</div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="Fare">Tarifa</h4>
+                <div class="pbg-row"><span data-en="General fare">Tarifa general</span><b>$11</b><span class="st ok" data-en="✓ 5 reports">✓ 5 notas</span></div>
+                <div class="pbg-row"><span data-en="Students, seniors and people with disabilities">Estudiantes, adultos mayores y personas con discapacidad</span><b>$8</b><span class="st ok" data-en="✓ 5 reports">✓ 5 notas</span></div>
+                <div class="pbg-row"><span data-en="Students: free all of January">Estudiantes: gratis todo enero</span><span class="st una" data-en="1 report">1 nota</span></div>
+              </div>
+              <div class="pbg-sec"><h4 data-en="How to pay">Cómo pagar</h4>
+                <div class="pbg-row"><span data-en="With the electronic card">Con la tarjeta electrónica</span><span class="st ok" data-en="✓ 2 reports">✓ 2 notas</span></div>
+                <div class="pbg-note" data-en="…">…</div>
+              </div>
+            </div>
+          </div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="January: the top line changes by date. While reports disagree, it does not say “free” or “you pay”: it gives both and asks to check.">Enero: la primera línea cambia con la fecha. Mientras las notas no coincidan, no dice «gratis» ni «pagas»: da las dos versiones y pide confirmar.</figcaption></figure>
+      </div>
+      <div class="pbg-key"><span><span class="st ok" data-en="✓ 2+ reports">✓ 2+ notas</span> <span data-en="two or more reports agree">dos o más notas coinciden</span></span><span><span class="st una" data-en="1 report">1 nota</span> <span data-en="only one report says it">solo una nota lo dice</span></span><span><span class="st choca" data-en="reports differ">no coinciden</span> <span data-en="both versions shown">se muestran las dos versiones</span></span><span><span class="st nada" data-en="no data">sin dato</span> <span data-en="nobody has published it">nadie lo ha publicado</span></span></div>
+      <ul class="ps-rules"><li data-en="It starts from the chat’s facts (PR #462) and adds paying and bus colors, with two more reports. When it is built, the chat gets the same facts.">Parte de los datos del chat (PR #462) y suma cómo pagar y los colores, con dos notas más. Al programarla, el chat recibe los mismos datos.</li><li data-en="The top line changes by date in Zacatecas: free in December, disputed in January, the fare from February.">La primera línea cambia con la fecha de Zacatecas: gratis en diciembre, en duda en enero, la tarifa desde febrero.</li><li data-en="Works without GPS, WebGL or an account: it is text and two small drawings.">Funciona sin GPS, WebGL ni cuenta: es texto y dos dibujos pequeños.</li><li data-en="When an official PlataBús page appears, its facts replace the press reports and the counters disappear.">Cuando haya una página oficial de PlataBús, sus datos reemplazan a las notas y los contadores desaparecen.</li></ul>
+      <p class="fine" data-en="Out of this proposal: map, routes, stops and the “Getting there on PlataBús” card (#424, #425), real-time tracking and fare payment inside the app. Bus colors are approximate; no report gives exact colors.">Fuera de esta propuesta: mapa, rutas, paradas y la ficha «Llegar en PlataBús» (#424, #425), seguimiento en vivo y pago dentro de la app. Los colores de los camiones son aproximados; ninguna nota da los colores exactos.</p>
+    </div>
+  </section>
+
   <section id="platabus-rutas">
     <div class="section-head">
       <span class="eyebrow" data-en="PlataBús">PlataBús</span>
