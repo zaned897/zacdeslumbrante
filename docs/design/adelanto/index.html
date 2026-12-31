@@ -2702,6 +2702,108 @@ figure.wide .tag { margin: 0; }
     </div>
   </section>
 
+  <section id="platabus-rutas">
+    <div class="section-head">
+      <span class="eyebrow" data-en="PlataBús">PlataBús</span>
+      <h2 data-en="Bus routes on the scale model">Las rutas del camión sobre la maqueta</h2>
+      <p class="lede" data-en="A PlataBús button in the Filters row opens a submenu with the routes. Pick one and it is drawn over the 3D city with its stops.">Un botón PlataBús en la fila de Filtros abre un submenú con las rutas. Eliges una y se dibuja sobre la ciudad 3D con sus paradas.</p>
+    </div>
+
+    <!-- Propuesta W · Rutas de PlataBús en la maqueta (#472) -->
+    <div class="block" id="propuesta-w"><style>
+#propuesta-w .nv-filters .bus { display: inline-flex; align-items: center; gap: 4px; }
+#propuesta-w .nv-filters .bus.on { background: #9A3412; color: #fff; border-color: #9A3412; }
+#propuesta-w .rw-svg { position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%; pointer-events: none; }
+#propuesta-w .rw-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 40%; z-index: 20; display: flex; flex-direction: column; background: #F9F7F3; color: #1C1917; border-radius: 22px 22px 0 0; box-shadow: 0 -8px 24px -8px rgba(0,0,0,.35); }
+#propuesta-w .rw-sheet .grab { align-self: center; width: 34px; height: 4px; border-radius: 99px; background: #E0D8CC; margin-top: 7px; }
+#propuesta-w .rw-head { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px; }
+#propuesta-w .rw-head b { font-size: 12.5px; flex: 1; }
+#propuesta-w .rw-head .x { font: 700 12px var(--f-body); color: #78716C; }
+#propuesta-w .rw-search { margin: 0 12px 6px; border: 1px solid #E7E0D6; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 10.5px; color: #A8A29E; }
+#propuesta-w .rw-body { flex: 1; overflow: hidden; padding: 0 12px; display: flex; flex-direction: column; gap: 3px; }
+#propuesta-w .rw-body h4 { margin: 4px 0 1px; font: 800 9.5px var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: #9A3412; }
+#propuesta-w .rw-route { display: flex; align-items: center; gap: 7px; font-size: 10.5px; padding: 3px 0; border-bottom: 1px solid #EFE8DC; }
+#propuesta-w .rw-route code { font: 700 9.5px var(--f-mono); color: #fff; border-radius: 5px; padding: 1px 5px; flex: none; }
+#propuesta-w .rw-route code.tr { background: #292524; }
+#propuesta-w .rw-route code.al { background: #DB2777; }
+#propuesta-w .rw-route span { flex: 1; }
+#propuesta-w .rw-route i { width: 22px; height: 12px; border-radius: 99px; background: #D6D3D1; position: relative; flex: none; }
+#propuesta-w .rw-route i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+#propuesta-w .rw-route i.on { background: #9A3412; }
+#propuesta-w .rw-route i.on::after { left: 12px; }
+#propuesta-w .rw-note { margin: 4px 12px 10px; font-size: 9.5px; color: #57534E; border-top: 1px solid #E7E0D6; padding-top: 5px; }
+#propuesta-w .rw-card { position: absolute; left: 10px; right: 10px; bottom: 54px; z-index: 12; background: #F9F7F3; border-radius: 16px; padding: 9px 11px; box-shadow: 0 6px 18px -6px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 4px; }
+#propuesta-w .rw-card .t { display: flex; align-items: center; gap: 6px; font-size: 11.5px; }
+#propuesta-w .rw-card .t code { font: 700 10px var(--f-mono); color: #fff; background: #292524; border-radius: 5px; padding: 1px 6px; }
+#propuesta-w .rw-card .t b { flex: 1; }
+#propuesta-w .rw-card .lg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 9.5px; color: #57534E; }
+#propuesta-w .rw-card .lg span { display: inline-flex; align-items: center; gap: 4px; }
+#propuesta-w .rw-card .warn { font-size: 9.5px; color: #92400E; }
+#propuesta-w .rw-card .lnk { font: 700 10px var(--f-body); color: #9A3412; }
+#propuesta-w .rw-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+#propuesta-w .rw-dot.inv { background: #292524; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #292524; }
+#propuesta-w .rw-dot.pro { background: #fff; border: 1.5px dashed #292524; }
+#propuesta-w .rw-ln { width: 16px; height: 0; border-top: 3px solid #292524; display: inline-block; }
+#propuesta-w .rw-ln.s2 { border-top-style: dashed; border-top-color: #78716C; }
+#propuesta-w .rw-hint { position: absolute; left: 50%; top: 128px; transform: translateX(-50%); z-index: 12; background: rgba(28,25,23,.82); color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 10px; white-space: nowrap; }
+</style>
+      <div class="block-head">
+        <h3 data-en="W · PlataBús routes on the scale model, from Filters">W · Rutas de PlataBús en la maqueta, desde Filtros</h3>
+        <p data-en="Off by default: nothing loads when you open the City. The route list comes from Seduvot’s official trip planner (version 3, Dec 17, 2026). The lines drawn here are illustration, not the real paths.">Apagado de inicio: al entrar a la Ciudad no se carga nada. La lista de rutas sale del planeador oficial de Seduvot (versión 3, 17 dic 2026). Las líneas que se ven aquí son ilustración, no el trazo real.</p>
+      </div>
+      <div class="gallery">
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="9" data-zoom="1.15"></canvas><div class="notch"></div><div class="status"><span>10:10</span><span>5G ▮▮▮</span></div>
+          <div class="hdr"><span class="btn-sq"><svg class="ico"><use href="#i-back"/></svg></span><span class="title-pill"><span data-en="3D City">Ciudad 3D</span></span><span class="lang-pill">ES</span></div>
+          <div class="nv-filters"><span class="bus" data-en="PlataBús">PlataBús</span><span data-en="Today">Hoy</span><span data-en="Eat">Comer</span><span data-en="Museums">Museos</span><span data-en="Lookouts">Miradores</span></div>
+          <div class="nv-ctrl"><span class="nv-compass"><i></i><i></i></span><span>◎</span><span>3D</span></div>
+          <div class="nv-pin t1" style="left:42%;top:48%"><b data-en="Cathedral">Catedral</b><i></i></div>
+          <div class="nv-pin t2" style="left:64%;top:60%"><b data-en="Market">Mercado</b><i></i></div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="One more button, first in the Filters row. It starts off, so opening the City does not load any routes.">Un botón más, al inicio de la fila de Filtros. Empieza apagado, así que entrar a la Ciudad no carga ninguna ruta.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="9" data-zoom="1.15"></canvas><div class="notch"></div><div class="status"><span>10:10</span><span>5G ▮▮▮</span></div>
+          <div class="hdr"><span class="btn-sq"><svg class="ico"><use href="#i-back"/></svg></span><span class="title-pill"><span data-en="3D City">Ciudad 3D</span></span><span class="lang-pill">ES</span></div>
+          <div class="nv-filters"><span class="bus on" data-en="PlataBús">PlataBús</span><span data-en="Today">Hoy</span><span data-en="Eat">Comer</span><span data-en="Museums">Museos</span><span data-en="Lookouts">Miradores</span></div>
+          <div class="rw-sheet"><span class="grab"></span>
+            <div class="rw-head"><b data-en="PlataBús routes · 27">Rutas de PlataBús · 27</b><span class="x">✕</span></div>
+            <div class="rw-search" data-en="Search a route or neighborhood…">Busca una ruta o colonia…</div>
+            <div class="rw-body">
+              <h4 data-en="Trunk lines">Troncales</h4>
+              <div class="rw-route"><code class="tr">TR1</code><span data-en="Zacatecas – Guadalupe">Zacatecas – Guadalupe</span><i class="on"></i></div>
+              <div class="rw-route"><code class="tr">TR2</code><span data-en="Guadalupe – Cieneguillas">Guadalupe – Cieneguillas</span><i></i></div>
+              <h4 data-en="Feeder routes · 25">Alimentadoras · 25</h4>
+              <div class="rw-route"><code class="al">AL01</code><span data-en="UAZ Picones – Centro">UAZ Picones – Centro</span><i></i></div>
+              <div class="rw-route"><code class="al">AL02</code><span data-en="La Comarca – Las Huertas – El Orito">La Comarca – Las Huertas – El Orito</span><i></i></div>
+              <div class="rw-route"><code class="al">AL03</code><span data-en="Ciudad Administrativa">Ciudad Administrativa</span><i></i></div>
+              <div class="rw-route"><code class="al">AL04</code><span data-en="Universidad – Centro">Universidad – Centro</span><i></i></div>
+            </div>
+            <div class="rw-note" data-en="Seduvot official planner · version 3 · Dec 17, 2026. Proposed stops need checking on site. No timetables.">Planeador oficial de Seduvot · versión 3 · 17 dic 2026. Las paradas propuestas falta validarlas en campo. Sin horarios.</div>
+          </div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="The submenu: routes grouped by type, with a search box. Each one turns on with its switch; you can see several at once.">El submenú: las rutas por tipo, con buscador. Cada una se enciende con su interruptor; se pueden ver varias a la vez.</figcaption></figure>
+
+        <figure class="shot"><div class="phone"><div class="screen"><canvas class="city" data-mode="hora" data-hora="dia" data-seed="9" data-zoom="1.15"></canvas><div class="notch"></div><div class="status"><span>10:10</span><span>5G ▮▮▮</span></div>
+          <div class="hdr"><span class="btn-sq"><svg class="ico"><use href="#i-back"/></svg></span><span class="title-pill"><span data-en="3D City">Ciudad 3D</span></span><span class="lang-pill">ES</span></div>
+          <div class="nv-filters"><span class="bus on" data-en="TR1">TR1</span><span data-en="Today">Hoy</span><span data-en="Eat">Comer</span><span data-en="Museums">Museos</span><span data-en="Lookouts">Miradores</span></div>
+          <svg class="rw-svg" viewBox="0 0 300 630" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points="10,210 70,250 120,300 150,360 200,400 250,450 300,480" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+            <polyline points="10,210 70,250 120,300 150,360 200,400 250,450 300,480" fill="none" stroke="#292524" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="16,200 76,240 128,292 158,352 208,392 256,440 300,468" fill="none" stroke="#78716C" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>
+            <g stroke="#fff" stroke-width="2"><circle cx="70" cy="250" r="5" fill="#292524"/><circle cx="150" cy="360" r="5" fill="#292524"/><circle cx="250" cy="450" r="5" fill="#292524"/></g>
+            <g fill="#fff" stroke="#292524" stroke-width="1.6" stroke-dasharray="2 1.5"><circle cx="120" cy="300" r="4.5"/><circle cx="200" cy="400" r="4.5"/></g>
+          </svg>
+          <div class="rw-hint" data-en="Tap a stop to see its name">Toca una parada para ver su nombre</div>
+          <div class="rw-card">
+            <div class="t"><code>TR1</code><b data-en="Trunk line Zacatecas – Guadalupe">Troncal Zacatecas – Guadalupe</b><span class="x">✕</span></div>
+            <div class="lg"><span><i class="rw-ln"></i><span data-en="direction 1">sentido 1</span></span><span><i class="rw-ln s2"></i><span data-en="direction 2">sentido 2</span></span><span><i class="rw-dot inv"></i><span data-en="existing stop">parada existente</span></span><span><i class="rw-dot pro"></i><span data-en="proposed stop">parada propuesta</span></span></div>
+            <div class="warn" data-en="Proposed stops still need checking on site. No times for when the bus passes.">Las paradas propuestas aún falta validarlas en campo. Sin hora de paso.</div>
+            <div class="lnk" data-en="How much it costs and how to pay ›">Cuánto cuesta y cómo pagar ›</div>
+          </div>
+        </div></div><span class="tag prop" data-en="Proposal · illustration">Propuesta · ilustración</span><figcaption data-en="A route turned on: both directions over the city, existing stops filled and proposed ones dashed. The card links to the PlataBús guide (proposal V). The line here is a drawing, not the real path.">Una ruta encendida: sus dos sentidos sobre la ciudad, las paradas existentes rellenas y las propuestas punteadas. La tarjeta lleva a la guía de PlataBús (propuesta V). La línea aquí es un dibujo, no el trazo real.</figcaption></figure>
+      </div>
+      <ul class="ps-rules"><li data-en="The layer is requested only when the button is tapped; opening the City stays as it is.">La capa se pide solo al tocar el botón; entrar a la Ciudad queda igual que hoy.</li><li data-en="Route names and codes are Seduvot’s (TR1, TR2, AL01 to AL25). Line colors are the app’s own: dark for trunk lines, pink for feeders, like the buses.">Los nombres y códigos son los de Seduvot (TR1, TR2, AL01 a AL25). Los colores son de la app: oscuro para troncales y rosa para alimentadoras, como los camiones.</li><li data-en="Every proposed stop shows as such. No arrival times, no live tracking.">Cada parada propuesta se marca como tal. Sin horas de paso ni rastreo en vivo.</li><li data-en="If the 3D city does not load, the submenu still lists the routes.">Si la ciudad 3D no carga, el submenú sigue mostrando la lista de rutas.</li></ul>
+      <p class="fine" data-en="Before building it: the real paths must come from a source we may use. Seduvot’s planner publishes no license or downloadable data, and platabus.live is a private person’s site. Out of this proposal: trip search between two stops and the “Getting there on PlataBús” card (#424, #425).">Antes de programarla: los trazos reales tienen que venir de una fuente que podamos usar. El planeador de Seduvot no publica licencia ni datos descargables, y platabus.live es el sitio de un particular. Fuera de esta propuesta: buscar viaje entre dos paradas y la ficha «Llegar en PlataBús» (#424, #425).</p>
+    </div>
+  </section>
+
   <section id="que-falta">
     <div class="section-head">
       <span class="eyebrow" data-en="What is missing">Qué falta</span>
