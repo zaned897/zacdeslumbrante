@@ -1,7 +1,13 @@
-"""POST /agent/plan (#165): el agente arma el paseo con reglas simples, sin LLM."""
+"""POST /agent/plan (#165): el agente arma el paseo con reglas simples, sin LLM.
+
+Estas pruebas usan el mundo de prueba (#170) a propósito, con `PLAN_MOCK_WORLD=1`: miden las reglas
+del plan con puestos y señales inventadas. Lo que ve el visitante, sin datos de prueba, se prueba en
+`test_agent_plan_verificado.py` (#428).
+"""
 
 import itertools
 import json
+import os
 import re
 from collections.abc import Iterator
 from datetime import datetime, timedelta
@@ -19,10 +25,29 @@ client = TestClient(app)
 ROOT = Path(__file__).resolve().parents[3]
 # Plaza de Armas, con la ubicación de OpenStreetMap (#294).
 PLAZA = {"lat": 22.77617, "lng": -102.5721}
-CANDIDATES = {c.id: c for c in _candidates()}
+
+
+def _mock_candidates() -> dict:
+    before = os.environ.get("PLAN_MOCK_WORLD")
+    os.environ["PLAN_MOCK_WORLD"] = "1"
+    try:
+        return {c.id: c for c in _candidates()}
+    finally:
+        if before is None:
+            del os.environ["PLAN_MOCK_WORLD"]
+        else:
+            os.environ["PLAN_MOCK_WORLD"] = before
+
+
+CANDIDATES = _mock_candidates()
 DAYS_ES = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 # Martes 10 de noviembre de 2026, hora de Zacatecas.
 NOON = "2026-11-10T13:30:00-06:00"
+
+
+@pytest.fixture(autouse=True)
+def _mundo_de_prueba(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PLAN_MOCK_WORLD", "1")
 
 
 def ask(**body: object) -> dict:

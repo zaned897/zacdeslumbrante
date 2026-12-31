@@ -44,6 +44,8 @@ export interface AgentPlan {
   stops: AgentPlanStop[];
   totalMin: number;
   notes: Localized[];
+  /** Por qué no hay paradas (#428): solo había datos de prueba o ninguno, o lo verificado no cabe. */
+  emptyReason?: 'sin-verificados' | 'no-caben' | null;
 }
 
 export const PLAN_URL = '/api/py/agent/plan';

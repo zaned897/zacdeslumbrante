@@ -447,10 +447,19 @@ El agente arma el paseo con **reglas simples, sin LLM**. Las reglas son las de `
     }
   ],
   "totalMin": 54,
+  "emptyReason": null,
   "notes": [{ "es": "Gorditas La Imaginaria: hay espera larga (unos 20 min). ¿Te propongo otra opción cerca? Toca «Otra opción» en esa parada.", "en": "…" }]
 }
 ```
-- **Candidatos:**
+- **Nada de datos de prueba para el visitante (#428):** se descarta todo lo marcado `_mock` **antes de ordenar**:
+  - los puestos inventados del mundo de prueba (#170);
+  - los eventos de muestra, como paradas y en el aviso de temporada de `notes`;
+  - los patrones de afluencia y espera de la franja;
+  - los votos del fixture.
+
+  `waitMin`, `signal` y «N visitantes lo recomiendan» solo salen de reportes de visitantes (#174). El ejemplo de arriba es el del mundo de prueba: con `PLAN_MOCK_WORLD=1` (solo pruebas y demos locales), el plan vuelve a usarlo como antes.
+- **`emptyReason`:** `null` si hay paradas. Sin paradas nunca hay un éxito vacío: `"sin-verificados"` si no queda ninguna parada verificada (solo había datos de prueba, o ningún dato), y `"no-caben"` si las verificadas no caben en ese tiempo, hora o intereses. `notes` lo explica.
+- **Candidatos** (los `_mock` solo con `PLAN_MOCK_WORLD=1`):
   - los puestos publicados del mundo de prueba (#170), más los aprobados (#172);
   - los lugares del catálogo con horario conocido, en `services/api/app/fixtures/plan_places.json`.
     - Su horario y su tarifa se transcriben de `src/data/places.ts`; un test falla si dejan de coincidir.

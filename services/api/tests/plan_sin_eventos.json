@@ -60,6 +60,7 @@
      "en": "Gorditas La Imaginaria: long wait (about 20 min). Want another option nearby? Tap “Another option” on that stop."
     }
    ],
+   "emptyReason": null,
    "_mock": true
   }
  },
@@ -142,6 +143,7 @@
    ],
    "totalMin": 120,
    "notes": [],
+   "emptyReason": null,
    "_mock": true
   }
  },
@@ -230,6 +232,7 @@
      "en": "You have about 17 min to spare."
     }
    ],
+   "emptyReason": null,
    "_mock": true
   }
  },
@@ -353,6 +356,7 @@
      "en": "You have about 131 min to spare."
     }
    ],
+   "emptyReason": null,
    "_mock": true
   }
  }

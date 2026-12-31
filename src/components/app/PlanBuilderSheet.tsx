@@ -151,7 +151,16 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
     : null;
 
   const footer =
-    phase === 'result' && plan ? (
+    phase === 'result' && plan && plan.stops.length === 0 ? (
+      // Sin paradas no hay éxito vacío (#428): una sola acción, volver a cambiar el paseo.
+      <button
+        type="button"
+        onClick={() => setPhase('form')}
+        className="min-h-12 w-full rounded-2xl bg-cantera px-3 text-[15px] font-bold text-sobre-cantera hover:bg-cantera-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracota"
+      >
+        {t.planBuildChange}
+      </button>
+    ) : phase === 'result' && plan ? (
       // En una fila a 375 px; en pantallas más angostas «Empezar» baja a otra fila en vez de partir el texto.
       <div className="flex flex-wrap gap-2.5">
         <button
@@ -208,7 +217,9 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
       closeLabel={t.view3dClose}
       title={showResult ? t.planResultTitle : t.planBuildOpen}
       subtitle={
-        showResult
+        showResult && plan.stops.length === 0
+          ? t.planResultEmptyTitle
+          : showResult
           ? (plan.stops.length === 1 ? t.planResultSummaryOne : t.planResultSummary).replace('{n}', String(plan.stops.length)).replace('{min}', String(plan.totalMin))
           : t.planBuildSubtitle
       }
@@ -284,7 +295,9 @@ export const PlanBuilderSheet: React.FC<PlanBuilderSheetProps> = ({ open, onClos
             </ul>
           )}
           {plan.stops.length === 0 ? (
-            <p className="text-sm text-tenue">{t.planResultEmpty}</p>
+            <p role="status" className="text-sm text-tenue">
+              {plan.emptyReason === 'sin-verificados' ? t.planResultNoVerified : t.planResultEmpty}
+            </p>
           ) : (
             <ol className="space-y-2" aria-label={t.planResultTitle}>
               {plan.stops.map((s, i) => {

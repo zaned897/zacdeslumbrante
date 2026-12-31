@@ -48,12 +48,19 @@ class PlanStop(CamelModel):
     source: str
 
 
+# Por qué el plan salió sin paradas (#428): no hay ninguna parada verificada (solo datos de
+# prueba, o ningún dato), o las verificadas no caben en ese tiempo, hora o intereses.
+EmptyReason = Literal["sin-verificados", "no-caben"]
+
+
 class Plan(CamelModel):
     at: str
     stops: list[PlanStop]
     # Minutos que usa el plan: caminata + espera + estancia de todas las paradas.
     total_min: int
     notes: list[LocalizedText]
+    # None si hay paradas.
+    empty_reason: EmptyReason | None = None
     mock: bool = Field(default=True, alias="_mock")
 
 
