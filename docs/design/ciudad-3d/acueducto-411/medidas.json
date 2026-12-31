@@ -1,0 +1,103 @@
+{
+  "ejeOSM": 266.1,
+  "actual": {
+    "bytes": 27516,
+    "triangulos": 620,
+    "planta": 264.4,
+    "sobreCalles": {
+      "Av. Ignacio Rayón": 0,
+      "Callejón del Triunfo": 0,
+      "Av. González Ortega (calzada sur)": 17.3,
+      "Av. González Ortega (calzada norte)": 17.2
+    },
+    "apoyosEnCalles": {
+      "Av. Ignacio Rayón": 0,
+      "Callejón del Triunfo": 0,
+      "Av. González Ortega (calzada sur)": 5.8,
+      "Av. González Ortega (calzada norte)": 5.7
+    },
+    "sobrePlazaDeToros": 0,
+    "tramoSobreElEje": [
+      90.9,
+      198.2
+    ],
+    "largo": 107.3,
+    "cruces": [
+      {
+        "s": 35.9,
+        "nombre": "Avenida Ignacio Rayón",
+        "distancia": 55
+      },
+      {
+        "s": 59.2,
+        "nombre": "Callejón del Triunfo",
+        "distancia": 31.7
+      },
+      {
+        "s": 180.6,
+        "nombre": "Avenida González Ortega (calzada sur)",
+        "distancia": 0
+      },
+      {
+        "s": 194.4,
+        "nombre": "Avenida González Ortega (calzada norte)",
+        "distancia": 0
+      },
+      {
+        "s": 232.2,
+        "nombre": "andador (sin nombre)",
+        "distancia": 34
+      }
+    ]
+  },
+  "propuesta": {
+    "bytes": 101952,
+    "triangulos": 2390,
+    "planta": 306.4,
+    "sobreCalles": {
+      "Av. Ignacio Rayón": 0,
+      "Callejón del Triunfo": 0,
+      "Av. González Ortega (calzada sur)": 0,
+      "Av. González Ortega (calzada norte)": 0
+    },
+    "apoyosEnCalles": {
+      "Av. Ignacio Rayón": 0,
+      "Callejón del Triunfo": 0,
+      "Av. González Ortega (calzada sur)": 0,
+      "Av. González Ortega (calzada norte)": 0
+    },
+    "sobrePlazaDeToros": 0,
+    "tramoSobreElEje": [
+      66.4,
+      173.5
+    ],
+    "largo": 107.1,
+    "cruces": [
+      {
+        "s": 35.9,
+        "nombre": "Avenida Ignacio Rayón",
+        "distancia": 30.5
+      },
+      {
+        "s": 59.2,
+        "nombre": "Callejón del Triunfo",
+        "distancia": 7.2
+      },
+      {
+        "s": 180.6,
+        "nombre": "Avenida González Ortega (calzada sur)",
+        "distancia": 7.1
+      },
+      {
+        "s": 194.4,
+        "nombre": "Avenida González Ortega (calzada norte)",
+        "distancia": 20.9
+      },
+      {
+        "s": 232.2,
+        "nombre": "andador (sin nombre)",
+        "distancia": 58.7
+      }
+    ]
+  }
+}
