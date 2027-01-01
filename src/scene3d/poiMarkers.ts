@@ -50,6 +50,7 @@ export interface MarkerOptions {
   /** Fuera del plan (#168): se ve tenue. */
   dimmed?: boolean;
   reducedMotion?: boolean;
+  placePlaque?: boolean;
 }
 
 export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerOptions = {}): TierMarker {
@@ -63,17 +64,9 @@ export function makeTierMarker(title: string, cls: MarkerClass, options: MarkerO
   Object.assign(column.style, { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: cls === 1 ? '6px' : '3px' });
 
   const name = document.createElement('b');
-  name.className = 'city-tier-marker-name';
+  name.className = options.placePlaque ? 'city-tier-marker-name city-place-plaque' : 'city-tier-marker-name';
+  name.style.setProperty('--city-tier-name-size', cls === 1 ? '12px' : '11px');
   name.textContent = title;
-  Object.assign(name.style, {
-    font: `700 ${cls === 1 ? 12 : 11}px "Plus Jakarta Sans", sans-serif`,
-    color: '#1C1917',
-    background: '#fff',
-    borderRadius: '7px',
-    padding: '2px 7px',
-    whiteSpace: 'nowrap',
-    boxShadow: '0 1px 3px rgba(0,0,0,.22)',
-  });
 
   const dot = document.createElement('span');
   dot.className = 'city-tier-marker-dot';

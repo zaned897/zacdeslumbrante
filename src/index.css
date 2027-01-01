@@ -351,3 +351,41 @@
     transform: translate(-50%, -50%);
   }
 }
+
+/* Las cajas de nombre pertenecen al mapa estilizado; la apariencia de escritorio no cambia. */
+.city-tier-marker-name {
+  font: 700 var(--city-tier-name-size, 11px) "Plus Jakarta Sans", sans-serif;
+  color: #1c1917;
+  background: #fff;
+  border-radius: 7px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+}
+
+.city-cable-plaque {
+  background: #f5efe6;
+  color: #292524;
+  border: 1px solid #c98b78;
+  border-radius: 3px;
+  padding: 4px 8px;
+  font: 600 12px sans-serif;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .city-place-plaque, .city-cable-plaque {
+    color: #33251f;
+    background: rgba(255, 245, 230, .96);
+    border: 1px solid rgba(90, 54, 39, .20);
+    border-left: 3px solid #ae604a;
+    border-radius: 5px;
+    padding: 2px 7px 2px 6px;
+    font: 600 11px/14px "Plus Jakarta Sans", sans-serif;
+    box-shadow: 0 1px 2px rgba(55, 28, 19, .12);
+  }
+
+  .city-cable-plaque {
+    min-height: 24px;
+  }
+}
