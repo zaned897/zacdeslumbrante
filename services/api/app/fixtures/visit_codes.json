@@ -1,0 +1,11 @@
+{
+  "_mock": true,
+  "note": "Códigos de prueba (#448): ninguno está impreso en un lugar real. Sirven para probar la verificación con código opcional; los reales quedan fuera de alcance.",
+  "codes": [
+    { "_mock": true, "placeId": "catedral-zacatecas", "code": "CANTERA-01" },
+    { "_mock": true, "placeId": "plaza-armas", "code": "PLAZA-02" },
+    { "_mock": true, "placeId": "teatro-calderon", "code": "TELON-03" },
+    { "_mock": true, "placeId": "mina-el-eden", "code": "VETA-04" },
+    { "_mock": true, "placeId": "museo-francisco-goitia", "code": "PORTICO-05" }
+  ]
+}

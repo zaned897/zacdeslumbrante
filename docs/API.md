@@ -545,6 +545,33 @@ Temporadas, fiestas y eventos, **cargados a mano** por ahora. El modelo ya trae 
 - Errores de token: sin token o con uno incorrecto, 401. Sin `ADMIN_TOKEN` configurado, 503.
 - PROTO: lo cargado vive en memoria encima de `services/api/app/fixtures/events.json` y se pierde al reiniciar la API.
 
+### POST /api/py/visits/check  · mock · dueño: Claude Code (#448)
+¿Se sella una parada al llegar? Por **ubicación**, con un **código opcional** del lugar. Es anónimo y no guarda nada: el registro de visitas vive en el dispositivo (`src/pet/visits.ts`). El cliente es `src/data/visitCheck.ts` (`sealStop`), que solo anota la visita si `sealed` es `true`.
+```json
+{ "placeId": "catedral-zacatecas", "lat": 22.77565, "lng": -102.57242, "accuracyM": 12, "code": "CANTERA-01" }
+```
+- `placeId` es un id de `places.json`. Hay que mandar `lat` y `lng` juntos, un `code` o los dos. No acepta otros campos.
+- **Radio** (de `docs/design/mecanicas.md`):
+  - 40 m en el centro;
+  - 120 m en lugares grandes (Bufa, Acueducto, Mina El Edén, Teleférico);
+  - 500 m fuera de la capital (a más de 3 km de Plaza de Armas).
+
+→
+```json
+{ "placeId": "catedral-zacatecas", "sealed": true, "method": "ubicacion", "radiusM": 40, "distanceM": 25, "confirm": false, "code": "incorrecto", "_mock": true }
+```
+- **Sin código, la ubicación basta:**
+  - dentro del radio y con `accuracyM` no peor que el radio → `sealed: true`, `method: "ubicacion"`;
+  - dentro del radio pero con GPS impreciso → `sealed: false`, `confirm: true` (la app pregunta «¿Estás en …?»).
+- **Con el código correcto** se sella aunque no haya ubicación o esté lejos (`method: "codigo"`).
+- **Un código incorrecto no sella:**
+  - `code: "incorrecto"`;
+  - si la ubicación ya alcanzaba, la parada se sella por ubicación y el código se reporta mal;
+  - el código de otro lugar tampoco sirve.
+- El código no distingue mayúsculas ni espacios y se compara en tiempo constante.
+- `404` si el lugar no existe y `422` si falta la ubicación y el código.
+- PROTO: los códigos son de prueba (`fixtures/visit_codes.json`, `_mock`); no hay códigos impresos en los lugares.
+
 ### POST /api/py/reports  · mock · dueño: Claude Code (#174)
 Un visitante reporta cuánta gente hay en un lugar o lo recomienda. Son dos señales distintas: se guardan y se muestran por separado, con las reglas de `docs/design/señales-del-agente.md` (#166).
 ```json

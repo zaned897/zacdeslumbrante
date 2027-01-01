@@ -16,6 +16,7 @@ from app.routers import (
     street_life,
     tours,
     towns,
+    visits,
     world,
 )
 
@@ -43,6 +44,7 @@ app.include_router(season_packages.router)
 app.include_router(street_life.router)
 app.include_router(tours.router)
 app.include_router(towns.router)
+app.include_router(visits.router)
 app.include_router(world.router)
 
 
